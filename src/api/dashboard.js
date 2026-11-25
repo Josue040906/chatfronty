@@ -1,14 +1,17 @@
 import { apiGet } from './client';
+import { getStructure } from './organisation';
 
 export async function getDashboardData() {
   const [
     employeesResponse,
     servicesResponse,
     postesResponse,
+    structure,
   ] = await Promise.all([
     apiGet('/api/employes'),
     apiGet('/api/services'),
     apiGet('/api/postes'),
+    getStructure(),
   ]);
 
   return {
@@ -23,5 +26,7 @@ export async function getDashboardData() {
     postes: Array.isArray(postesResponse)
       ? postesResponse
       : postesResponse.value || [],
+
+    structure,
   };
 }

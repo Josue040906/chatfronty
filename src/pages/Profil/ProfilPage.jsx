@@ -1,4 +1,5 @@
 import PosteMission from '../../components/agents/PosteMission';
+import ChefsAgent from '../../components/agents/ChefsAgent';
 import { useEffect, useState } from 'react';
 import {
   BriefcaseBusiness,
@@ -477,7 +478,7 @@ export default function ProfilPage({ user, onUserUpdated }) {
             </span>
 
             <span>
-              {profil.code_service || 'Service non renseigné'}
+              {profil.code_division || profil.code_service || 'Service non renseigné'}
             </span>
           </div>
         </div>
@@ -747,9 +748,13 @@ export default function ProfilPage({ user, onUserUpdated }) {
           poste={profil.poste}
           service={profil.service}
           direction={profil.direction}
+          division={profil.division}
           descriptionPoste={profil.description_poste}
           descriptionService={profil.description_service}
+          descriptionDivision={profil.description_division}
         />
+
+        <ChefsAgent chefs={profil.chefs} dirige={profil.dirige} titre="Mes supérieurs" />
 
         <div className="profil-grid">
 
@@ -765,6 +770,13 @@ export default function ProfilPage({ user, onUserUpdated }) {
             value={profil.poste}
             locked
             icon={BriefcaseBusiness}
+          />
+
+          <InfoItem
+            label="Division"
+            value={profil.division}
+            locked
+            icon={Building2}
           />
 
           <InfoItem

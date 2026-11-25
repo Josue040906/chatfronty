@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   GraduationCap,
   Landmark,
+  Network,
   Send,
   ShieldCheck,
   ArrowRight,
@@ -25,6 +26,11 @@ const administrationSections = [
         label: 'Services',
         description: 'Gérer les services et leur rattachement',
         icon: Building2,
+      },
+      {
+        label: 'Divisions et chefs',
+        description: 'Découper les services en divisions et désigner les chefs',
+        icon: Network,
       },
       {
         label: 'Postes',
@@ -61,6 +67,9 @@ export default function AdministrationPage() {
         }
           if (item.label === 'Services') {
             navigate('/administration/services');
+        }
+        if (item.label === 'Divisions et chefs') {
+             navigate('/administration/divisions');
         }
         if (item.label === 'Postes') {
              navigate('/administration/postes');

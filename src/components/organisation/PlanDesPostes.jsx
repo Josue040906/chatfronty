@@ -11,13 +11,19 @@ import { Link } from 'react-router-dom';
 import PersonPhoto from '../agents/PersonPhoto';
 import TypeEmploiBadge from '../agents/TypeEmploiBadge';
 
+/** Le groupe d'un poste dans le plan d'un service : la direction, une division, ou le service lui-même. */
+function groupeDansLeService(poste) {
+  if (poste.dirige_niveau === 'DIRECTION') return 'Direction';
+  return poste.division || 'Rattachés au service';
+}
+
 /**
- * Plan des postes d'un service ou d'une direction : chaque poste est une rangée
+ * Plan des postes d'une direction, d'un service ou d'une division : chaque poste est une rangée
  * de sièges. Un siège occupé montre l'agent, un siège libre est en pointillés,
  * un siège qui se libère porte un sablier et sa date ; « Qui pourrait
  * reprendre ? » propose une relève (une aide : l'humain décide).
  */
-export default function PlanDesPostes({ serviceId, directionId, onAgentClick }) {
+export default function PlanDesPostes({ serviceId, directionId, divisionId, onAgentClick }) {
   const [postes, setPostes] = useState(null);
   const [erreur, setErreur] = useState('');
   const [releve, setReleve] = useState(null);
@@ -27,10 +33,16 @@ export default function PlanDesPostes({ serviceId, directionId, onAgentClick }) 
   useEffect(() => {
     let cancelled = false;
     getEtatPostes({ serviceId, directionId })
-      .then((resultat) => { if (!cancelled) setPostes(resultat); })
+      .then((resultat) => {
+        if (!cancelled) {
+          setPostes(divisionId
+            ? resultat.filter((poste) => String(poste.division_id) === String(divisionId))
+            : resultat);
+        }
+      })
       .catch((err) => { if (!cancelled) setErreur(err?.message || 'Impossible de charger les postes.'); });
     return () => { cancelled = true; };
-  }, [serviceId, directionId]);
+  }, [serviceId, directionId, divisionId]);
 
   function ouvrirReleve(poste) {
     setReleve({ poste });
@@ -42,12 +54,14 @@ export default function PlanDesPostes({ serviceId, directionId, onAgentClick }) 
 
   const totaux = totauxPostes(postes);
   const taux = totaux.places ? Math.round((totaux.occupees / totaux.places) * 100) : 0;
-  const parService = directionId
-    ? postes.reduce((groupes, poste) => {
-      (groupes[poste.service] = groupes[poste.service] || []).push(poste);
-      return groupes;
-    }, {})
-    : { '': postes };
+  // Une direction se lit par service, un service par division, une division d'un seul tenant.
+  const cleGroupe = directionId ? (poste) => poste.service
+    : divisionId ? () => '' : groupeDansLeService;
+  const parService = postes.reduce((groupes, poste) => {
+    const cle = cleGroupe(poste) || '';
+    (groupes[cle] = groupes[cle] || []).push(poste);
+    return groupes;
+  }, {});
 
   return (
     <div className="plan-postes">

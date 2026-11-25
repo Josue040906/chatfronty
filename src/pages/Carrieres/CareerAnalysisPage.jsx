@@ -896,10 +896,12 @@ export default function CareerAnalysisPage({ user }) {
               <TypeEmploiBadge type={agent.type_emploi} grand />
             </div>
             <p className="career-hero-poste">
-              {[agent.poste || 'Poste non renseigné', agent.service].filter(Boolean).join(' · ')}
+              {[agent.poste || 'Poste non renseigné', agent.division || agent.service].filter(Boolean).join(' · ')}
             </p>
             {(agent.direction || agent.lieu_travail) && (
-              <p className="career-hero-direction">{[agent.direction, agent.lieu_travail].filter(Boolean).join(' · ')}</p>
+              <p className="career-hero-direction">
+                {[agent.division ? agent.service : null, agent.direction, agent.lieu_travail].filter(Boolean).join(' · ')}
+              </p>
             )}
           </div>
           <div className="career-hero-cote">
@@ -1056,7 +1058,7 @@ export default function CareerAnalysisPage({ user }) {
                       </div>
                       <p>
                         <span className="career-affectation-nature">{nature}</span>
-                        {item.service}{item.service_code ? ` (${item.service_code})` : ''}
+                        {item.division ? `${item.division}, ` : ''}{item.service}{item.service_code ? ` (${item.service_code})` : ''}
                         {precedente && String(precedente.service_id) !== String(item.service_id) && (
                           <> · depuis {precedente.service}</>
                         )}

@@ -138,7 +138,7 @@ export default function LienAgent({ id, nom, photo, variante = 'puce', onNavigat
             {fiche && !fiche.indisponible && (
               <>
                 <span className="agent-apercu-poste">{fiche.poste || 'Poste non renseigné'}</span>
-                <span className="agent-apercu-service">{[fiche.service, fiche.direction].filter(Boolean).join(' · ')}</span>
+                <span className="agent-apercu-service">{[fiche.division, fiche.service].filter(Boolean).join(' · ')}</span>
                 <span className="agent-apercu-ligne">
                   {fiche.matricule && <code>{fiche.matricule}</code>}
                   <TypeEmploiBadge type={fiche.type_emploi} />

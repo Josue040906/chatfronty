@@ -20,6 +20,7 @@ import AdministrationPage from '../../pages/Administration/AdministrationPage';
 import DirectionsPage from '../../pages/Administration/DirectionsPage';
 import ServicesPage from '../../pages/Administration/ServicesPage';
 import PostesPage from '../../pages/Administration/PostesPage';
+import DivisionsChefsPage from '../../pages/Administration/DivisionsChefsPage';
 import ParcoursPage from '../../pages/Administration/ParcoursPage';
 import DestinatairesPage from '../../pages/Administration/DestinatairesPage';
 import RelevePage from '../../pages/Releve/RelevePage';
@@ -192,6 +193,10 @@ export default function AppRouter({
         <Route
           path="/administration/postes"
           element={<PostesPage user={user} />}
+        />
+        <Route
+          path="/administration/divisions"
+          element={<DivisionsChefsPage user={user} />}
         />
 
         <Route

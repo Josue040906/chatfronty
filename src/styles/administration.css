@@ -1106,6 +1106,7 @@
 
 .administration-page.rf-page .administration-card-grid { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .administration-page.rf-page .administration-card-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.administration-page.rf-page .administration-card-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .administration-page.rf-page .administration-card {
   position: relative;
   min-height: 190px;
@@ -1340,3 +1341,42 @@
 .administration-page.rf-page .administration-modal-header { border: 0; padding: 0 0 12px; }
 .administration-page.rf-page .administration-form-actions { border: 0; padding-top: 6px; }
 .administration-page.rf-page .adm-modal form > div:last-child { border: 0 !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; }
+
+/* Divisions et chefs */
+.org-admin-directions { display: grid; gap: 22px; }
+.org-admin-direction { display: grid; gap: 14px; padding: 22px 24px; }
+.org-admin-tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 18px; }
+.org-admin-tete h2 { margin: 0; font: 600 20px var(--font-display); color: var(--color-text); }
+.org-admin-tete h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--color-text); }
+.org-admin-tete small { color: var(--color-text-muted); font-size: 12.5px; }
+.org-admin-tete code, .org-admin-division code {
+  margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--color-accent-soft);
+  color: var(--color-accent-strong); font: 500 11px var(--font-mono);
+}
+.org-admin-service { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--color-surface-sunken); }
+.org-admin-divisions { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.org-admin-division {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md, 12px); background: var(--color-surface);
+}
+.org-admin-division-texte { flex: 1 1 260px; display: grid; gap: 2px; min-width: 0; }
+.org-admin-division-texte strong { font-size: 14px; }
+.org-admin-division-texte small { color: var(--color-text-muted); font-size: 12.5px; line-height: 1.45; }
+.org-admin-chef { display: grid; gap: 4px; width: 320px; max-width: 100%; }
+.org-admin-chef .rf-select { width: 100%; }
+.org-admin-chef select { width: 100%; }
+.org-admin-chef > span { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-muted); font-size: 11.5px; font-weight: 600; }
+.org-admin-actions { display: inline-flex; gap: 6px; }
+.org-admin-ajout { justify-self: start; }
+.org-admin-form { flex: 1 1 100%; display: grid; gap: 10px; }
+.org-admin-form-champs { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px 12px; }
+.org-admin-form-champs label { display: grid; gap: 4px; font-size: 12px; color: var(--color-text-muted); }
+.org-admin-form-champs .is-pleine { grid-column: 1 / -1; }
+.org-admin-form-champs input, .org-admin-form-champs textarea {
+  padding: 8px 10px; border: 1px solid var(--color-border-strong); border-radius: 10px; font: inherit; color: var(--color-text); background: var(--color-surface);
+}
+.org-admin-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 640px) {
+  .org-admin-chef { width: 100%; }
+  .org-admin-form-champs { grid-template-columns: 1fr; }
+}

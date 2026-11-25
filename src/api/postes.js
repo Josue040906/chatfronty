@@ -53,12 +53,14 @@ export async function createPoste({
   intitule,
   description,
   serviceId,
+  divisionId = null,
   nombrePlaces,
 }) {
   return apiPost('/api/postes', {
     intitule,
     description,
     serviceId,
+    divisionId,
     nombrePlaces,
   });
 }
@@ -100,6 +102,7 @@ export async function updatePoste(
     intitule,
     description,
     serviceId,
+    divisionId = null,
     nombrePlaces,
   }
 ) {
@@ -107,6 +110,7 @@ export async function updatePoste(
     intitule,
     description,
     serviceId,
+    divisionId,
     nombrePlaces,
   });
 }

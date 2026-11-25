@@ -1,11 +1,16 @@
 import { BriefcaseBusiness, Building2 } from 'lucide-react';
 
 /**
- * Ce que fait le poste d'un agent et le service où il l'exerce, d'après les
- * descriptions de l'organisation. Deux colonnes : la mission du poste, le service.
+ * Ce que fait le poste d'un agent et l'endroit où il l'exerce, d'après les
+ * descriptions de l'organisation. Deux colonnes : la mission du poste, puis sa
+ * division (ou son service, pour un poste rattaché directement au service).
  */
-export default function PosteMission({ poste, service, direction, descriptionPoste, descriptionService }) {
+export default function PosteMission({
+  poste, service, direction, division, descriptionPoste, descriptionService, descriptionDivision,
+}) {
   if (!poste) return null;
+  const lieu = division || service;
+  const descriptionLieu = division ? descriptionDivision : descriptionService;
   return (
     <div className="poste-mission">
       <div className="poste-mission-bloc is-poste">
@@ -15,12 +20,16 @@ export default function PosteMission({ poste, service, direction, descriptionPos
           ? <p className="poste-mission-texte">{descriptionPoste}</p>
           : <p className="poste-mission-texte is-vide">La description de ce poste n’est pas encore renseignée.</p>}
       </div>
-      {service && (
+      {lieu && (
         <div className="poste-mission-bloc">
-          <p className="poste-mission-eyebrow"><Building2 size={14} aria-hidden="true" /> Le service</p>
-          <h3>{service}</h3>
-          {direction && <p className="poste-mission-direction">{direction}</p>}
-          {descriptionService && <p className="poste-mission-texte">{descriptionService}</p>}
+          <p className="poste-mission-eyebrow">
+            <Building2 size={14} aria-hidden="true" /> {division ? 'La division' : 'Le service'}
+          </p>
+          <h3>{lieu}</h3>
+          <p className="poste-mission-direction">
+            {[division ? service : null, direction].filter(Boolean).join(' · ')}
+          </p>
+          {descriptionLieu && <p className="poste-mission-texte">{descriptionLieu}</p>}
         </div>
       )}
     </div>

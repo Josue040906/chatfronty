@@ -12,20 +12,24 @@ function normalizeArray(response) {
   return [];
 }
 
+/** Ce qu'il faut à l'organigramme : l'arbre des structures et la liste des agents. */
 export async function getOrganisationData() {
-  const [
-    servicesResponse,
-    postesResponse,
-    agentsResponse,
-  ] = await Promise.all([
-    apiGet('/api/services'),
-    apiGet('/api/postes'),
+  const [structure, agentsResponse] = await Promise.all([
+    getStructure(),
     apiGet('/api/employes'),
   ]);
 
   return {
-    services: normalizeArray(servicesResponse),
-    postes: normalizeArray(postesResponse),
+    structure,
     agents: normalizeArray(agentsResponse),
   };
+}
+
+/**
+ * L'organisation complète : directions > services > divisions, chacune avec son
+ * chef (poste désigné et titulaire, ou poste libre), son effectif et ses places libres.
+ */
+export async function getStructure() {
+  const reponse = await apiGet('/api/organisation/structure');
+  return Array.isArray(reponse) ? reponse : [];
 }

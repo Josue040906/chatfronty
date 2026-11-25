@@ -157,6 +157,7 @@ export default function AgentsPage({ user }) {
         agent.poste,
         agent.code_service,
         agent.service,
+        agent.division,
         agent.direction,
       ]
         .filter(Boolean)
@@ -445,6 +446,10 @@ export default function AgentsPage({ user }) {
                   {selectedAgent.matricule || '—'}
                 </p>
                 <dl className="rf-dl agents-aside-list">
+                  <div>
+                    <dt>Division</dt>
+                    <dd>{selectedAgent.division || '—'}</dd>
+                  </div>
                   <div>
                     <dt>Service</dt>
                     <dd>{selectedAgent.service || '—'}</dd>

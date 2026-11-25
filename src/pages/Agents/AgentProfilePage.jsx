@@ -1,4 +1,5 @@
 import PosteMission from '../../components/agents/PosteMission';
+import ChefsAgent from '../../components/agents/ChefsAgent';
 import EmailsAgent from '../../components/messages/EmailsAgent';
 import { useEffect, useState } from 'react';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
@@ -485,11 +486,11 @@ export default function AgentProfilePage({ user }) {
               <AgentPresence agent={agent} />
             </div>
             <p className="profil-carte-poste">{agent.poste || 'Poste non renseigné'}</p>
-            {(agent.service || agent.direction) && (
+            {(agent.division || agent.service || agent.direction) && (
               <p className="profil-carte-service">
-                {agent.service}
-                {agent.service && agent.direction && <br />}
-                {agent.direction}
+                {[agent.division, agent.service, agent.direction].filter(Boolean).map((ligne, index) => (
+                  <span key={ligne}>{index > 0 && <br />}{ligne}</span>
+                ))}
               </p>
             )}
             <p className="rf-profile-matricule">{agent.matricule || 'Matricule non renseigné'}</p>
@@ -532,13 +533,18 @@ export default function AgentProfilePage({ user }) {
                 {titre}
               </h2>
               {cle === 'poste' && (
-                <PosteMission
-                  poste={agent.poste}
-                  service={agent.service}
-                  direction={agent.direction}
-                  descriptionPoste={agent.description_poste}
-                  descriptionService={agent.description_service}
-                />
+                <>
+                  <PosteMission
+                    poste={agent.poste}
+                    service={agent.service}
+                    direction={agent.direction}
+                    division={agent.division}
+                    descriptionPoste={agent.description_poste}
+                    descriptionService={agent.description_service}
+                    descriptionDivision={agent.description_division}
+                  />
+                  <ChefsAgent chefs={agent.chefs} dirige={agent.dirige} />
+                </>
               )}
               <dl className="profil-section-grille">
                 {items.map(([IconeChamp, label, valeur, genre]) => (
@@ -589,7 +595,7 @@ export default function AgentProfilePage({ user }) {
               kicker="Fiche en cours de modification"
               name={[form.prenom, form.nom].filter(Boolean).join(' ')}
               subtitle={agent.poste}
-              tags={[agent.matricule, agent.service]}
+              tags={[agent.matricule, agent.division || agent.service]}
               initials={getEmployeeInitials({ nom: form.nom, prenom: form.prenom })}
               photoUrl={displayedPhoto}
               percent={formPercent}

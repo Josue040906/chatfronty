@@ -26,21 +26,25 @@ import {
   getEmployeePhotoUrl,
 } from '../../utils/employee';
 
-const DIRECTION_WIDTH = 250;
-const DIRECTION_HEIGHT = 100;
-const SERVICE_WIDTH = 280;
-const SERVICE_HEIGHT = 76;
-const SERVICE_GAP = 16;
-const SERVICE_COLUMN_GAP = 90;
-const GROUP_COLUMN_GAP = 120;
-const DIRECTION_SERVICE_GAP = 44;
-const DIRECTION_X = 70;
+// Disposition en colonnes : une colonne par direction, ses services en dessous,
+// et sous chaque service ses divisions, en retrait.
+const COLUMN_WIDTH = 330;
+const COLUMN_GAP = 56;
+const DIRECTION_HEIGHT = 108;
+const SERVICE_INDENT = 26;
+const SERVICE_HEIGHT = 74;
+const DIVISION_INDENT = 54;
+const DIVISION_HEIGHT = 62;
+const ROW_GAP = 10;
+const SERVICE_BLOCK_GAP = 18;
+const DIRECTIONS_Y = 190;
+const CHART_X = 40;
 const MINISTRY_WIDTH = 220;
 
 function normalized(value) {
   return String(value || '')
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .trim()
     .toLocaleLowerCase('fr');
 }
@@ -49,65 +53,23 @@ function getAgentName(agent) {
   return [agent?.prenom, agent?.nom].filter(Boolean).join(' ').trim();
 }
 
-function getServiceCode(service) {
-  return service?.code || service?.code_service || '';
+function chefName(structure) {
+  const agent = structure?.chef?.agent;
+  return agent ? getAgentName(agent) || 'Nom non renseigné' : '';
 }
 
-function isDirector(agent) {
-  return normalized(agent?.poste) === 'directeur';
-}
-
-function isServiceManager(agent) {
-  const poste = normalized(agent?.poste);
-  return poste === 'chef de service' || poste === 'chef de cellule';
-}
-
-function groupByServiceCode(items) {
-  const grouped = new Map();
-
-  items.forEach((item) => {
-    const code = normalized(
-      item?.code_service || item?.codeService || item?.service?.code
-    );
-    if (!code) return;
-    if (!grouped.has(code)) grouped.set(code, []);
-    grouped.get(code).push(item);
-  });
-
-  return grouped;
-}
-
-function getServiceAgents(agentsByService, serviceCode) {
-  return agentsByService.get(normalized(serviceCode)) || [];
+function pluriel(nombre, singulier, plurielForme = `${singulier}s`) {
+  return `${nombre} ${nombre > 1 ? plurielForme : singulier}`;
 }
 
 function InvisibleHandles() {
   return (
     <>
-      <Handle
-        type="target"
-        position={Position.Top}
-        id="top-target"
-        className="org-handle"
-      />
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        id="bottom-source"
-        className="org-handle"
-      />
-      <Handle
-        type="target"
-        position={Position.Left}
-        id="left-target"
-        className="org-handle"
-      />
-      <Handle
-        type="source"
-        position={Position.Right}
-        id="right-source"
-        className="org-handle"
-      />
+      <Handle type="target" position={Position.Top} id="top-target" className="org-handle" />
+      <Handle type="source" position={Position.Bottom} id="bottom-source" className="org-handle" />
+      <Handle type="target" position={Position.Left} id="left-target" className="org-handle" />
+      {/* La branche descend du bord gauche du nœud parent vers ses enfants en retrait. */}
+      <Handle type="source" position={Position.Bottom} id="trunk-source" className="org-handle org-handle-trunk" />
     </>
   );
 }
@@ -115,37 +77,18 @@ function InvisibleHandles() {
 function MinistryBranchEdge({ id, sourceX, sourceY, targetX, targetY, style }) {
   const branchY = sourceY + 48;
   const path = `M ${sourceX},${sourceY} V ${branchY} H ${targetX} V ${targetY}`;
-
-  return (
-    <path
-      id={id}
-      d={path}
-      className="react-flow__edge-path org-ministry-branch-path"
-      style={style}
-      fill="none"
-    />
-  );
+  return <path id={id} d={path} className="react-flow__edge-path org-ministry-branch-path" style={style} fill="none" />;
 }
 
-function ServiceBranchEdge({ id, sourceX, sourceY, targetX, targetY, style }) {
-  const trunkX = sourceX + (targetX - sourceX) / 2;
-  const trunkY = sourceY + 32;
-  const path = `M ${sourceX},${sourceY} V ${trunkY} H ${trunkX} V ${targetY} H ${targetX}`;
-
-  return (
-    <path
-      id={id}
-      d={path}
-      className="react-flow__edge-path org-service-branch-path"
-      style={style}
-      fill="none"
-    />
-  );
+/** Une branche de l'arbre : on descend le long du parent, puis on rejoint l'enfant par la gauche. */
+function TrunkEdge({ id, sourceX, sourceY, targetX, targetY, style }) {
+  const path = `M ${sourceX},${sourceY} V ${targetY} H ${targetX}`;
+  return <path id={id} d={path} className="react-flow__edge-path org-service-branch-path" style={style} fill="none" />;
 }
 
 const edgeTypes = {
   ministryBranch: MinistryBranchEdge,
-  serviceBranch: ServiceBranchEdge,
+  trunk: TrunkEdge,
 };
 
 function MinistryNode({ data }) {
@@ -153,30 +96,33 @@ function MinistryNode({ data }) {
     <div className="org-ministry-node">
       <InvisibleHandles />
       <span className="org-eyebrow-light">Ministère</span>
-      <strong>{data.directionCount} {data.directionCount > 1 ? 'directions' : 'direction'}</strong>
-      <small>{data.agentCount} {data.agentCount > 1 ? 'agents' : 'agent'}</small>
+      <strong>{pluriel(data.directionCount, 'direction')}</strong>
+      <small>{pluriel(data.agentCount, 'agent')}</small>
     </div>
   );
 }
 
 function DirectionNode({ data }) {
+  const { direction } = data;
   return (
     <div className="org-node-wrap">
       <InvisibleHandles />
       <button
         type="button"
         className="org-direction-node nodrag nopan"
-        onClick={() => data.onSelect(data.direction)}
-        aria-label={`Ouvrir la direction ${data.name} et consulter ${data.agentCount} agents`}
+        onClick={() => data.onSelect(direction)}
+        aria-label={`Ouvrir la direction ${direction.nom} et consulter ${direction.effectif} agents`}
       >
-        <strong className="org-direction-name">{data.name}</strong>
+        <strong className="org-direction-name">{direction.nom}</strong>
         <span className="org-direction-meta">
-          {data.serviceCount} {data.serviceCount === 1 ? 'service' : 'services'}
+          {pluriel(direction.services.length, 'service')}
           {' · '}
-          {data.agentCount} {data.agentCount === 1 ? 'agent' : 'agents'}
+          {pluriel(direction.services.reduce((total, service) => total + service.divisions.length, 0), 'division')}
+          {' · '}
+          {pluriel(direction.effectif, 'agent')}
         </span>
         <span className={`org-leader ${data.leader ? '' : 'org-leader-empty'}`}>
-          Directeur : {data.leader || 'Non renseigné'}
+          Directeur : {data.leader || (direction.chef ? 'poste libre' : 'non désigné')}
         </span>
       </button>
     </div>
@@ -184,25 +130,50 @@ function DirectionNode({ data }) {
 }
 
 function ServiceNode({ data }) {
+  const { service } = data;
   return (
     <div className="org-node-wrap">
       <InvisibleHandles />
       <button
         type="button"
         className={`org-service-node nodrag nopan ${data.isSelected ? 'is-selected' : ''}`}
-        onClick={() => data.onSelect(data.service)}
-        aria-label={`Ouvrir le service ${data.service.nom} et consulter ${data.agentCount} agents`}
+        onClick={() => data.onSelect(service)}
+        aria-label={`Ouvrir le service ${service.nom} et consulter ${service.effectif} agents`}
       >
-        <span className="org-service-count" aria-hidden="true">{data.agentCount}</span>
+        <span className="org-service-count" aria-hidden="true">{service.effectif}</span>
         <span className="org-service-copy">
-          <strong>{data.service.nom}</strong>
-          <small>
-            {data.agentCount === 1 ? 'agent' : 'agents'}
-            {data.leader ? ` · Chef : ${data.leader}` : ''}
+          <strong>{service.nom}</strong>
+          <small>Chef : {data.leader || (service.chef ? 'poste libre' : 'non désigné')}</small>
+        </span>
+        <span className="org-service-code">{service.code}</span>
+      </button>
+    </div>
+  );
+}
+
+function DivisionNode({ data }) {
+  const { division } = data;
+  const libre = division.chef && !division.chef.agent;
+  return (
+    <div className="org-node-wrap">
+      <InvisibleHandles />
+      <button
+        type="button"
+        className={`org-division-node nodrag nopan ${data.isSelected ? 'is-selected' : ''}`}
+        onClick={() => data.onSelect(division)}
+        aria-label={`Ouvrir la ${division.nom} et consulter ${division.effectif} agents`}
+      >
+        <span className="org-division-copy">
+          <strong>{division.nom}</strong>
+          <small className={libre ? 'is-libre' : ''}>
+            {data.leader ? `Chef : ${data.leader}` : libre ? 'Chef : poste libre' : 'Chef non désigné'}
           </small>
         </span>
-        <span className="org-service-code">
-          {data.hasDirection === false ? 'Sans direction' : getServiceCode(data.service)}
+        <span className="org-division-count">
+          {division.effectif}
+          {division.places_libres > 0 && (
+            <i title={`${pluriel(division.places_libres, 'place libre', 'places libres')}`}>+{division.places_libres}</i>
+          )}
         </span>
       </button>
     </div>
@@ -213,6 +184,7 @@ const nodeTypes = {
   ministry: MinistryNode,
   direction: DirectionNode,
   service: ServiceNode,
+  division: DivisionNode,
 };
 
 const AVATAR_TONES = ['gold', 'green', 'blue', 'red'];
@@ -228,8 +200,9 @@ function AgentAvatar({ agent, index }) {
 }
 
 /**
- * Fenêtre d'effectif, commune aux services et aux directions.
- * `services` (facultatif) active les filtres par service.
+ * Fenêtre d'effectif, commune aux directions, services et divisions.
+ * `groupes` (facultatif) : les sous-structures, en filtres (services d'une
+ * direction, divisions d'un service). `chefs` : agent → « Chef de division »…
  */
 function OrgAgentsDialog({
   eyebrow,
@@ -237,14 +210,13 @@ function OrgAgentsDialog({
   subtitle,
   postes,
   agents,
-  services,
-  serviceNames,
-  showManagerTag,
+  groupes,
+  chefs,
   onClose,
   onAgentClick,
 }) {
   const [query, setQuery] = useState('');
-  const [serviceFilter, setServiceFilter] = useState('');
+  const [groupe, setGroupe] = useState('');
   // Les postes d'abord : qui occupe quoi, ce qui est libre, ce qui va se libérer.
   const [onglet, setOnglet] = useState(postes ? 'postes' : 'agents');
   const closeButtonRef = useRef(null);
@@ -265,30 +237,15 @@ function OrgAgentsDialog({
     };
   }, [onClose]);
 
-  const serviceCounts = useMemo(() => {
-    const counts = new Map();
-    (services || []).forEach((service) => {
-      const code = normalized(getServiceCode(service));
-      counts.set(code, agents.filter((agent) =>
-        normalized(agent?.code_service || agent?.codeService || agent?.service?.code) === code
-      ).length);
-    });
-    return counts;
-  }, [agents, services]);
-
+  const groupeActif = (groupes || []).find((item) => item.cle === groupe);
   const filteredAgents = useMemo(() => {
     const search = normalized(query);
     return agents.filter((agent) => {
-      if (serviceFilter) {
-        const code = normalized(
-          agent?.code_service || agent?.codeService || agent?.service?.code
-        );
-        if (code !== serviceFilter) return false;
-      }
+      if (groupeActif && !groupeActif.contient(agent)) return false;
       if (!search) return true;
       return normalized([agent.matricule, agent.nom, agent.prenom].join(' ')).includes(search);
     });
-  }, [agents, query, serviceFilter]);
+  }, [agents, query, groupeActif]);
 
   return (
     <div
@@ -297,25 +254,15 @@ function OrgAgentsDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section
-        className="org-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="org-dialog-title"
-      >
+      <section className="org-dialog" role="dialog" aria-modal="true" aria-labelledby="org-dialog-title">
         <header className="org-dialog-header">
           <div>
             <span className="rf-eyebrow">{eyebrow}</span>
             <h2 id="org-dialog-title">{title}</h2>
             <p>{subtitle}</p>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            className="rf-icon-btn"
-            onClick={onClose}
-            aria-label="Fermer la liste des agents"
-          >
+          <button ref={closeButtonRef} type="button" className="rf-icon-btn" onClick={onClose}
+            aria-label="Fermer la liste des agents">
             <X size={18} />
           </button>
         </header>
@@ -338,95 +285,79 @@ function OrgAgentsDialog({
             <PlanDesPostes
               serviceId={postes.serviceId}
               directionId={postes.directionId}
+              divisionId={postes.divisionId}
               onAgentClick={onAgentClick}
             />
           </div>
         ) : (
-        <>
-        <p className="org-dialog-hint">Sélectionnez une carte pour ouvrir le profil</p>
+          <>
+            <p className="org-dialog-hint">Sélectionnez une carte pour ouvrir le profil</p>
 
-        {services && services.length > 1 && (
-          <div className="org-dialog-chips" role="group" aria-label="Filtrer par service">
-            <button
-              type="button"
-              className="rf-chip"
-              aria-pressed={serviceFilter === ''}
-              onClick={() => setServiceFilter('')}
-            >
-              Tous les services <span>{agents.length}</span>
-            </button>
-            {services.map((service) => {
-              const code = normalized(getServiceCode(service));
-              return (
-                <button
-                  type="button"
-                  key={service.id}
-                  className="rf-chip"
-                  aria-pressed={serviceFilter === code}
-                  onClick={() => setServiceFilter(code)}
-                >
-                  {service.nom} <span>{serviceCounts.get(code) || 0}</span>
+            {groupes && groupes.length > 1 && (
+              <div className="org-dialog-chips" role="group" aria-label="Filtrer">
+                <button type="button" className="rf-chip" aria-pressed={groupe === ''} onClick={() => setGroupe('')}>
+                  Tous <span>{agents.length}</span>
                 </button>
-              );
-            })}
-          </div>
-        )}
+                {groupes.map((item) => (
+                  <button type="button" key={item.cle} className="rf-chip" aria-pressed={groupe === item.cle}
+                    onClick={() => setGroupe(item.cle)}>
+                    {item.label} <span>{agents.filter(item.contient).length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
-        <label className="rf-search org-dialog-search">
-          <Search size={17} aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Rechercher par nom ou matricule"
-            aria-label="Rechercher un agent par nom ou matricule"
-          />
-          {query && (
-            <button type="button" className="org-clear" onClick={() => setQuery('')} aria-label="Effacer la recherche">
-              <X size={15} />
-            </button>
-          )}
-        </label>
+            <label className="rf-search org-dialog-search">
+              <Search size={17} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Rechercher par nom ou matricule"
+                aria-label="Rechercher un agent par nom ou matricule"
+              />
+              {query && (
+                <button type="button" className="org-clear" onClick={() => setQuery('')} aria-label="Effacer la recherche">
+                  <X size={15} />
+                </button>
+              )}
+            </label>
 
-        <div className="org-agent-list" aria-live="polite">
-          {filteredAgents.length > 0 ? filteredAgents.map((agent, index) => {
-            const serviceName = serviceNames?.get(normalized(
-              agent?.code_service || agent?.codeService || agent?.service?.code
-            ));
-            return (
-              <button
-                className="org-agent-card"
-                type="button"
-                key={agent.id}
-                onClick={() => onAgentClick(agent.id)}
-                aria-label={`Ouvrir le profil de ${getAgentName(agent) || 'cet agent'}`}
-              >
-                <AgentAvatar agent={agent} index={index} />
-                <span className="org-agent-identity">
-                  <strong>{getAgentName(agent) || 'Nom non renseigné'}</strong>
-                  <small>{agent.poste || 'Poste non renseigné'}</small>
-                  <span className="org-agent-matricule">{agent.matricule || 'Matricule non renseigné'}</span>
-                </span>
-                {showManagerTag && isServiceManager(agent) ? (
-                  <span className="org-agent-tag org-agent-tag-chief">Chef de service</span>
-                ) : serviceName ? (
-                  <span className="org-agent-tag">{serviceName}</span>
-                ) : null}
-              </button>
-            );
-          }) : (
-            <div className="org-dialog-empty">
-              <CircleHelp size={22} />
-              <strong>{agents.length ? 'Aucun résultat' : 'Aucun agent rattaché'}</strong>
-              <span>
-                {agents.length
-                  ? 'Essayez un autre nom ou matricule.'
-                  : 'Aucun agent n’est actuellement associé ici.'}
-              </span>
+            <div className="org-agent-list" aria-live="polite">
+              {filteredAgents.length > 0 ? filteredAgents.map((agent, index) => {
+                const fonction = chefs.get(String(agent.id));
+                return (
+                  <button
+                    className="org-agent-card"
+                    type="button"
+                    key={agent.id}
+                    onClick={() => onAgentClick(agent.id)}
+                    aria-label={`Ouvrir le profil de ${getAgentName(agent) || 'cet agent'}`}
+                  >
+                    <AgentAvatar agent={agent} index={index} />
+                    <span className="org-agent-identity">
+                      <strong>{getAgentName(agent) || 'Nom non renseigné'}</strong>
+                      <small>{agent.poste || 'Poste non renseigné'}</small>
+                      <span className="org-agent-matricule">{agent.matricule || 'Matricule non renseigné'}</span>
+                    </span>
+                    {fonction ? (
+                      <span className="org-agent-tag org-agent-tag-chief">{fonction}</span>
+                    ) : agent.division ? (
+                      <span className="org-agent-tag">{agent.division}</span>
+                    ) : null}
+                  </button>
+                );
+              }) : (
+                <div className="org-dialog-empty">
+                  <CircleHelp size={22} />
+                  <strong>{agents.length ? 'Aucun résultat' : 'Aucun agent rattaché'}</strong>
+                  <span>
+                    {agents.length ? 'Essayez un autre nom ou matricule.' : 'Aucun agent n’est actuellement associé ici.'}
+                  </span>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        </>
+          </>
         )}
         <footer className="org-dialog-footer">Appuyez sur Échap pour fermer</footer>
       </section>
@@ -434,82 +365,30 @@ function OrgAgentsDialog({
   );
 }
 
-function buildOrganisation(services, agents) {
-  const agentsByService = groupByServiceCode(agents);
-  const directionGroups = new Map();
-  const directServices = [];
-
-  services.forEach((service) => {
-    const directionValue = service?.direction;
-    const directionName = typeof directionValue === 'string'
-      ? directionValue.trim()
-      : String(directionValue?.nom || directionValue?.name || '').trim();
-    const directionId = service?.direction_id ?? service?.directionId
-      ?? directionValue?.id;
-
-    if (directionId == null && !directionName) {
-      directServices.push(service);
-      return;
-    }
-
-    const groupId = directionId != null
-      ? `id:${directionId}`
-      : `name:${normalized(directionName)}`;
-    if (!directionGroups.has(groupId)) {
-      directionGroups.set(groupId, {
-        id: groupId,
-        name: directionName || `Direction #${directionId} (nom non renseigné)`,
-        services: [],
-      });
-    }
-    directionGroups.get(groupId).services.push(service);
+/** Les chefs en poste : identifiant d'agent → fonction (« Directeur », « Chef de service »…). */
+function chefsEnPoste(structure) {
+  const chefs = new Map();
+  const noter = (noeud, fonction) => {
+    if (noeud?.chef?.agent?.id != null) chefs.set(String(noeud.chef.agent.id), fonction);
+  };
+  structure.forEach((direction) => {
+    noter(direction, 'Directeur');
+    direction.services.forEach((service) => {
+      noter(service, 'Chef de service');
+      service.divisions.forEach((division) => noter(division, 'Chef de division'));
+    });
   });
-
-  const directions = [...directionGroups.values()]
-    .map((direction) => {
-      const directionAgents = direction.services
-        .flatMap((service) =>
-          agentsByService.get(normalized(getServiceCode(service))) || []
-        )
-        .filter((agent) => !isDirector(agent));
-      const uniqueDirectionAgents = new Map(
-        directionAgents.map((agent) => [agent.id, agent])
-      );
-
-      return {
-        ...direction,
-        services: direction.services.sort((a, b) =>
-          String(a.nom || '').localeCompare(String(b.nom || ''), 'fr')
-        ),
-        leaders: direction.services
-          .flatMap((service) =>
-            agentsByService.get(normalized(getServiceCode(service))) || []
-          )
-          .filter(isDirector),
-        agentCount: uniqueDirectionAgents.size,
-        allAgents: [...new Map(
-          direction.services
-            .flatMap((service) =>
-              agentsByService.get(normalized(getServiceCode(service))) || []
-            )
-            .map((agent) => [agent.id, agent])
-        ).values()],
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-
-  return { directions, directServices, agentsByService };
+  return chefs;
 }
 
 export default function OrganisationPage() {
   const navigate = useNavigate();
   const flowRef = useRef(null);
-  const [data, setData] = useState({ services: [], postes: [], agents: [] });
+  const [data, setData] = useState({ structure: [], agents: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedService, setSelectedService] = useState(null);
-  const [selectedDirection, setSelectedDirection] = useState(null);
-  const [selectedServiceId, setSelectedServiceId] = useState(null);
+  // { niveau: 'direction' | 'service' | 'division', noeud, parent? }
+  const [selection, setSelection] = useState(null);
   const [structureQuery, setStructureQuery] = useState('');
 
   useEffect(() => {
@@ -520,13 +399,7 @@ export default function OrganisationPage() {
       setError('');
       try {
         const result = await getOrganisationData();
-        if (!cancelled) {
-          setData({
-            services: Array.isArray(result?.services) ? result.services : [],
-            postes: Array.isArray(result?.postes) ? result.postes : [],
-            agents: Array.isArray(result?.agents) ? result.agents : [],
-          });
-        }
+        if (!cancelled) setData(result);
       } catch (loadError) {
         console.error('Impossible de charger les données de l’organisation.', loadError);
         if (!cancelled) {
@@ -543,251 +416,211 @@ export default function OrganisationPage() {
     };
   }, []);
 
-  const organisation = useMemo(
-    () => buildOrganisation(data.services, data.agents),
-    [data.services, data.agents]
-  );
+  const chefs = useMemo(() => chefsEnPoste(data.structure), [data.structure]);
 
-  const selectService = useCallback((service) => {
-    setSelectedServiceId(service.id);
-    setSelectedService(service);
-  }, []);
+  const select = useCallback((niveau) => (noeud) => setSelection({ niveau, noeud }), []);
+  const selectDirection = useMemo(() => select('direction'), [select]);
+  const selectService = useMemo(() => select('service'), [select]);
+  const selectDivision = useMemo(() => select('division'), [select]);
 
-  const selectDirection = useCallback((direction) => {
-    setSelectedDirection(direction);
-  }, []);
-
-  const visibleGroups = useMemo(() => {
+  // La recherche garde une direction entière si son nom correspond, sinon les
+  // services (et leurs divisions) dont le nom ou celui d'une division correspond.
+  const visibleDirections = useMemo(() => {
     const query = normalized(structureQuery);
-    const directions = organisation.directions.flatMap((direction) => {
-      if (!query || normalized(direction.name).includes(query)) {
-        return [{
-          type: 'direction',
-          id: direction.id,
-          direction,
-          services: direction.services,
-        }];
-      }
-
-      const matchingServices = direction.services.filter((service) =>
-        normalized(`${service.nom} ${getServiceCode(service)}`).includes(query)
-      );
-      return matchingServices.length
-        ? [{
-          type: 'direction',
-          id: direction.id,
-          direction,
-          services: matchingServices,
-        }]
-        : [];
+    if (!query) return data.structure;
+    return data.structure.flatMap((direction) => {
+      if (normalized(direction.nom).includes(query)) return [direction];
+      const services = direction.services.flatMap((service) => {
+        if (normalized(`${service.nom} ${service.code}`).includes(query)) return [service];
+        const divisions = service.divisions.filter((division) =>
+          normalized(`${division.nom} ${division.code}`).includes(query));
+        return divisions.length ? [{ ...service, divisions }] : [];
+      });
+      return services.length ? [{ ...direction, services }] : [];
     });
-    const directServices = organisation.directServices
-      .filter((service) =>
-        !query || normalized(`${service.nom} ${getServiceCode(service)}`).includes(query)
-      )
-      .map((service) => ({
-        type: 'direct-service',
-        id: `service:${service.id}`,
-        services: [service],
-      }));
+  }, [data.structure, structureQuery]);
 
-    return [...directions, ...directServices];
-  }, [organisation, structureQuery]);
+  const selectedId = selection ? `${selection.niveau}:${selection.noeud.id}` : '';
 
   const { nodes, edges } = useMemo(() => {
-    const groups = visibleGroups;
-    const directionGroups = groups.filter((group) => group.type === 'direction');
-    const unassignedServices = groups
-      .filter((group) => group.type === 'direct-service')
-      .flatMap((group) => group.services);
-    const groupColumnWidth =
-      DIRECTION_WIDTH + SERVICE_COLUMN_GAP + SERVICE_WIDTH + GROUP_COLUMN_GAP;
-    const unassignedColumnWidth = unassignedServices.length
-      ? SERVICE_COLUMN_GAP + SERVICE_WIDTH + GROUP_COLUMN_GAP
-      : 0;
+    const builtNodes = [];
+    const builtEdges = [];
     const chartWidth = Math.max(
       1084,
-      DIRECTION_X
-        + directionGroups.length * groupColumnWidth
-        + unassignedColumnWidth
-        + 70
+      CHART_X * 2 + visibleDirections.length * COLUMN_WIDTH + Math.max(0, visibleDirections.length - 1) * COLUMN_GAP
     );
-    const rootNode = {
+    builtNodes.push({
       id: 'ministry',
       type: 'ministry',
       position: { x: (chartWidth - MINISTRY_WIDTH) / 2, y: 24 },
-      data: {
-        directionCount: organisation.directions.length,
-        agentCount: data.agents.length,
-      },
+      data: { directionCount: data.structure.length, agentCount: data.agents.length },
       draggable: false,
       selectable: false,
-    };
-    const directionNodes = [];
-    const serviceNodes = [];
-    const builtEdges = [];
-    const groupY = 205;
-    let directionIndex = 0;
+    });
 
-    groups.forEach((group) => {
-      if (group.type === 'direction') {
-        const directionNodeId = `direction:${group.id}`;
-        const directionX = DIRECTION_X + directionIndex * groupColumnWidth;
-        const serviceX = directionX + DIRECTION_WIDTH + SERVICE_COLUMN_GAP;
-        const leader = group.direction.leaders[0];
+    visibleDirections.forEach((direction, index) => {
+      const x = CHART_X + index * (COLUMN_WIDTH + COLUMN_GAP);
+      const directionNodeId = `direction:${direction.id}`;
+      builtNodes.push({
+        id: directionNodeId,
+        type: 'direction',
+        position: { x, y: DIRECTIONS_Y },
+        style: { width: COLUMN_WIDTH, height: DIRECTION_HEIGHT },
+        data: { direction, leader: chefName(direction), onSelect: selectDirection },
+        draggable: false,
+        selectable: false,
+      });
+      builtEdges.push({
+        id: `ministry-${directionNodeId}`,
+        source: 'ministry',
+        sourceHandle: 'bottom-source',
+        target: directionNodeId,
+        targetHandle: 'top-target',
+        type: 'ministryBranch',
+        style: { stroke: 'var(--color-accent)', strokeWidth: 1.5 },
+      });
 
-        directionNodes.push({
-          id: directionNodeId,
-          type: 'direction',
-          position: { x: directionX, y: groupY },
+      let y = DIRECTIONS_Y + DIRECTION_HEIGHT + SERVICE_BLOCK_GAP;
+      direction.services.forEach((service) => {
+        const serviceNodeId = `service:${service.id}`;
+        builtNodes.push({
+          id: serviceNodeId,
+          type: 'service',
+          position: { x: x + SERVICE_INDENT, y },
+          style: { width: COLUMN_WIDTH - SERVICE_INDENT, height: SERVICE_HEIGHT },
           data: {
-            direction: group.direction,
-            onSelect: selectDirection,
-            name: group.direction.name,
-            serviceCount: group.services.length,
-            agentCount: group.direction.allAgents.length,
-            leader: leader ? getAgentName(leader) || 'Nom non renseigné' : '',
+            service,
+            leader: chefName(service),
+            isSelected: selectedId === serviceNodeId,
+            onSelect: selectService,
           },
           draggable: false,
           selectable: false,
         });
         builtEdges.push({
-          id: `ministry-${directionNodeId}`,
-          source: 'ministry',
-          sourceHandle: 'bottom-source',
-          target: directionNodeId,
-          targetHandle: 'top-target',
-          type: 'ministryBranch',
-          style: { stroke: 'var(--color-accent)', strokeWidth: 1.5 },
+          id: `${directionNodeId}-${serviceNodeId}`,
+          source: directionNodeId,
+          sourceHandle: 'trunk-source',
+          target: serviceNodeId,
+          targetHandle: 'left-target',
+          type: 'trunk',
+          style: { stroke: 'var(--color-border-strong)', strokeWidth: 1.4 },
         });
+        y += SERVICE_HEIGHT + ROW_GAP;
 
-        group.services.forEach((service, serviceIndex) => {
-          const serviceAgentsForNode = getServiceAgents(
-            organisation.agentsByService,
-            getServiceCode(service)
-          );
-          const manager = serviceAgentsForNode.find(isServiceManager);
-          const nodeId = `service:${service.id}`;
-          const serviceY = groupY + DIRECTION_HEIGHT + DIRECTION_SERVICE_GAP
-            + serviceIndex * (SERVICE_HEIGHT + SERVICE_GAP);
-
-          serviceNodes.push({
-            id: nodeId,
-            type: 'service',
-            position: { x: serviceX, y: serviceY },
+        service.divisions.forEach((division) => {
+          const divisionNodeId = `division:${division.id}`;
+          builtNodes.push({
+            id: divisionNodeId,
+            type: 'division',
+            position: { x: x + DIVISION_INDENT, y },
+            style: { width: COLUMN_WIDTH - DIVISION_INDENT, height: DIVISION_HEIGHT },
             data: {
-              service,
-              hasDirection: true,
-              agentCount: serviceAgentsForNode.length,
-              leader: manager ? getAgentName(manager) || 'Nom non renseigné' : '',
-              isSelected: selectedServiceId === service.id,
-              onSelect: selectService,
+              division,
+              leader: chefName(division),
+              isSelected: selectedId === divisionNodeId,
+              onSelect: selectDivision,
             },
             draggable: false,
             selectable: false,
           });
           builtEdges.push({
-            id: `${directionNodeId}-${nodeId}`,
-            source: directionNodeId,
-            sourceHandle: 'bottom-source',
-            target: nodeId,
+            id: `${serviceNodeId}-${divisionNodeId}`,
+            source: serviceNodeId,
+            sourceHandle: 'trunk-source',
+            target: divisionNodeId,
             targetHandle: 'left-target',
-            type: 'serviceBranch',
-            style: { stroke: 'var(--color-border-strong)', strokeWidth: 1.4 },
+            type: 'trunk',
+            style: { stroke: 'var(--color-border)', strokeWidth: 1.2 },
           });
+          y += DIVISION_HEIGHT + ROW_GAP;
         });
-
-        directionIndex += 1;
-      } else {
-        const serviceX = DIRECTION_X
-          + directionGroups.length * groupColumnWidth
-          + SERVICE_COLUMN_GAP;
-
-        group.services.forEach((service, serviceIndex) => {
-          const serviceAgentsForNode = getServiceAgents(
-            organisation.agentsByService,
-            getServiceCode(service)
-          );
-          const manager = serviceAgentsForNode.find(isServiceManager);
-          const nodeId = `service:${service.id}`;
-
-          serviceNodes.push({
-            id: nodeId,
-            type: 'service',
-            position: {
-              x: serviceX,
-              y: groupY + serviceIndex * (SERVICE_HEIGHT + SERVICE_GAP),
-            },
-            data: {
-              service,
-              hasDirection: false,
-              agentCount: serviceAgentsForNode.length,
-              leader: manager ? getAgentName(manager) || 'Nom non renseigné' : '',
-              isSelected: selectedServiceId === service.id,
-              onSelect: selectService,
-            },
-            draggable: false,
-            selectable: false,
-          });
-        });
-      }
+        y += SERVICE_BLOCK_GAP - ROW_GAP;
+      });
     });
 
-    return {
-      nodes: [rootNode, ...directionNodes, ...serviceNodes],
-      edges: builtEdges,
-    };
-  }, [data.agents.length, organisation, selectedServiceId, selectDirection, selectService, visibleGroups]);
+    return { nodes: builtNodes, edges: builtEdges };
+  }, [data.agents.length, data.structure.length, selectDirection, selectDivision, selectService, selectedId,
+    visibleDirections]);
 
-  const closeServiceDialog = useCallback(() => setSelectedService(null), []);
-  const closeDirectionDialog = useCallback(() => setSelectedDirection(null), []);
+  const closeDialog = useCallback(() => setSelection(null), []);
   const openAgent = useCallback((id) => {
-    setSelectedService(null);
-    setSelectedDirection(null);
+    setSelection(null);
     navigate(`/agents/${id}`);
   }, [navigate]);
 
-  const serviceAgents = selectedService
-    ? getServiceAgents(organisation.agentsByService, selectedService.code)
-    : [];
-  const serviceNames = useMemo(
-    () => new Map(data.services.map((service) => [
-      normalized(getServiceCode(service)),
-      service.nom,
-    ])),
-    [data.services]
-  );
-  const unassignedAgents = useMemo(
-    () => data.agents.filter((agent) =>
-      !serviceNames.has(normalized(
-        agent?.code_service || agent?.codeService || agent?.service?.code
-      ))
-    ).length,
-    [data.agents, serviceNames]
-  );
+  const totalServices = data.structure.reduce((total, direction) => total + direction.services.length, 0);
+  const totalDivisions = data.structure.reduce((total, direction) =>
+    total + direction.services.reduce((sous, service) => sous + service.divisions.length, 0), 0);
   const totalAgents = data.agents.length;
-  const totalDirectors = organisation.directions.length;
-  const totalServices = data.services.length;
+
   const fitDiagram = useCallback(() => {
-    flowRef.current?.fitView({
-      padding: 0.03,
-      minZoom: 0.18,
-      maxZoom: 1.3,
-      duration: 350,
-    });
+    flowRef.current?.fitView({ padding: 0.04, minZoom: 0.18, maxZoom: 1.3, duration: 350 });
   }, []);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      flowRef.current?.fitView({
-        padding: 0.03,
-        minZoom: 0.18,
-        maxZoom: 1.3,
-        duration: 280,
-      });
+      flowRef.current?.fitView({ padding: 0.04, minZoom: 0.18, maxZoom: 1.3, duration: 280 });
     });
     return () => cancelAnimationFrame(frame);
   }, [structureQuery]);
+
+  // Le contenu de la fenêtre ouverte : ses agents, ses sous-structures en filtres, son plan des postes.
+  const dialog = useMemo(() => {
+    if (!selection) return null;
+    const { niveau, noeud } = selection;
+    const directeurs = new Set(data.structure.map((direction) => String(direction.chef?.agent?.id)));
+    if (niveau === 'direction') {
+      const serviceIds = new Set(noeud.services.map((service) => String(service.id)));
+      return {
+        eyebrow: 'Effectif de la direction',
+        title: noeud.nom,
+        subtitle: `${pluriel(noeud.effectif, 'agent')} · ${pluriel(noeud.services.length, 'service')}. `
+          + 'Choisissez un service pour restreindre la liste.',
+        agents: data.agents.filter((agent) => serviceIds.has(String(agent.service_id))),
+        groupes: noeud.services.map((service) => ({
+          cle: `s${service.id}`,
+          label: service.nom,
+          contient: (agent) => String(agent.service_id) === String(service.id) && !directeurs.has(String(agent.id)),
+        })),
+        postes: { directionId: noeud.id },
+      };
+    }
+    if (niveau === 'service') {
+      return {
+        eyebrow: 'Effectif du service',
+        title: noeud.nom,
+        subtitle: [
+          data.structure.find((direction) => direction.services.some((service) => service.id === noeud.id))?.nom,
+          pluriel(noeud.effectif, 'agent'),
+          pluriel(noeud.divisions.length, 'division'),
+        ].filter(Boolean).join(' · '),
+        agents: data.agents.filter((agent) => String(agent.service_id) === String(noeud.id)
+          && !directeurs.has(String(agent.id))),
+        groupes: noeud.divisions.map((division) => ({
+          cle: `d${division.id}`,
+          label: division.nom,
+          contient: (agent) => String(agent.division_id) === String(division.id),
+        })),
+        postes: { serviceId: noeud.id },
+      };
+    }
+    const service = data.structure.flatMap((direction) => direction.services)
+      .find((item) => item.divisions.some((division) => division.id === noeud.id));
+    return {
+      eyebrow: 'Effectif de la division',
+      title: noeud.nom,
+      subtitle: [
+        service?.nom,
+        pluriel(noeud.effectif, 'agent'),
+        noeud.places_libres > 0 ? pluriel(noeud.places_libres, 'place libre', 'places libres') : null,
+      ].filter(Boolean).join(' · '),
+      description: noeud.description,
+      agents: data.agents.filter((agent) => String(agent.division_id) === String(noeud.id)),
+      groupes: null,
+      postes: { serviceId: service?.id, divisionId: noeud.id },
+    };
+  }, [data.agents, data.structure, selection]);
 
   if (loading) {
     return (
@@ -814,6 +647,10 @@ export default function OrganisationPage() {
     );
   }
 
+  const visibleCount = visibleDirections.reduce((total, direction) =>
+    total + direction.services.length
+    + direction.services.reduce((sous, service) => sous + service.divisions.length, 0), 0);
+
   return (
     <section className="page-section organisation-page rf-page">
       <header className="rf-head">
@@ -821,41 +658,29 @@ export default function OrganisationPage() {
           <p className="rf-eyebrow">Ministère de l’Économie et des Finances</p>
           <h1 className="rf-title">Organigramme</h1>
           <p className="rf-lead">
-            Directions, services et agents du ministère. Explorez les directions, les services et leurs effectifs.
+            Directions, services et divisions du ministère, avec leurs chefs. Ouvrez une structure pour voir ses postes et ses agents.
           </p>
         </div>
         <div className="org-head-tools">
           <span className="org-current-pill">Structure actuelle</span>
-          <button
-            type="button"
-            className="org-tool"
-            onClick={() => flowRef.current?.zoomOut({ duration: 180 })}
-            aria-label="Zoom arrière"
-          >
+          <button type="button" className="org-tool" onClick={() => flowRef.current?.zoomOut({ duration: 180 })}
+            aria-label="Zoom arrière">
             <Minus size={18} />
           </button>
-          <button
-            type="button"
-            className="org-tool"
-            onClick={() => flowRef.current?.zoomIn({ duration: 180 })}
-            aria-label="Zoom avant"
-          >
+          <button type="button" className="org-tool" onClick={() => flowRef.current?.zoomIn({ duration: 180 })}
+            aria-label="Zoom avant">
             <Plus size={18} />
           </button>
-          <button
-            type="button"
-            className="org-tool"
-            onClick={fitDiagram}
-            aria-label="Recentrer et ajuster l’organigramme"
-          >
+          <button type="button" className="org-tool" onClick={fitDiagram} aria-label="Recentrer et ajuster l’organigramme">
             <Maximize size={16} />
           </button>
         </div>
       </header>
 
       <div className="org-stats" aria-label="Indicateurs de la structure">
-        <span><strong>{totalDirectors}</strong> Directions</span>
+        <span><strong>{data.structure.length}</strong> Directions</span>
         <span><strong>{totalServices}</strong> Services</span>
+        <span><strong>{totalDivisions}</strong> Divisions</span>
         <span><strong>{totalAgents}</strong> Agents référencés</span>
       </div>
 
@@ -867,33 +692,29 @@ export default function OrganisationPage() {
               type="search"
               value={structureQuery}
               onChange={(event) => setStructureQuery(event.target.value)}
-              placeholder="Rechercher une direction ou un service"
-              aria-label="Rechercher une direction ou un service"
+              placeholder="Rechercher une direction, un service ou une division"
+              aria-label="Rechercher une direction, un service ou une division"
             />
             {structureQuery && (
-              <button
-                type="button"
-                className="org-clear"
-                onClick={() => setStructureQuery('')}
-                aria-label="Effacer la recherche"
-              >
+              <button type="button" className="org-clear" onClick={() => setStructureQuery('')}
+                aria-label="Effacer la recherche">
                 <X size={14} />
               </button>
             )}
           </label>
         </div>
         <div className="org-flow-shell">
-          {totalServices === 0 ? (
+          {data.structure.length === 0 ? (
             <div className="org-empty">
               <span className="org-empty-icon"><Building2 size={23} /></span>
               <strong>Aucune structure disponible</strong>
-              <span>Aucun service n’est actuellement enregistré dans le référentiel.</span>
+              <span>Aucune direction n’est actuellement enregistrée dans le référentiel.</span>
             </div>
-          ) : visibleGroups.length === 0 ? (
+          ) : visibleDirections.length === 0 ? (
             <div className="org-empty org-filter-empty">
               <span className="org-empty-icon"><Search size={22} /></span>
               <strong>Aucun résultat pour « {structureQuery} »</strong>
-              <span>Essayez un autre nom ou code de direction ou de service.</span>
+              <span>Essayez un autre nom ou code de direction, de service ou de division.</span>
               <button type="button" className="rf-btn" onClick={() => setStructureQuery('')}>
                 Effacer la recherche
               </button>
@@ -905,28 +726,17 @@ export default function OrganisationPage() {
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               onInit={(instance) => { flowRef.current = instance; }}
-              onNodeClick={(_, node) => {
-                if (node.type === 'service') {
-                  selectService(node.data.service);
-                }
-              }}
               fitView
-              fitViewOptions={{ padding: 0.03, minZoom: 0.18, maxZoom: 1.3 }}
+              fitViewOptions={{ padding: 0.04, minZoom: 0.18, maxZoom: 1.3 }}
               minZoom={0.12}
               maxZoom={1.5}
               nodesDraggable={false}
               nodesConnectable={false}
               elementsSelectable={false}
               proOptions={{ hideAttribution: true }}
-              defaultEdgeOptions={{ type: 'smoothstep' }}
-              aria-label={`Organigramme du ministère, ${totalDirectors} directions et ${totalServices} services`}
+              aria-label={`Organigramme du ministère, ${data.structure.length} directions, ${totalServices} services et ${totalDivisions} divisions`}
             >
-              <Background
-                variant={BackgroundVariant.Dots}
-                gap={22}
-                size={1.2}
-                color="rgb(43 29 20 / 0.14)"
-              />
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="rgb(43 29 20 / 0.14)" />
             </ReactFlow>
           )}
         </div>
@@ -934,47 +744,26 @@ export default function OrganisationPage() {
           <span className="org-legend-item"><i className="org-legend-ministry" />Ministère</span>
           <span className="org-legend-item"><i className="org-legend-direction" />Direction</span>
           <span className="org-legend-item"><i className="org-legend-service" />Service</span>
+          <span className="org-legend-item"><i className="org-legend-division" />Division</span>
           <span className="org-legend-note">
             {structureQuery
-              ? `${visibleGroups.reduce((count, group) => count + group.services.length, 0)} résultat(s) sur ${totalServices} services`
-              : unassignedAgents > 0
-                ? `${unassignedAgents} ${unassignedAgents > 1 ? 'agents sans service renseigné' : 'agent sans service renseigné'}`
-                : `${totalServices} services affichés`}
+              ? `${visibleCount} structure(s) trouvée(s)`
+              : `${totalServices} services · ${totalDivisions} divisions`}
           </span>
         </footer>
       </section>
 
-      {selectedService && (
+      {dialog && (
         <OrgAgentsDialog
-          eyebrow="Effectif du service"
-          title={selectedService.nom}
-          subtitle={[
-            selectedService.direction && typeof selectedService.direction === 'string'
-              ? selectedService.direction
-              : selectedService.direction?.nom,
-            `${serviceAgents.length} ${serviceAgents.length === 1 ? 'agent' : 'agents'}`,
-          ].filter(Boolean).join(' · ')}
-          agents={serviceAgents}
-          postes={{ serviceId: selectedService.id }}
-          serviceNames={serviceNames}
-          showManagerTag
-          onClose={closeServiceDialog}
-          onAgentClick={openAgent}
-        />
-      )}
-
-      {selectedDirection && (
-        <OrgAgentsDialog
-          eyebrow="Effectif de la direction"
-          title={selectedDirection.name}
-          subtitle={`${selectedDirection.allAgents.length} ${selectedDirection.allAgents.length === 1 ? 'agent' : 'agents'} · ${selectedDirection.services.length} ${selectedDirection.services.length === 1 ? 'service' : 'services'}. Choisissez un service pour restreindre la liste.`}
-          agents={selectedDirection.allAgents}
-          postes={String(selectedDirection.id).startsWith('id:')
-            ? { directionId: Number(String(selectedDirection.id).slice(3)) }
-            : null}
-          services={selectedDirection.services}
-          serviceNames={serviceNames}
-          onClose={closeDirectionDialog}
+          key={selectedId}
+          eyebrow={dialog.eyebrow}
+          title={dialog.title}
+          subtitle={dialog.description ? `${dialog.subtitle}. ${dialog.description}` : dialog.subtitle}
+          agents={dialog.agents}
+          groupes={dialog.groupes}
+          chefs={chefs}
+          postes={dialog.postes}
+          onClose={closeDialog}
           onAgentClick={openAgent}
         />
       )}

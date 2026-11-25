@@ -60,3 +60,18 @@ describe('dashboard chart metrics', () => {
     ]);
   });
 });
+
+describe('getEmployeeDistribution par division', () => {
+  it('range chaque agent dans sa division, et un chef de service hors division sous son service', () => {
+    const items = getEmployeeDistribution([
+      { division: 'Division du Contentieux', service: 'Service Juridique' },
+      { division: 'Division du Contentieux', service: 'Service Juridique' },
+      { division: null, service: 'Service Juridique' },
+    ], 'division');
+
+    expect(items).toEqual([
+      { label: 'Division du Contentieux', value: 2 },
+      { label: 'Service Juridique (hors divisions)', value: 1 },
+    ]);
+  });
+});

@@ -19,6 +19,7 @@ import {
 } from '../../api/postes';
 
 import { getServices } from '../../api/services';
+import { getDivisions } from '../../api/divisions';
 import { enregistrerExigences, getExigences } from '../../api/postes';
 import ExigencesPosteEditeur from '../../components/organisation/ExigencesPosteEditeur';
 import { canManageReferentiels } from '../../utils/roles';
@@ -27,6 +28,7 @@ const EMPTY_FORM = {
   intitule: '',
   description: '',
   serviceId: '',
+  divisionId: '',
   nombrePlaces: '1',
 };
 
@@ -37,6 +39,7 @@ export default function PostesPage({ user }) {
 
   const [postes, setPostes] = useState([]);
   const [services, setServices] = useState([]);
+  const [divisions, setDivisions] = useState([]);
 
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -57,14 +60,16 @@ export default function PostesPage({ user }) {
 
   async function loadData() {
     try {
-      const [postesData, servicesData] = await Promise.all([
+      const [postesData, servicesData, divisionsData] = await Promise.all([
         getPostes(),
         getServices(),
+        getDivisions(),
       ]);
 
       setError('');
       setPostes(postesData);
       setServices(servicesData);
+      setDivisions(divisionsData);
     } catch (err) {
       console.error(err);
       setError(
@@ -113,6 +118,7 @@ export default function PostesPage({ user }) {
       serviceId: poste.service_id
         ? String(poste.service_id)
         : '',
+      divisionId: poste.division_id ? String(poste.division_id) : '',
     });
 
     setShowForm(true);
@@ -133,6 +139,8 @@ export default function PostesPage({ user }) {
     setForm((current) => ({
       ...current,
       [name]: value,
+      // Changer de service retire la division, qui appartient à l'ancien service.
+      ...(name === 'serviceId' && value !== current.serviceId ? { divisionId: '' } : {}),
     }));
   }
 
@@ -172,6 +180,7 @@ export default function PostesPage({ user }) {
           intitule,
           description,
           serviceId,
+          divisionId: form.divisionId ? Number(form.divisionId) : null,
           nombrePlaces: Number(form.nombrePlaces) || 1,
         });
         if (exigences) {
@@ -184,6 +193,7 @@ export default function PostesPage({ user }) {
           intitule,
           description,
           serviceId,
+          divisionId: form.divisionId ? Number(form.divisionId) : null,
           nombrePlaces: Number(form.nombrePlaces) || 1,
         });
 
@@ -249,6 +259,7 @@ export default function PostesPage({ user }) {
       poste.description?.toLowerCase().includes(value) ||
       poste.code_service?.toLowerCase().includes(value) ||
       poste.service?.toLowerCase().includes(value) ||
+      poste.division?.toLowerCase().includes(value) ||
       poste.direction?.toLowerCase().includes(value)
     );
   });
@@ -387,6 +398,9 @@ export default function PostesPage({ user }) {
                     {poste.nombre_places ?? 1} place{(poste.nombre_places ?? 1) > 1 ? 's' : ''}
                   </span>
 
+                  {poste.division && (
+                    <span className="administration-list-meta">{poste.division}</span>
+                  )}
                   {poste.service && (
                     <span className="administration-list-meta">
                       {poste.code_service
@@ -696,6 +710,35 @@ export default function PostesPage({ user }) {
                           : service.nom}
                       </option>
                     ))}
+                  </select>
+                </label>
+
+                <label style={{ display: 'grid', gap: '7px' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>
+                    Division
+                  </span>
+                  <select
+                    name="divisionId"
+                    value={form.divisionId}
+                    onChange={handleChange}
+                    disabled={!form.serviceId}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      padding: '11px 13px',
+                      border: '1px solid #dfe3e8',
+                      borderRadius: '9px',
+                      background: '#fff',
+                      fontSize: '14px',
+                      color: '#172033',
+                    }}
+                  >
+                    <option value="">Aucune (poste du chef de service ou du directeur)</option>
+                    {divisions
+                      .filter((division) => String(division.service_id) === form.serviceId)
+                      .map((division) => (
+                        <option key={division.id} value={division.id}>{division.nom}</option>
+                      ))}
                   </select>
                 </label>
 

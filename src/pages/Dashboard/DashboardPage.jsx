@@ -19,6 +19,7 @@ import {
 } from './dashboard-metrics';
 import HiringBars from './HiringBars';
 import WorkforceDonut from './WorkforceDonut';
+import DivisionsParService from './DivisionsParService';
 
 const NUMBER_FORMATTER = new Intl.NumberFormat('fr-FR');
 const AVERAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
@@ -27,7 +28,9 @@ const AVERAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 const DISTRIBUTION_OPTIONS = [
   { value: 'service', label: 'Par service' },
   { value: 'direction', label: 'Par direction' },
+  { value: 'division', label: 'Par division' },
 ];
+const DISTRIBUTION_TITLES = { service: 'service', direction: 'direction', division: 'division' };
 const MAX_RECORD_YEARS = 3;
 
 function formatRecordYears(years) {
@@ -88,6 +91,7 @@ export default function DashboardPage() {
     employees: [],
     services: [],
     postes: [],
+    structure: [],
   });
 
   const [loading, setLoading] = useState(true);
@@ -141,6 +145,9 @@ export default function DashboardPage() {
     [hiringYearStats]
   );
 
+  const totalDivisions = data.structure.reduce((total, direction) =>
+    total + direction.services.reduce((sous, service) => sous + service.divisions.length, 0), 0);
+
   if (loading) {
     return <DashboardSkeleton />;
   }
@@ -185,9 +192,13 @@ export default function DashboardPage() {
           <small>{data.employees.length === 1 ? 'agent enregistré' : 'agents enregistrés'}</small>
         </article>
         <article className="dash-kpi">
-          <span>Services</span>
-          <strong>{NUMBER_FORMATTER.format(data.services.length)}</strong>
-          <small>services référencés</small>
+          <span>Services · divisions</span>
+          <strong>
+            {NUMBER_FORMATTER.format(data.services.length)}
+            {' · '}
+            {NUMBER_FORMATTER.format(totalDivisions)}
+          </strong>
+          <small>services et divisions référencés</small>
         </article>
         <article className="dash-kpi">
           <span>Postes</span>
@@ -207,7 +218,7 @@ export default function DashboardPage() {
             <div>
               <Eyebrow>Organisation</Eyebrow>
               <h2>
-                Effectifs par {distributionBy === 'service' ? 'service' : 'direction'}
+                Effectifs par {DISTRIBUTION_TITLES[distributionBy]}
               </h2>
             </div>
 
@@ -259,6 +270,16 @@ export default function DashboardPage() {
               </dl>
             </>
           )}
+        </Card>
+
+        <Card className="dash-panel dash-panel-large" index={6}>
+          <div className="dash-panel-header">
+            <div>
+              <Eyebrow>Organisation</Eyebrow>
+              <h2>Divisions par service</h2>
+            </div>
+          </div>
+          <DivisionsParService structure={data.structure} />
         </Card>
       </section>
 

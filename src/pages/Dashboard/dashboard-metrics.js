@@ -6,7 +6,9 @@ export function getEmployeeDistribution(employees, groupBy) {
   employees.forEach((employee) => {
     const label = groupBy === 'direction'
       ? employee.direction?.trim() || UNASSIGNED_LABEL
-      : employee.service?.trim()
+      : groupBy === 'division'
+        ? employee.division?.trim() || (employee.service ? `${employee.service.trim()} (hors divisions)` : UNASSIGNED_LABEL)
+        : employee.service?.trim()
         || employee.code_service?.trim()
         || UNASSIGNED_LABEL;
     counts.set(label, (counts.get(label) || 0) + 1);
