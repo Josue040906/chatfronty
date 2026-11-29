@@ -8,7 +8,7 @@ import ActionsCarriere from '../../components/carriere/ActionsCarriere';
 import SignataireChamp from '../../components/documents/SignataireChamp';
 import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
-import { ageAgent, delaiJusqua, dureeService, formatCin, libelleDuree } from '../../utils/agentFaits';
+import { ageAgent, delaiJusqua, dureeService, finDeService, formatCin, libelleDuree } from '../../utils/agentFaits';
 import TelechargerCv from '../../components/agents/TelechargerCv';
 import AncienneteAnneau from '../../components/carriere/AncienneteAnneau';
 import SimulationCarriere from '../../components/carriere/SimulationCarriere';
@@ -23,6 +23,7 @@ import {
   Palmtree,
   Phone,
   CheckCircle2,
+  DoorOpen,
   History,
   Plus,
   Save,
@@ -44,6 +45,7 @@ import {
   getEmployeeDiplomas,
   getReclassementProposal,
   getAffectationsHistory,
+  getCareerHistory,
   getReclassementHistory,
   getRetraiteAnalyse,
   proposeEstablishment,
@@ -55,7 +57,9 @@ import {
 import PersonPhoto from '../../components/agents/PersonPhoto';
 import VilleField from '../../components/forms/VilleField';
 import { getPostesByService } from '../../api/postes';
-import { libellePoste, trierPostes } from '../../utils/postes';
+import { libelleDivision, libellePoste, posteReserve, trierPostes } from '../../utils/postes';
+import useDivisionPoste from '../../hooks/useDivisionPoste';
+import AgentPresence from '../../components/agents/AgentPresence';
 import { getServices } from '../../api/services';
 
 const EMPTY_DIPLOMA_FORM = {
@@ -130,6 +134,20 @@ function todayInputValue() {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}
+
+/**
+ * L'analyse de carrière, ou, sans situation en cours (agent parti, dossier sans grade),
+ * une analyse vide qui garde le parcours passé de l'agent.
+ */
+async function analyseOuParcours(employeId) {
+  try {
+    return await analyserCarriere(employeId);
+  } catch (analysisError) {
+    if (analysisError.status !== 404) throw analysisError;
+    const historique = await getCareerHistory(employeId).catch(() => []);
+    return { ...emptyCareerAnalysis(employeId), historique };
+  }
 }
 
 function emptyCareerAnalysis(employeId) {
@@ -242,14 +260,16 @@ export default function CareerAnalysisPage({ user }) {
   const diplomaOptionsRequestRef = useRef(0);
   const assignmentPostesRequestRef = useRef(0);
 
+  const choixDivision = useDivisionPoste(
+    assignmentPostes, assignmentForm.posteId,
+    (posteId) => setAssignmentForm((current) => ({ ...current, posteId })),
+  );
+
   async function refreshCareerData() {
     setHistoriqueVersion((version) => version + 1);
     const [agentResult, analysisResult] = await Promise.all([
       getAgentById(id),
-      analyserCarriere(id).catch((analysisError) => {
-        if (analysisError.status === 404) return emptyCareerAnalysis(id);
-        throw analysisError;
-      }),
+      analyseOuParcours(id),
     ]);
     setAgent(agentResult);
     setAnalysis(analysisResult);
@@ -282,10 +302,7 @@ export default function CareerAnalysisPage({ user }) {
       try {
         const [agentResult, analysisResult] = await Promise.all([
           getAgentById(id),
-          analyserCarriere(id).catch((analysisError) => {
-            if (analysisError.status === 404) return emptyCareerAnalysis(id);
-            throw analysisError;
-          }),
+          analyseOuParcours(id),
         ]);
         if (cancelled) return;
         setAgent(agentResult);
@@ -848,7 +865,8 @@ export default function CareerAnalysisPage({ user }) {
   const ongletActif = canManageHr ? onglet : 'carriere';
 
   const age = ageAgent(agent.date_naissance);
-  const ancienneteService = dureeService(agent.date_embauche);
+  // Un agent parti n'accumule plus de service après son départ.
+  const ancienneteService = dureeService(agent.date_embauche, finDeService(agent));
   const retraitePossible = retraite?.dateRetraite ? null : retraite?.datePossible;
   const heroFaits = [
     {
@@ -862,12 +880,14 @@ export default function CareerAnalysisPage({ user }) {
     },
     retraite?.dateRetraite
       ? { Icone: Palmtree, label: 'Retraite', valeur: formatDate(retraite.dateRetraite), detail: 'Départ enregistré' }
-      : {
+      : agent.date_depart
+        ? { Icone: DoorOpen, label: 'Départ', valeur: formatDate(agent.date_depart), detail: 'A quitté le service' }
+        : {
         Icone: Palmtree, label: 'Retraite possible', valeur: retraitePossible ? formatDate(retraitePossible) : '—',
         detail: retraitePossible && (delaiJusqua(retraitePossible) ? `Dans ${delaiJusqua(retraitePossible)}` : 'Durée de service atteinte'),
       },
     {
-      Icone: Phone, label: 'Contact', valeur: agent.telephone || agent.email_agent || '—',
+      Icone: Phone, label: 'Contact', texte: true, valeur: agent.telephone || agent.email_agent || '—',
       detail: [agent.telephone && agent.email_agent, agent.cin && `CIN ${formatCin(agent.cin)}`].filter(Boolean).join(' · '),
     },
   ];
@@ -916,10 +936,11 @@ export default function CareerAnalysisPage({ user }) {
         </div>
 
         <dl className="career-hero-faits">
-          {heroFaits.map(({ Icone, label, valeur, detail }) => (
+          {heroFaits.map(({ Icone, label, valeur, detail, texte }) => (
             <div key={label}>
               <dt><Icone size={14} aria-hidden="true" />{label}</dt>
-              <dd>{valeur}</dd>
+              {/* Un numéro ou une adresse se lit en police de texte, pas comme un chiffre clé. */}
+              <dd className={texte ? 'is-texte' : undefined}>{valeur}</dd>
               {detail && <dd className="career-hero-fait-detail">{detail}</dd>}
             </div>
           ))}
@@ -947,25 +968,38 @@ export default function CareerAnalysisPage({ user }) {
         </section>
       )}
 
-      {!analysis.situationActuelle && (
+      {!analysis.situationActuelle && (agent.date_depart || agent.date_retraite ? (
+        <section className="career-empty-analysis">
+          <div className="career-empty-icon"><DoorOpen size={24} /></div>
+          <h2>Carrière close</h2>
+          <p>
+            <AgentPresence agent={agent} /> Sa carrière s’arrête à cette date : plus aucune situation n’est en cours.
+            {history.length > 0 ? ' Son parcours reste consultable ci-dessous.' : ''}
+          </p>
+        </section>
+      ) : (
         <section className="career-empty-analysis">
           <div className="career-empty-icon"><History size={24} /></div>
           <h2>Aucune situation de carrière enregistrée</h2>
-          <p>Aucune situation de carrière actuelle n’est enregistrée pour cet agent.</p>
+          <p>
+            Le grade de cet agent n’a jamais été saisi. Le Service du Personnel l’établit avec
+            « Reclassement » ci-dessous, qui place l’agent selon son diplôme le plus élevé.
+          </p>
         </section>
-      )}
+      ))}
 
       <ActionsCarriere
         employeId={id}
         analysis={analysis}
         canManageHr={canManageHr}
+        dateDepartAgent={agent.date_depart}
         onChanged={() => { void refreshCareerData(); }}
         onAvancement={() => openProposal('avancement')}
         onMutation={openAssignmentDialog}
         onReclassement={() => openProposal('reclassement')}
       />
 
-      <SimulationCarriere employeId={id} />
+      {analysis.situationActuelle && <SimulationCarriere employeId={id} />}
 
       <div className="career-historiques">
         <section className="career-panel career-historique-carriere" aria-labelledby="historique-carriere-titre">
@@ -1047,7 +1081,9 @@ export default function CareerAnalysisPage({ user }) {
                 const precedente = affectations[index + 1];
                 const nature = !precedente
                   ? 'Prise de poste'
-                  : String(precedente.service_id) === String(item.service_id) ? 'Changement de poste' : 'Mutation';
+                  : String(precedente.service_id) !== String(item.service_id) ? 'Mutation'
+                    : String(precedente.division_id ?? '') !== String(item.division_id ?? '') ? 'Changement de division'
+                      : 'Changement de poste';
                 return (
                   <div className={`career-timeline-item is-affectation${item.date_fin ? '' : ' is-actuelle'}`} key={item.id}>
                     <div className="career-timeline-marker" />
@@ -1170,6 +1206,21 @@ export default function CareerAnalysisPage({ user }) {
                           ))}
                         </select>
                       </label>
+                      {choixDivision.avecDivisions && (
+                        <label className="wide">Division de destination
+                          <select
+                            required
+                            value={choixDivision.division}
+                            onChange={(event) => choixDivision.choisirDivision(event.target.value)}
+                            disabled={saving || assignmentOptionsLoading}
+                          >
+                            <option value="">Sélectionner une division</option>
+                            {choixDivision.divisions.map((option) => (
+                              <option key={option.valeur} value={option.valeur}>{libelleDivision(option)}</option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
                       <label className="wide">Poste de destination
                         <select
                           required
@@ -1178,17 +1229,23 @@ export default function CareerAnalysisPage({ user }) {
                             ...current,
                             posteId: event.target.value,
                           }))}
-                          disabled={saving || assignmentOptionsLoading || !assignmentForm.serviceId}
+                          disabled={saving || assignmentOptionsLoading || !assignmentForm.serviceId
+                            || (choixDivision.avecDivisions && !choixDivision.division)}
                         >
                           <option value="">
-                            {assignmentForm.serviceId
-                              ? assignmentOptionsLoading
+                            {!assignmentForm.serviceId
+                              ? 'Choisissez d’abord un service'
+                              : assignmentOptionsLoading
                                 ? 'Chargement des postes…'
-                                : 'Sélectionner un poste'
-                              : 'Choisissez d’abord un service'}
+                                : choixDivision.avecDivisions && !choixDivision.division
+                                  ? 'Choisissez d’abord une division'
+                                  : 'Sélectionner un poste'}
                           </option>
-                          {trierPostes(assignmentPostes).map((poste) => (
-                            <option key={poste.id} value={poste.id} disabled={poste.libres === 0}>{libellePoste(poste)}</option>
+                          {trierPostes(choixDivision.avecDivisions ? choixDivision.postesDeLaDivision : assignmentPostes).map((poste) => (
+                            <option key={poste.id} value={poste.id} disabled={poste.libres === 0 || posteReserve(poste, agent.peut_diriger)}>
+                              {libellePoste(poste)}
+                              {posteReserve(poste, agent.peut_diriger) ? ` — poste de chef, pas pour un agent ${String(agent.type_emploi || '').toLowerCase()}` : ''}
+                            </option>
                           ))}
                         </select>
                       </label>
@@ -1364,7 +1421,7 @@ export default function CareerAnalysisPage({ user }) {
                       <>
                         <div className="career-proposal-comparison">
                           <div><h3>Échelon actuel</h3><p>{proposal.situationActuelle?.classeLibelle || '—'} · échelon {proposal.situationActuelle?.echelonOrdre ?? '—'} depuis le {formatDate(proposal.situationActuelle?.dateDebut)}</p></div>
-                          <div><h3>Échelon suivant</h3><p>{proposal.echelonSuivant ? `${proposal.echelonSuivant.classeLibelle} · échelon ${proposal.echelonSuivant.echelonOrdre}` : 'Aucun échelon suivant valide dans cette classe.'}</p></div>
+                          <div><h3>Grade suivant</h3><p>{proposal.echelonSuivant ? `${proposal.echelonSuivant.classeLibelle} · échelon ${proposal.echelonSuivant.echelonOrdre}` : 'Aucun grade suivant dans ce parcours.'}</p></div>
                         </div>
                         <p className="career-proposal-summary">Ancienneté : {formatMonths(proposal.moisEcoules)}. Condition : {proposal.dureeMinMois == null ? 'durée minimale non renseignée' : `${proposal.dureeMinMois} mois`}.</p>
                       </>

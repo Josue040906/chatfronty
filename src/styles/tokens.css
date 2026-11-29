@@ -4,41 +4,41 @@
    et d'animation partagées par l'interface sont déclarées ici.
    Aucun composant ne doit répéter une valeur « en dur ».
 
-   Deux thèmes :
-   - chaud (espace RH)         : défini sur :root
-   - « Cèdre & or » (admin)    : défini sur .admin-theme, qui
-     redéfinit uniquement les variables ci-dessous.
+   Une seule palette, « Cèdre & or » : vert profond, or et
+   crème, pour tous les comptes et la page de connexion.
    ========================================================= */
 
 :root {
-  /* ---- Couleurs : thème « Cacao & ambre » (espace agent) ---- */
-  --color-bg: #F8F2E8;
-  --color-surface: #FFFEFB;
-  --color-surface-sunken: #F1E6D4;
-  --color-text: #2B1D14;
-  --color-text-muted: #6E5644;
-  --color-border: #E8DCC8;
-  --color-border-strong: #D8C6AA;
+  /* ---- Couleurs : « Cèdre & or » ---- */
+  --color-bg: #F3F6EE;
+  --color-surface: #FCFDF9;
+  --color-surface-sunken: #E9EFE1;
+  --color-text: #14281D;
+  --color-text-muted: #546A5C;
+  --color-border: rgb(20 40 29 / 0.12);
+  --color-border-strong: rgb(20 40 29 / 0.2);
 
-  --color-brand: #5C3A21;
-  --color-brand-strong: #3F2614;
-  --color-on-brand: #FFFDF9;
+  --color-brand: #2E6047;
+  --color-brand-strong: #214735;
+  --color-on-brand: #FCFDF9;
 
-  --color-accent: #C99A3E;
-  --color-accent-strong: #7C5818;
-  --color-accent-soft: #F7EACB;
+  --color-accent: #C79B2D;
+  --color-accent-strong: #725200;
+  --color-accent-soft: #F5EBC8;
 
-  --color-menu: #2A1911;
-  --color-menu-text: rgb(255 253 249 / 0.68);
-  --color-menu-text-strong: #FFFDF9;
-  --color-menu-label: rgb(255 253 249 / 0.42);
-  --color-menu-border: rgb(255 253 249 / 0.08);
-  --color-menu-hover: rgb(255 253 249 / 0.07);
-  --color-menu-active: rgb(201 154 62 / 0.22);
-  --color-menu-accent: #E2BC6A;
+  --color-menu: #16291F;
+  --color-menu-text: rgb(252 253 249 / 0.7);
+  --color-menu-text-strong: #FCFDF9;
+  --color-menu-label: rgb(252 253 249 / 0.44);
+  --color-menu-border: rgb(252 253 249 / 0.1);
+  --color-menu-hover: rgb(252 253 249 / 0.08);
+  --color-menu-active: rgb(199 155 45 / 0.2);
+  --color-menu-accent: #E0BD63;
 
-  --color-success: #2F6B4F;
-  --color-success-soft: #E3F0E8;
+  --color-success: #2E6047;
+  --color-success-soft: #DDEBDF;
+  /* Un vert clair, lisible sur les fonds sombres (en-têtes de fiche). */
+  --color-success-vif: #8FD0A0;
   --color-info: #3E6C8A;
   --color-info-soft: #E2EDF4;
   --color-danger: #A63A29;
@@ -46,18 +46,18 @@
 
   --color-focus: var(--color-brand);
 
-  /* Palette des graphiques (10 teintes, texte et valeurs toujours affichés
-     à côté : la couleur ne porte jamais seule l'information). */
-  --chart-1: #4A3426;
-  --chart-2: #5C3A21;
-  --chart-3: #9C7A5B;
-  --chart-4: #8A6A1F;
-  --chart-5: #C99A3E;
-  --chart-6: #2F6B4F;
-  --chart-7: #6FA386;
-  --chart-8: #A89A8A;
-  --chart-9: #517A91;
-  --chart-10: #B86B50;
+  /* Palette des graphiques : 7 teintes franches, accordées au vert et à l'or,
+     validées pour les daltonismes (ordre fixe, jamais selon le rang). Au-delà
+     de 7 parts, le reste se regroupe en « Autres » (--chart-autres). Les
+     valeurs et les libellés restent toujours affichés à côté. */
+  --chart-1: #1E8A5A;
+  --chart-2: #D18B1C;
+  --chart-3: #7C5CB0;
+  --chart-4: #00979C;
+  --chart-5: #C4553A;
+  --chart-6: #2F78C4;
+  --chart-7: #B5487E;
+  --chart-autres: #A3AE9F;
 
   /* ---- Typographie ---- */
   --font-display: 'Fraunces', Georgia, serif;
@@ -65,7 +65,7 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* Échelle fixe : 11 · 12 · 13 · 15 · 16 · 22 · 28 */
-  --text-xs: 11px;
+  --text-xs: 12px;
   --text-sm: 12px;
   --text-md: 13px;
   --text-lg: 15px;
@@ -96,7 +96,7 @@
   --field-radius: 12px;
 
   /* ---- Ombres douces en couches ---- */
-  --shadow-ink: 63 38 20;
+  --shadow-ink: 20 40 29;
   --shadow-card:
     0 1px 1px rgb(var(--shadow-ink) / 0.04),
     0 3px 8px rgb(var(--shadow-ink) / 0.04),
@@ -116,58 +116,78 @@
 }
 
 /* =========================================================
-   Thème administrateur « Cèdre & or »
-   Même composants, autre palette : seules les variables changent.
+   MODE SOMBRE — « Cèdre de nuit »
+   Les mêmes jetons, revus pour un fond sombre : surfaces vert
+   nuit, textes crème, vert et or éclaircis pour rester lisibles.
+   Le thème est posé sur <html data-theme> (voir utils/theme.js) :
+   choix de l'utilisateur, sinon réglage du système.
    ========================================================= */
 
-.admin-theme {
-  --color-bg: #F3F6EE;
-  --color-surface: #FCFDF9;
-  --color-surface-sunken: #E9EFE1;
-  --color-text: #14281D;
-  --color-text-muted: #546A5C;
-  --color-border: rgb(20 40 29 / 0.12);
-  --color-border-strong: rgb(20 40 29 / 0.2);
+:root[data-theme='dark'] {
+  color-scheme: dark;
 
-  --color-brand: #2E6047;
-  --color-brand-strong: #214735;
-  --color-on-brand: #FCFDF9;
+  --color-bg: #0E1612;
+  --color-surface: #16221C;
+  --color-surface-sunken: #1E2D25;
+  --color-text: #E4ECE5;
+  --color-text-muted: #9DB1A3;
+  --color-border: rgb(228 236 229 / 0.1);
+  --color-border-strong: rgb(228 236 229 / 0.2);
 
-  --color-accent: #C79B2D;
-  --color-accent-strong: #725200;
-  --color-accent-soft: #F5EBC8;
+  --color-brand: #3E8A62;
+  --color-brand-strong: #2E6E4D;
+  --color-on-brand: #F6FAF4;
 
-  --color-menu: #16291F;
-  --color-menu-text: rgb(252 253 249 / 0.7);
-  --color-menu-text-strong: #FCFDF9;
-  --color-menu-label: rgb(252 253 249 / 0.44);
-  --color-menu-border: rgb(252 253 249 / 0.1);
-  --color-menu-hover: rgb(252 253 249 / 0.08);
-  --color-menu-active: rgb(199 155 45 / 0.2);
-  --color-menu-accent: #E0BD63;
+  --color-accent: #D6AA42;
+  --color-accent-strong: #E9C76E;
+  --color-accent-soft: #3A3119;
 
-  --color-success: #2E6047;
-  --color-success-soft: #DDEBDF;
+  --color-menu: #0A120E;
+  --color-menu-accent: #E6C470;
 
-  --chart-1: #1F4D38;
-  --chart-2: #2E6047;
-  --chart-3: #6FA386;
-  --chart-4: #C79B2D;
-  --chart-5: #E3C675;
-  --chart-6: #8A6D1A;
-  --chart-7: #517A91;
-  --chart-8: #A3AE9F;
-  --chart-9: #B86B50;
-  --chart-10: #6A718B;
+  --color-success: #5DB080;
+  --color-success-soft: #1D3A2A;
+  --color-success-vif: #8FD0A0;
+  --color-info: #82B4D8;
+  --color-info-soft: #1A2E3C;
+  --color-danger: #E58A76;
+  --color-danger-soft: #3E211B;
 
-  --shadow-ink: 20 40 29;
+  --color-focus: var(--color-accent);
+
+  --chart-1: #3FB57F;
+  --chart-2: #E3A23A;
+  --chart-3: #A486D6;
+  --chart-4: #2EC0C4;
+  --chart-5: #E07A5F;
+  --chart-6: #5C9EE6;
+  --chart-7: #D872A6;
+  --chart-autres: #6F7D6C;
+
+  --shadow-ink: 0 0 0;
+  --shadow-card:
+    0 1px 1px rgb(0 0 0 / 0.3),
+    0 16px 32px -18px rgb(0 0 0 / 0.6);
+  --shadow-lift:
+    0 2px 3px rgb(0 0 0 / 0.35),
+    0 28px 44px -20px rgb(0 0 0 / 0.7);
 }
+
+/* Les listes déroulantes natives suivent le thème : sans cela, en mode sombre,
+   leurs options restaient sur fond blanc avec un texte clair, illisibles. */
+select option,
+select optgroup {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+select option:disabled { color: var(--color-text-muted); }
 
 /* =========================================================
    Accessibilité : focus visible partout, mouvement réduit
    ========================================================= */
 
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+/* Le contour du clavier ; un champ de saisie a son propre effet (bordure, halo doux). */
+:where(a, button, select, summary, [tabindex], input:is([type='checkbox'], [type='radio'], [type='range'], [type='file'])):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

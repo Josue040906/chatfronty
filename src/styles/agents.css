@@ -97,13 +97,13 @@
 
 .agent-form-field input:focus,
 .agent-form-field select:focus {
-  border-color: #9A7657;
+  border-color: var(--color-accent-strong);
   background: var(--color-surface);
   box-shadow: 0 0 0 3px rgba(154, 118, 87, 0.10);
 }
 
 .agent-form-field input::placeholder {
-  color: #9B9086;
+  color: var(--color-border-strong);
 }
 
 /* =========================================================
@@ -129,13 +129,13 @@
 
 .agent-create-help {
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .agent-create-field-error {
-  color: #a33a3a;
-  font-size: 11px;
+  color: var(--color-danger);
+  font-size: 12px;
   line-height: 1.45;
 }
 

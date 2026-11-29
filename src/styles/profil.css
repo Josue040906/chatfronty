@@ -13,7 +13,7 @@
 .profil-heading .page-eyebrow {
   margin: 0 0 6px;
   color: var(--color-accent-strong);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -53,8 +53,8 @@
   gap: 14px;
   padding: 36px 24px 30px;
   border-radius: 30px;
-  background: linear-gradient(150deg, var(--color-brand), #3e2a1d);
-  color: #fffdf9;
+  background: linear-gradient(150deg, var(--color-brand), var(--color-menu));
+  color: var(--color-on-brand);
   text-align: center;
   box-shadow: 0 24px 40px -22px rgb(var(--shadow-ink) / 0.6);
   animation: rf-rise 0.5s var(--ease-out) backwards;
@@ -98,10 +98,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 3px solid #4a3224;
+  border: 3px solid var(--color-menu);
   border-radius: 50%;
   background: var(--color-accent);
-  color: #fffdf9;
+  color: var(--color-on-brand);
   cursor: pointer;
   transition: transform var(--duration-fast) var(--ease-spring);
 }
@@ -116,17 +116,17 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.15;
-  color: #fffdf9;
+  color: var(--color-on-brand);
   overflow-wrap: anywhere;
 }
-.profil-poste { margin: 0; color: #e3c27f; font-size: var(--text-lg); font-weight: 600; }
+.profil-poste { margin: 0; color: var(--color-menu-accent); font-size: var(--text-lg); font-weight: 600; }
 
 .profil-identity-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
 .profil-identity-meta span {
   padding: 5px 12px;
   border-radius: 999px;
   background: rgb(255 253 249 / 0.14);
-  color: #fffdf9;
+  color: var(--color-on-brand);
   font-size: 12px;
   font-weight: 600;
 }
@@ -182,7 +182,7 @@
 .profil-section-eyebrow {
   margin: 0 0 4px;
   color: var(--color-accent-strong);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -268,7 +268,7 @@
   color: var(--color-text);
   font: inherit;
   font-weight: 600;
-  box-shadow: 0 0 0 4px rgb(201 154 62 / 0.16);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
   outline: none;
 }
 .profil-edit-input:focus,
@@ -367,7 +367,7 @@
 }
 .profil-password-field input:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 4px rgb(201 154 62 / 0.16);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 .profil-password-field input:disabled { opacity: 0.6; }
 .profil-password-form ~ .profil-save-message,
@@ -422,3 +422,16 @@
   letter-spacing: -0.01em;
 }
 .profil-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+
+/* Dossier incomplet : ce qui manque, et le bouton pour le compléter. */
+.profil-incomplet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.profil-incomplet h2 { margin: 0 0 4px; font-size: 16px; }
+.profil-incomplet p { margin: 0; color: var(--color-text); font-size: 14px; }

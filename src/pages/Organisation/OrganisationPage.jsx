@@ -21,6 +21,8 @@ import { useNavigate } from 'react-router-dom';
 import { getOrganisationData } from '../../api/organisation';
 import EmployeePhoto from '../../components/EmployeePhoto';
 import PlanDesPostes from '../../components/organisation/PlanDesPostes';
+import { MINISTERE } from '../../config/ministere';
+import useMediaQuery from '../../hooks/useMediaQuery';
 import {
   getEmployeeInitials,
   getEmployeePhotoUrl,
@@ -28,11 +30,11 @@ import {
 
 // Disposition en colonnes : une colonne par direction, ses services en dessous,
 // et sous chaque service ses divisions, en retrait.
-const COLUMN_WIDTH = 330;
-const COLUMN_GAP = 56;
+const COLUMN_WIDTH = 300;
+const COLUMN_GAP = 32;
 const DIRECTION_HEIGHT = 108;
 const SERVICE_INDENT = 26;
-const SERVICE_HEIGHT = 74;
+const SERVICE_HEIGHT = 82;
 const DIVISION_INDENT = 54;
 const DIVISION_HEIGHT = 62;
 const ROW_GAP = 10;
@@ -109,7 +111,7 @@ function DirectionNode({ data }) {
       <InvisibleHandles />
       <button
         type="button"
-        className="org-direction-node nodrag nopan"
+        className={`org-direction-node nodrag nopan${direction.non_rattache ? ' is-non-rattache' : ''}`}
         onClick={() => data.onSelect(direction)}
         aria-label={`Ouvrir la direction ${direction.nom} et consulter ${direction.effectif} agents`}
       >
@@ -121,9 +123,13 @@ function DirectionNode({ data }) {
           {' · '}
           {pluriel(direction.effectif, 'agent')}
         </span>
-        <span className={`org-leader ${data.leader ? '' : 'org-leader-empty'}`}>
-          Directeur : {data.leader || (direction.chef ? 'poste libre' : 'non désigné')}
-        </span>
+        {direction.non_rattache ? (
+          <span className="org-leader org-leader-empty">Rattachés directement au ministère</span>
+        ) : (
+          <span className={`org-leader ${data.leader ? '' : 'org-leader-empty'}`}>
+            Directeur : {data.leader || (direction.chef ? 'poste libre' : 'non désigné')}
+          </span>
+        )}
       </button>
     </div>
   );
@@ -365,6 +371,54 @@ function OrgAgentsDialog({
   );
 }
 
+/**
+ * L'organisation en liste dépliable (téléphone) : chaque direction s'ouvre sur ses
+ * services et leurs divisions ; un nom ouvre la même fenêtre que dans le schéma.
+ */
+function OrgListe({ directions, onDirection, onService, onDivision }) {
+  return (
+    <div className="org-liste">
+      {directions.map((direction) => (
+        <details key={direction.id ?? 'non-rattache'} className="org-liste-direction" open={directions.length === 1}>
+          <summary>
+            <strong>{direction.nom}</strong>
+            <small>
+              {direction.non_rattache ? 'Rattachés au ministère' : `Directeur : ${chefName(direction) || 'poste libre'}`}
+              {' · '}{pluriel(direction.effectif, 'agent')}
+            </small>
+          </summary>
+          {!direction.non_rattache && (
+            <button type="button" className="org-liste-ouvrir" onClick={() => onDirection(direction)}>
+              Voir les postes et les agents de la direction
+            </button>
+          )}
+          {direction.services.map((service) => (
+            <div key={service.id} className="org-liste-service">
+              <button type="button" onClick={() => onService(service)}>
+                <strong>{service.nom}</strong>
+                <small>Chef : {chefName(service) || 'poste libre'} · {pluriel(service.effectif, 'agent')}</small>
+              </button>
+              <ul>
+                {service.divisions.map((division) => (
+                  <li key={division.id}>
+                    <button type="button" onClick={() => onDivision(division)}>
+                      <span>{division.nom}</span>
+                      <small>
+                        {chefName(division) || 'Chef : poste libre'} · {pluriel(division.effectif, 'agent')}
+                        {division.places_libres > 0 ? ` · ${pluriel(division.places_libres, 'place libre', 'places libres')}` : ''}
+                      </small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </details>
+      ))}
+    </div>
+  );
+}
+
 /** Les chefs en poste : identifiant d'agent → fonction (« Directeur », « Chef de service »…). */
 function chefsEnPoste(structure) {
   const chefs = new Map();
@@ -384,6 +438,9 @@ function chefsEnPoste(structure) {
 export default function OrganisationPage() {
   const navigate = useNavigate();
   const flowRef = useRef(null);
+  const shellRef = useRef(null);
+  // Sur téléphone, le schéma serait illisible : la même organisation en liste dépliable.
+  const enListe = useMediaQuery('(max-width: 700px)');
   const [data, setData] = useState({ structure: [], agents: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -441,19 +498,22 @@ export default function OrganisationPage() {
   }, [data.structure, structureQuery]);
 
   const selectedId = selection ? `${selection.niveau}:${selection.noeud.id}` : '';
+  // Le groupe des services non rattachés n'est pas une direction.
+  const totalDirections = data.structure.filter((direction) => !direction.non_rattache).length;
 
+  // La largeur du schéma : le zoom de départ s'y ajuste (lisible), on fait défiler la hauteur.
+  const chartWidth = Math.max(
+    1084,
+    CHART_X * 2 + visibleDirections.length * COLUMN_WIDTH + Math.max(0, visibleDirections.length - 1) * COLUMN_GAP
+  );
   const { nodes, edges } = useMemo(() => {
     const builtNodes = [];
     const builtEdges = [];
-    const chartWidth = Math.max(
-      1084,
-      CHART_X * 2 + visibleDirections.length * COLUMN_WIDTH + Math.max(0, visibleDirections.length - 1) * COLUMN_GAP
-    );
     builtNodes.push({
       id: 'ministry',
       type: 'ministry',
       position: { x: (chartWidth - MINISTRY_WIDTH) / 2, y: 24 },
-      data: { directionCount: data.structure.length, agentCount: data.agents.length },
+      data: { directionCount: totalDirections, agentCount: data.agents.length },
       draggable: false,
       selectable: false,
     });
@@ -540,7 +600,7 @@ export default function OrganisationPage() {
     });
 
     return { nodes: builtNodes, edges: builtEdges };
-  }, [data.agents.length, data.structure.length, selectDirection, selectDivision, selectService, selectedId,
+  }, [chartWidth, data.agents.length, totalDirections, selectDirection, selectDivision, selectService, selectedId,
     visibleDirections]);
 
   const closeDialog = useCallback(() => setSelection(null), []);
@@ -554,16 +614,19 @@ export default function OrganisationPage() {
     total + direction.services.reduce((sous, service) => sous + service.divisions.length, 0), 0);
   const totalAgents = data.agents.length;
 
-  const fitDiagram = useCallback(() => {
-    flowRef.current?.fitView({ padding: 0.04, minZoom: 0.18, maxZoom: 1.3, duration: 350 });
-  }, []);
+  // Ajuste le schéma à la largeur de la zone, en haut : les textes restent lisibles et
+  // la molette fait défiler la hauteur (le zoom reste aux boutons).
+  const fitDiagram = useCallback((duration = 300) => {
+    const largeur = shellRef.current?.clientWidth;
+    if (!flowRef.current || !largeur) return;
+    const zoom = Math.min(1, Math.max(0.55, largeur / chartWidth));
+    flowRef.current.setViewport({ x: (largeur - chartWidth * zoom) / 2, y: 0, zoom }, { duration });
+  }, [chartWidth]);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      flowRef.current?.fitView({ padding: 0.04, minZoom: 0.18, maxZoom: 1.3, duration: 280 });
-    });
+    const frame = requestAnimationFrame(() => fitDiagram(250));
     return () => cancelAnimationFrame(frame);
-  }, [structureQuery]);
+  }, [fitDiagram, structureQuery]);
 
   // Le contenu de la fenêtre ouverte : ses agents, ses sous-structures en filtres, son plan des postes.
   const dialog = useMemo(() => {
@@ -573,7 +636,7 @@ export default function OrganisationPage() {
     if (niveau === 'direction') {
       const serviceIds = new Set(noeud.services.map((service) => String(service.id)));
       return {
-        eyebrow: 'Effectif de la direction',
+        eyebrow: noeud.non_rattache ? 'Services rattachés au ministère' : 'Effectif de la direction',
         title: noeud.nom,
         subtitle: `${pluriel(noeud.effectif, 'agent')} · ${pluriel(noeud.services.length, 'service')}. `
           + 'Choisissez un service pour restreindre la liste.',
@@ -583,7 +646,8 @@ export default function OrganisationPage() {
           label: service.nom,
           contient: (agent) => String(agent.service_id) === String(service.id) && !directeurs.has(String(agent.id)),
         })),
-        postes: { directionId: noeud.id },
+        // Un groupe sans direction n'a pas de plan des postes commun : chaque service a le sien.
+        postes: noeud.non_rattache ? null : { directionId: noeud.id },
       };
     }
     if (niveau === 'service') {
@@ -592,6 +656,7 @@ export default function OrganisationPage() {
         title: noeud.nom,
         subtitle: [
           data.structure.find((direction) => direction.services.some((service) => service.id === noeud.id))?.nom,
+
           pluriel(noeud.effectif, 'agent'),
           pluriel(noeud.divisions.length, 'division'),
         ].filter(Boolean).join(' · '),
@@ -655,7 +720,7 @@ export default function OrganisationPage() {
     <section className="page-section organisation-page rf-page">
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Ministère de l’Économie et des Finances</p>
+          <p className="rf-eyebrow">{MINISTERE}</p>
           <h1 className="rf-title">Organigramme</h1>
           <p className="rf-lead">
             Directions, services et divisions du ministère, avec leurs chefs. Ouvrez une structure pour voir ses postes et ses agents.
@@ -671,14 +736,14 @@ export default function OrganisationPage() {
             aria-label="Zoom avant">
             <Plus size={18} />
           </button>
-          <button type="button" className="org-tool" onClick={fitDiagram} aria-label="Recentrer et ajuster l’organigramme">
+          <button type="button" className="org-tool" onClick={() => fitDiagram()} aria-label="Recentrer et ajuster l’organigramme">
             <Maximize size={16} />
           </button>
         </div>
       </header>
 
       <div className="org-stats" aria-label="Indicateurs de la structure">
-        <span><strong>{data.structure.length}</strong> Directions</span>
+        <span><strong>{totalDirections}</strong> Directions</span>
         <span><strong>{totalServices}</strong> Services</span>
         <span><strong>{totalDivisions}</strong> Divisions</span>
         <span><strong>{totalAgents}</strong> Agents référencés</span>
@@ -703,7 +768,7 @@ export default function OrganisationPage() {
             )}
           </label>
         </div>
-        <div className="org-flow-shell">
+        <div className={`org-flow-shell${enListe ? ' is-liste' : ''}`} ref={shellRef}>
           {data.structure.length === 0 ? (
             <div className="org-empty">
               <span className="org-empty-icon"><Building2 size={23} /></span>
@@ -719,24 +784,41 @@ export default function OrganisationPage() {
                 Effacer la recherche
               </button>
             </div>
+          ) : enListe ? (
+            <OrgListe
+              directions={visibleDirections}
+              onDirection={selectDirection}
+              onService={selectService}
+              onDivision={selectDivision}
+            />
           ) : (
             <ReactFlow
               nodes={nodes}
               edges={edges}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
-              onInit={(instance) => { flowRef.current = instance; }}
-              fitView
-              fitViewOptions={{ padding: 0.04, minZoom: 0.18, maxZoom: 1.3 }}
+              onInit={(instance) => {
+                flowRef.current = instance;
+                requestAnimationFrame(() => fitDiagram(0));
+              }}
+              // Sans gestionnaire de clic, React Flow rend les nœuds (ni déplaçables ni
+              // sélectionnables) insensibles à la souris : ce gestionnaire les garde cliquables.
+              onNodeClick={(_, node) => {
+                if (node.type === 'direction') selectDirection(node.data.direction);
+                if (node.type === 'service') selectService(node.data.service);
+                if (node.type === 'division') selectDivision(node.data.division);
+              }}
+              panOnScroll
+              zoomOnScroll={false}
               minZoom={0.12}
               maxZoom={1.5}
               nodesDraggable={false}
               nodesConnectable={false}
               elementsSelectable={false}
               proOptions={{ hideAttribution: true }}
-              aria-label={`Organigramme du ministère, ${data.structure.length} directions, ${totalServices} services et ${totalDivisions} divisions`}
+              aria-label={`Organigramme du ministère, ${totalDirections} directions, ${totalServices} services et ${totalDivisions} divisions`}
             >
-              <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="rgb(43 29 20 / 0.14)" />
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="rgb(20 40 29 / 0.14)" />
             </ReactFlow>
           )}
         </div>

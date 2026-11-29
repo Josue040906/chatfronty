@@ -8,6 +8,7 @@ import {
   Sparkles,
   UserRound,
 } from 'lucide-react';
+import { MINISTERE } from '../../config/ministere';
 import { inscrireUtilisateur } from '../../api/utilisateurs';
 
 function PasswordInput({ id, value, onChange, placeholder, autoComplete }) {
@@ -135,7 +136,7 @@ export default function LoginPage({ onLogin }) {
           </div>
 
           <p className="login-eyebrow">
-            MINISTÈRE DES BUDGETS ET FINANCES
+            {MINISTERE}
           </p>
 
           <h1>
@@ -147,7 +148,7 @@ export default function LoginPage({ onLogin }) {
           <p className="login-brand-description">
             Une plateforme centralisée pour consulter les agents,
             suivre les carrières et exploiter les données RH avec
-            l'assistance de SYGPERS.
+            l'assistance de Band’IAkam.
           </p>
         </div>
 

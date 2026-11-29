@@ -71,8 +71,10 @@ export function delaiLabel(jours) {
  * (acceptée, date atteinte), ou son statut enregistré (CREE, REFUSE…).
  */
 export function documentPhase(document, today = isoToday()) {
+  // Le statut d'abord (le même mot que les filtres), puis ce qui l'empêche d'aboutir.
   if (document?.empechement && ['CREE', 'ACCEPTE'].includes(document?.statut)) {
-    return { code: BLOQUE, label: 'Bloquée', jours: null };
+    const statut = DOCUMENT_STATUSES.find((item) => item.code === document.statut);
+    return { code: BLOQUE, label: `${statut.label} · impossible`, jours: null };
   }
   if (document?.statut === 'ACCEPTE') {
     const jours = joursJusqua(document.dateEffet, today);
@@ -122,6 +124,7 @@ function situationAffectation(situation) {
   return [
     ['Direction', situation.direction],
     ['Service', situation.service],
+    ['Division', situation.division],
     ['Poste', situation.poste],
     ['Lieu', situation.lieuTravail],
   ].filter(([, valeur]) => valeur);

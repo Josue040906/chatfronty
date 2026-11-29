@@ -5,18 +5,17 @@ import {
   ClipboardCheck,
   Clock3,
   Check,
+  Copy,
   FilePen,
-  FileSignature,
-  GraduationCap,
   Maximize2,
   Minimize2,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
   Trash2,
-  Users,
   X,
 } from 'lucide-react';
 import {
@@ -40,6 +39,7 @@ import {
 } from './assistant-conversation-storage';
 import { toUiMessages } from './assistant-history';
 import AssistantTodo from './AssistantTodo';
+import ThemeToggle from '../layout/ThemeToggle';
 import { getAFaire } from '../../api/aFaire';
 import { getTodoItems } from './assistant-actions';
 import { isoToday } from '../../utils/documentCycle';
@@ -54,9 +54,10 @@ const CONVERSATION_PAGE_SIZE = 20;
 const EMPTY_MESSAGES = [];
 const TITRE_PAR_DEFAUT = 'Nouvelle conversation';
 const SUGGESTIONS = [
-  { texte: 'Combien d’agents contractuels par service ?', Icone: Users },
-  { texte: 'Quelles demandes attendent leur réponse signée ?', Icone: FileSignature },
-  { texte: 'Montre-moi les stagiaires', Icone: GraduationCap },
+  'Combien d’agents contractuels par service ?',
+  'Quelles demandes attendent leur réponse signée ?',
+  'Montrez-moi les stagiaires',
+  'Qui peut partir à la retraite cette année ?',
 ];
 const UN_JOUR = 24 * 60 * 60 * 1000;
 
@@ -135,7 +136,44 @@ function BandyMark({ small = false }) {
   return <span className={`assistant-mark${small ? ' assistant-mark-small' : ''}`} aria-hidden="true">B</span>;
 }
 
-const AssistantMessage = memo(function AssistantMessage({ item, onOpenRoute, onSettle }) {
+/** Le texte de la question, sans la mention d'une pièce jointe (« [Pièce jointe : …] »). */
+function texteDeLaQuestion(contenu) {
+  return String(contenu || '').replace(/\n?\[Pièce jointe : [^\]]*\]\s*$/, '').trim();
+}
+
+/**
+ * Sous une réponse terminée : la copier, et pour la dernière, la redemander
+ * (la même question repart, Band'IAkam répond à nouveau).
+ */
+function OutilsReponse({ texte, onRetry }) {
+  const [copie, setCopie] = useState(false);
+  async function copier() {
+    try {
+      await navigator.clipboard.writeText(texte);
+      setCopie(true);
+      window.setTimeout(() => setCopie(false), 1800);
+    } catch {
+      setCopie(false);
+    }
+  }
+  return (
+    <div className="assistant-message-tools">
+      <button type="button" onClick={copier} aria-label={copie ? 'Réponse copiée' : 'Copier la réponse'}
+        title={copie ? 'Copié' : 'Copier'}>
+        {copie ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+        <span>{copie ? 'Copié' : 'Copier'}</span>
+      </button>
+      {onRetry && (
+        <button type="button" onClick={onRetry} aria-label="Réessayer : reposer la même question" title="Réessayer">
+          <RotateCcw size={14} aria-hidden="true" />
+          <span>Réessayer</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+const AssistantMessage = memo(function AssistantMessage({ item, onOpenRoute, onSettle, onRetry, enCours }) {
   if (item.role === 'user') {
     return (
       <div className="assistant-message assistant-message-user">
@@ -308,6 +346,7 @@ const AssistantMessage = memo(function AssistantMessage({ item, onOpenRoute, onS
             {item.trace.map((etape) => <span key={etape}>{etape}</span>)}
           </p>
         )}
+        {item.content && !enCours && <OutilsReponse texte={item.content} onRetry={onRetry} />}
       </div>
     </div>
   );
@@ -325,7 +364,11 @@ export default function AssistantFloating({ user }) {
   const onAssistantPage = useLocation().pathname === '/assistant';
   const open = openState || onAssistantPage;
 
-  // Une fois par jour et par utilisateur, la bulle s'ouvre sur le point du jour s'il y a quelque chose à dire.
+  // Le nombre de points du jour pas encore vus aujourd'hui : une pastille sur le bouton,
+  // la bulle ne s'ouvre pas d'elle-même (elle couvrirait la page).
+  const [pointsNonVus, setPointsNonVus] = useState(0);
+
+  // Une fois par jour et par utilisateur, le bouton signale le point du jour s'il y a quelque chose à dire.
   useEffect(() => {
     if (!userId) return undefined;
     const cle = `bandiakam-point-du-jour:${userId}`;
@@ -336,11 +379,7 @@ export default function AssistantFloating({ user }) {
     const controller = new AbortController();
     getAFaire(controller.signal)
       .then((elements) => {
-        if (getTodoItems(elements).length > 0) {
-          setOpen(true);
-          setPointDuJour(true);
-        }
-        try { window.localStorage.setItem(cle, jour); } catch { /* préférence locale facultative */ }
+        setPointsNonVus(getTodoItems(elements).length);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -1245,6 +1284,9 @@ export default function AssistantFloating({ user }) {
                   <Clock3 size={17} />
                 </button>
 
+                {/* En plein écran, la barre du haut est cachée : le thème se choisit ici. */}
+                {expanded && <ThemeToggle className="assistant-theme-toggle" />}
+
                 {!onAssistantPage && (
                   <button
                     type="button"
@@ -1326,14 +1368,22 @@ export default function AssistantFloating({ user }) {
                       {loadingEarlier ? 'Chargement…' : 'Charger les messages précédents'}
                     </button>
                   )}
-                  {messages.map((item) => (
-                    <AssistantMessage
-                      key={item.id}
-                      item={item}
-                      onOpenRoute={openRoute}
-                      onSettle={settleConfirmation}
-                    />
-                  ))}
+                  {messages.map((item, index) => {
+                    const derniere = index === messages.length - 1 && item.role === 'assistant';
+                    const question = derniere ? texteDeLaQuestion(messages[index - 1]?.content) : '';
+                    return (
+                      <AssistantMessage
+                        key={item.id}
+                        item={item}
+                        onOpenRoute={openRoute}
+                        onSettle={settleConfirmation}
+                        enCours={derniere && loading}
+                        onRetry={derniere && question && !loading && !failedSend && !archivedConversation
+                          ? () => void handleSend(undefined, question)
+                          : undefined}
+                      />
+                    );
+                  })}
                   {pendingInitialMessage && (
                     <div className="assistant-message assistant-message-user">
                       <div className="assistant-message-content">{pendingInitialMessage}</div>
@@ -1348,32 +1398,28 @@ export default function AssistantFloating({ user }) {
                 </div>
               ) : (
                 <div className="assistant-welcome">
+                  {/* Comme les assistants connus : le prénom et le nom de l'assistant, en grand ; le reste discret. */}
                   <div className="assistant-welcome-heading">
                     <h1>{userName ? `Bonjour ${userName}` : 'Bonjour'}</h1>
                     <p>
                       {archivedConversation
-                        ? 'Cette conversation est archivée. Démarre-en une nouvelle pour continuer.'
-                        : 'Pose une question sur les agents, les demandes ou les carrières.'}
+                        ? 'Cette conversation est archivée. Démarrez-en une nouvelle pour continuer.'
+                        : <>Je suis <strong className="assistant-welcome-nom">Band’IAkam</strong>, votre assistant RH.</>}
                     </p>
                   </div>
                   {!archivedConversation && (
-                    <>
-                      <AssistantTodo onOpen={openRoute} disabled={disabledInput} />
-                      <div className="assistant-suggestions" aria-label="Suggestions">
-                        <p className="assistant-section-title">Essayer</p>
-                        {SUGGESTIONS.map(({ texte, Icone }) => (
-                          <button
-                            key={texte}
-                            type="button"
-                            disabled={disabledInput}
-                            onClick={() => void handleSend(undefined, texte)}
-                          >
-                            <Icone size={16} aria-hidden="true" />
-                            {texte}
-                          </button>
-                        ))}
-                      </div>
-                    </>
+                    <div className="assistant-suggestions" aria-label="Suggestions">
+                      {SUGGESTIONS.map((texte) => (
+                        <button
+                          key={texte}
+                          type="button"
+                          disabled={disabledInput}
+                          onClick={() => void handleSend(undefined, texte)}
+                        >
+                          {texte}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}
@@ -1400,11 +1446,12 @@ export default function AssistantFloating({ user }) {
                   onChange={setMessage}
                   onKeyDown={handleKeyDown}
                   onSubmit={handleSend}
-                  placeholder={messages.length ? 'Écris ta demande…' : 'Pose ta question, ou joins une photo ou un PDF…'}
+                  placeholder={messages.length ? 'Votre message…' : 'Posez votre question, ou joignez une photo ou un PDF…'}
                   disabled={disabledInput}
                   attachment={attachment}
                   onAttachmentChange={setAttachment}
                   hint={messages.length === 0}
+                  accueil={messages.length === 0 && !pendingInitialMessage}
                 />
               )
             )}
@@ -1416,12 +1463,23 @@ export default function AssistantFloating({ user }) {
         <button
           type="button"
           className={`assistant-floating-button ${open ? 'assistant-floating-button-open' : ''}`}
-          onClick={() => setOpen((value) => !value)}
-          aria-label={open ? 'Fermer Band’IAkam' : 'Ouvrir Band’IAkam'}
+          onClick={() => {
+            // Première ouverture du jour : la bulle montre le point du jour, puis la pastille s'efface.
+            if (!open && pointsNonVus > 0) {
+              setPointDuJour(true);
+              setPointsNonVus(0);
+              try {
+                window.localStorage.setItem(`bandiakam-point-du-jour:${userId}`, isoToday());
+              } catch { /* préférence locale facultative */ }
+            }
+            setOpen((value) => !value);
+          }}
+          aria-label={open ? 'Fermer Band’IAkam'
+            : pointsNonVus > 0 ? `Ouvrir Band’IAkam : ${pointsNonVus} point${pointsNonVus > 1 ? 's' : ''} du jour` : 'Ouvrir Band’IAkam'}
           title="Band’IAkam"
         >
           {open ? <X size={22} /> : <Sparkles size={20} />}
-          {!open && <span className="assistant-floating-label">Band’IAkam</span>}
+          {!open && pointsNonVus > 0 && <span className="assistant-floating-badge" aria-hidden="true">{pointsNonVus}</span>}
         </button>
       )}
     </>

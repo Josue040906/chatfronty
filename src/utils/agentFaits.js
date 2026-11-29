@@ -52,3 +52,9 @@ export function formatCin(cin) {
   const chiffres = String(cin || '').replace(/\s/g, '');
   return /^\d{12}$/.test(chiffres) ? chiffres.replace(/(\d{3})(?=\d)/g, '$1 ') : cin || '';
 }
+
+/** Le jour où le service s'arrête : la date de départ d'un agent parti, sinon aujourd'hui (undefined). */
+export function finDeService(agent) {
+  const fin = jourLocal(agent?.date_depart || agent?.date_retraite);
+  return fin ? new Date(fin.annee, fin.mois - 1, fin.jour) : undefined;
+}

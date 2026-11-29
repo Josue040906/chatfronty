@@ -243,8 +243,8 @@ describe('getTodoItems', () => {
       { code: 'documents_brouillon', libelle: 'Documents en brouillon', nombre: 6, route: '/documents' },
       { code: 'dossiers_incomplets', libelle: 'Dossiers d’agents incomplets', nombre: 24, route: '/agents' },
     ])).toEqual([
-      { label: 'Documents en brouillon', count: 6, route: '/documents' },
-      { label: 'Dossiers d’agents incomplets', count: 24, route: '/agents' },
+      { code: 'documents_brouillon', label: 'Documents en brouillon', count: 6, route: '/documents' },
+      { code: 'dossiers_incomplets', label: 'Dossiers d’agents incomplets', count: 24, route: '/agents' },
     ]);
   });
 

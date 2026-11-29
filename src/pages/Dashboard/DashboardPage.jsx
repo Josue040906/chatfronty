@@ -5,21 +5,18 @@ import {
   Card,
   EmptyState,
   Eyebrow,
-  PageHeader,
   Segmented,
   Skeleton,
 } from '../../components/ui';
-import {
-  fillYearGaps,
-  getHiringSummary,
-} from './dashboard-insights';
+import { getHiringSummary } from './dashboard-insights';
 import {
   getEmployeeDistribution,
-  getEmployeesByHiringYear,
+  getMouvementsParAnnee,
 } from './dashboard-metrics';
 import HiringBars from './HiringBars';
+import PointDuJour from '../../components/accueil/PointDuJour';
+import { prenomConnecte } from '../../utils/session';
 import WorkforceDonut from './WorkforceDonut';
-import DivisionsParService from './DivisionsParService';
 
 const NUMBER_FORMATTER = new Intl.NumberFormat('fr-FR');
 const AVERAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
@@ -32,6 +29,7 @@ const DISTRIBUTION_OPTIONS = [
 ];
 const DISTRIBUTION_TITLES = { service: 'service', direction: 'direction', division: 'division' };
 const MAX_RECORD_YEARS = 3;
+const ANNEES_AFFICHEES = 20;
 
 function formatRecordYears(years) {
   if (years.length === 0) {
@@ -87,6 +85,7 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const prenom = prenomConnecte();
   const [data, setData] = useState({
     employees: [],
     services: [],
@@ -132,12 +131,18 @@ export default function DashboardPage() {
     };
   }, []);
 
+  // Les effectifs ne comptent que les agents en activité ; les mouvements comptent aussi ceux qui sont partis.
+  const enActivite = useMemo(
+    () => data.employees.filter((employee) => !employee.date_depart),
+    [data.employees]
+  );
   const distributionStats = useMemo(
-    () => getEmployeeDistribution(data.employees, distributionBy),
-    [data.employees, distributionBy]
+    () => getEmployeeDistribution(enActivite, distributionBy),
+    [enActivite, distributionBy]
   );
   const hiringYearStats = useMemo(
-    () => fillYearGaps(getEmployeesByHiringYear(data.employees)),
+    // Les 20 dernières années : au-delà, des bâtons presque vides écraseraient les années utiles.
+    () => getMouvementsParAnnee(data.employees).slice(-ANNEES_AFFICHEES),
     [data.employees]
   );
   const hiringSummary = useMemo(
@@ -155,7 +160,8 @@ export default function DashboardPage() {
   if (error) {
     return (
       <div className="dashboard-page">
-        <PageHeader eyebrow="Espace de travail" title="Tableau de bord" />
+        {/* Le point du jour a sa propre source : il reste utile même sans les chiffres. */}
+        <PointDuJour prenom={prenom} />
 
         <Card as="div">
           <EmptyState
@@ -176,20 +182,17 @@ export default function DashboardPage() {
 
   return (
     <div className="dashboard-page rf-page">
-      <header className="rf-head">
-        <div>
-          <p className="rf-eyebrow">Espace de travail</p>
-          <h1 className="rf-title">Tableau de bord</h1>
-          <p className="rf-lead">Vue d'ensemble de l'environnement RH du ministère.</p>
-        </div>
-      </header>
+      {/* La page d'accueil : la bienvenue et ce qui attend l'utilisateur, puis les chiffres. */}
+      <PointDuJour prenom={prenom} />
+
+      <h2 className="accueil-section-titre">Les chiffres du ministère</h2>
 
       {/* Chiffres clés, discrets : les graphiques sont l'essentiel de la page. */}
       <section className="dash-kpis" aria-label="Chiffres clés">
         <article className="dash-kpi dash-kpi-main">
           <span>Effectif total</span>
-          <strong>{NUMBER_FORMATTER.format(data.employees.length)}</strong>
-          <small>{data.employees.length === 1 ? 'agent enregistré' : 'agents enregistrés'}</small>
+          <strong>{NUMBER_FORMATTER.format(enActivite.length)}</strong>
+          <small>{enActivite.length === 1 ? 'agent en activité' : 'agents en activité'}</small>
         </article>
         <article className="dash-kpi">
           <span>Services · divisions</span>
@@ -237,7 +240,10 @@ export default function DashboardPage() {
           <div className="dash-panel-header">
             <div>
               <Eyebrow>Recrutement</Eyebrow>
-              <h2>Agents recrutés par année</h2>
+              <h2>Recrutements et départs par année</h2>
+              {hiringYearStats.length > 0 && (
+                <p className="dash-panel-note">Depuis {hiringYearStats[0].year}</p>
+              )}
             </div>
 
             {hiringSummary.peak > 0 ? (
@@ -257,8 +263,12 @@ export default function DashboardPage() {
 
               <dl className="dash-figures">
                 <div>
-                  <dt>Total</dt>
+                  <dt>Recrutés</dt>
                   <dd>{NUMBER_FORMATTER.format(hiringSummary.total)}</dd>
+                </div>
+                <div>
+                  <dt>Départs</dt>
+                  <dd>{NUMBER_FORMATTER.format(hiringYearStats.reduce((total, item) => total + item.departs, 0))}</dd>
                 </div>
                 <div>
                   <dt>Moyenne</dt>
@@ -272,15 +282,6 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <Card className="dash-panel dash-panel-large" index={6}>
-          <div className="dash-panel-header">
-            <div>
-              <Eyebrow>Organisation</Eyebrow>
-              <h2>Divisions par service</h2>
-            </div>
-          </div>
-          <DivisionsParService structure={data.structure} />
-        </Card>
       </section>
 
     </div>

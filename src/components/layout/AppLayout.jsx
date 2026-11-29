@@ -10,10 +10,9 @@ export default function AppLayout({
   children,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const isAdmin = user?.role === 'SPERS_CHEF';
-
   return (
-    <div className={`app-shell${isAdmin ? ' admin-theme' : ''}`}>
+    // Une seule palette (« Cèdre & or ») pour tous les comptes.
+    <div className="app-shell admin-theme">
       {/* La fenêtre d'envoi d'un e-mail à un agent, ouvrable depuis n'importe quel écran. */}
       <MessageAgentProvider>
       <Sidebar

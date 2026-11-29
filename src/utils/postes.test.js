@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libellePoste, totauxPostes, trierPostes } from './postes';
+import { divisionsDesPostes, libelleDivision, libellePoste, totauxPostes, trierPostes } from './postes';
 
 const libre = { intitule: 'Testeur', statut: 'LIBRE', libres: 1, occupes: 0, nombre_places: 1, occupants: [] };
 const complet = { intitule: 'Comptable', statut: 'COMPLET', libres: 0, occupes: 2, nombre_places: 2, occupants: [{}, {}] };
@@ -22,5 +22,17 @@ describe('postes', () => {
   it('adds up places, occupied seats and announced departures', () => {
     expect(totauxPostes([libre, complet, seLibere]))
       .toEqual({ postes: 3, places: 4, occupees: 3, libres: 1, departs: 1 });
+  });
+
+  it("groups a service's posts by division, service-level posts last", () => {
+    const options = divisionsDesPostes([
+      { id: 1, division_id: null, libres: 0 },
+      { id: 2, division_id: 7, division: 'Paie', libres: 1 },
+      { id: 3, division_id: 5, division: 'Carrières', libres: 2 },
+      { id: 4, division_id: 7, division: 'Paie', libres: 1 },
+    ]);
+    expect(options.map((o) => o.valeur)).toEqual(['5', '7', 'SERVICE']);
+    expect(libelleDivision(options[1])).toBe('Paie — 2 places libres');
+    expect(libelleDivision(options[2])).toBe('Rattaché directement au service — complet');
   });
 });

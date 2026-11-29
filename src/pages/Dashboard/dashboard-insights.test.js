@@ -1,27 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fillYearGaps,
   getHiringSummary,
   getRingArcPath,
 } from './dashboard-insights';
-
-describe('fillYearGaps', () => {
-  it('adds the years without hiring between the first and last year', () => {
-    expect(fillYearGaps([
-      { year: '2006', value: 1 },
-      { year: '2009', value: 2 },
-    ])).toEqual([
-      { year: '2006', value: 1 },
-      { year: '2007', value: 0 },
-      { year: '2008', value: 0 },
-      { year: '2009', value: 2 },
-    ]);
-  });
-
-  it('returns an empty list when there is no hiring date', () => {
-    expect(fillYearGaps([])).toEqual([]);
-  });
-});
 
 describe('getHiringSummary', () => {
   it('computes total, yearly average, peak and record years', () => {

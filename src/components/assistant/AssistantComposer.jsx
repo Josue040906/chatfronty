@@ -20,6 +20,8 @@ export default function AssistantComposer({
   attachment,
   onAttachmentChange,
   hint = false,
+  // Nouvelle conversation : un champ plus grand, sur deux étages (texte, puis outils).
+  accueil = false,
 }) {
   const inputRef = useRef(null);
   const textRef = useRef(null);
@@ -49,7 +51,7 @@ export default function AssistantComposer({
   }
 
   return (
-    <form className={`assistant-composer ${className}`.trim()} onSubmit={onSubmit}>
+    <form className={`assistant-composer${accueil ? ' is-accueil' : ''} ${className}`.trim()} onSubmit={onSubmit}>
       {(attachment || attachmentError) && (
         <div className="assistant-attachment-row">
           {attachment && (
@@ -83,6 +85,7 @@ export default function AssistantComposer({
           title="Joindre une photo ou un PDF"
         >
           <Paperclip size={18} />
+          {accueil && <span className="assistant-attach-label">Joindre</span>}
         </button>
         <input ref={inputRef} type="file" accept={ATTACHMENT_ACCEPT} hidden onChange={handleFile} />
         <textarea

@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { createAgent, uploadAgentPhoto, getAgentReferenceData } from '../../api/agents';
 import { getPostesByService } from '../../api/postes';
-import { libellePoste, trierPostes } from '../../utils/postes';
+import { libelleDivision, libellePoste, posteReserve, trierPostes } from '../../utils/postes';
+import useDivisionPoste from '../../hooks/useDivisionPoste';
 import { getServices } from '../../api/services';
 import LocaliteField from '../../components/forms/LocaliteField';
 import PhoneField from '../../components/forms/PhoneField';
@@ -26,7 +27,7 @@ import { getGrilleIndiciaire, getParcoursGrades } from '../../api/parcours';
 
 const STEPS = ['Identité', 'Coordonnées', 'Affectation', 'Compétences'];
 // Les champs vérifiés dès qu'on les quitte, étape par étape.
-const CHAMPS_ETAPE = [['matricule', 'nom', 'prenom'], ['cin', 'telephone', 'email', 'dateNaissance'], ['dateEmbauche']];
+const CHAMPS_ETAPE = [['matricule', 'nom', 'prenom'], ['cin', 'telephone', 'email', 'dateNaissance'], ['dateEmbauche', 'typeEmploiId']];
 
 const EMPTY_FORM = {
   matricule: '',
@@ -162,6 +163,10 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
       cancelled = true;
     };
   }, [form.serviceId]);
+
+  const choixDivision = useDivisionPoste(
+    postes, form.posteId, (posteId) => setForm((current) => ({ ...current, posteId })),
+  );
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -335,13 +340,22 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
       || (v.dateEmbauche && embaucheMin && v.dateEmbauche < embaucheMin
         ? `L’agent doit avoir au moins ${ageMinimum} ans à son embauche : pas avant le ${embaucheMin.split('-').reverse().join('/')}.`
         : ''),
+    // Un stagiaire ou un contractuel n'occupe pas le poste d'un chef (type_emploi.peut_diriger).
+    typeEmploiId: (v) => {
+      const type = typesEmploi.find((item) => String(item.id) === String(v.typeEmploiId));
+      const poste = postes.find((item) => String(item.id) === String(v.posteId));
+      return posteReserve(poste, type?.peut_diriger)
+        ? `« ${poste.intitule} » est un poste de chef : un agent ${type.nom.toLowerCase()} ne peut pas l’occuper.`
+        : '';
+    },
   };
   const { erreur, quitter, verifier, champProps } = useValidationImmediate(form, regles);
   const aide = (champ) => (erreur(champ)
     ? <small id={`${champ}-erreur`} className="rf-field-error">{erreur(champ)}</small>
     : null);
   const serviceName = services.find((service) => String(service.id) === String(form.serviceId))?.nom;
-  const posteName = postes.find((poste) => String(poste.id) === String(form.posteId))?.intitule;
+  const posteChoisi = postes.find((poste) => String(poste.id) === String(form.posteId));
+  const posteName = posteChoisi?.intitule;
   const trackedFields = [
     form.matricule, form.nom, form.prenom, form.sexe, form.cin, form.telephone,
     form.dateNaissance, form.lieuNaissance, form.adresse, form.serviceId,
@@ -371,7 +385,7 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
           kicker="Aperçu de la carte agent"
           name={`${form.prenom} ${form.nom}`.trim()}
           subtitle={posteName}
-          tags={[form.matricule, serviceName]}
+          tags={[form.matricule, posteChoisi?.division, serviceName]}
           initials={`${(form.prenom || '').charAt(0)}${(form.nom || '').charAt(0)}`.toUpperCase()}
           percent={percent}
         />
@@ -593,23 +607,47 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
                     ))}
                   </select>
                 </label>
+                {choixDivision.avecDivisions && (
+                  <label className="rf-field">
+                    <span className="rf-label">Division <b>*</b></span>
+                    <select
+                      name="divisionId"
+                      value={choixDivision.division}
+                      onChange={(event) => choixDivision.choisirDivision(event.target.value)}
+                      required
+                    >
+                      <option value="">Sélectionner une division</option>
+                      {choixDivision.divisions.map((option) => (
+                        <option key={option.valeur} value={option.valeur}>{libelleDivision(option)}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className={prefillClass('rf-field', 'posteId', prefilled)}>
                   <span className="rf-label">Poste <b>*</b></span>
                   <select
                     name="posteId"
                     value={form.posteId}
                     onChange={handleChange}
-                    disabled={!form.serviceId || loadingPostes || Boolean(posteError)}
+                    disabled={!form.serviceId || loadingPostes || Boolean(posteError)
+                      || (choixDivision.avecDivisions && !choixDivision.division)}
                     required
                   >
                     <option value="">
                       {loadingPostes
                         ? 'Chargement des postes...'
-                        : 'Sélectionner un poste'}
+                        : choixDivision.avecDivisions && !choixDivision.division
+                          ? 'Choisissez d’abord une division'
+                          : 'Sélectionner un poste'}
                     </option>
-                    {trierPostes(postes).map((poste) => (
-                      <option key={poste.id} value={poste.id} disabled={poste.libres === 0}>
+                    {trierPostes(choixDivision.avecDivisions ? choixDivision.postesDeLaDivision : postes).map((poste) => (
+                      <option
+                        key={poste.id}
+                        value={poste.id}
+                        disabled={poste.libres === 0 || posteReserve(poste, typeChoisi?.peut_diriger)}
+                      >
                         {libellePoste(poste)}
+                        {posteReserve(poste, typeChoisi?.peut_diriger) ? ` — réservé, pas pour un agent ${typeChoisi.nom.toLowerCase()}` : ''}
                       </option>
                     ))}
                   </select>
@@ -653,6 +691,7 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
                   <select
                     name="typeEmploiId"
                     value={form.typeEmploiId}
+                    {...champProps('typeEmploiId')}
                     onChange={handleChange}
                   >
                     <option value="">Sélectionner</option>
@@ -662,6 +701,7 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
                       </option>
                     ))}
                   </select>
+                  {aide('typeEmploiId')}
                 </label>
                 <label className={prefillClass('rf-field', 'categorieId', prefilled)}>
                   <span className="rf-label">Catégorie</span>

@@ -4,14 +4,30 @@ import { getPieSlices } from './dashboard-metrics';
 import { getRingArcPath } from './dashboard-insights';
 
 const NUMBER_FORMATTER = new Intl.NumberFormat('fr-FR');
-const COLOR_COUNT = 10;
+// Sept teintes au plus (palette validée) ; au-delà, les plus petites parts sont regroupées.
+const MAX_PARTS = 7;
 const CENTER = 100;
 const RADIUS = 78;
 const STROKE_WIDTH = 26;
 const SEGMENT_GAP = 1.4;
 
-function getColor(index) {
-  return `var(--chart-${index % COLOR_COUNT + 1})`;
+function getColor(slice, index) {
+  return slice.autres ? 'var(--chart-autres)' : `var(--chart-${index + 1})`;
+}
+
+/** Les 7 plus grandes parts, puis « Autres (n) » qui regroupe le reste (son détail en info-bulle). */
+function regrouper(items) {
+  if (items.length <= MAX_PARTS) return items;
+  const reste = items.slice(MAX_PARTS);
+  return [
+    ...items.slice(0, MAX_PARTS),
+    {
+      label: `Autres (${reste.length})`,
+      value: reste.reduce((somme, item) => somme + item.value, 0),
+      autres: true,
+      detail: reste.map((item) => `${item.label} : ${item.value}`).join('\n'),
+    },
+  ];
 }
 
 /**
@@ -20,7 +36,8 @@ function getColor(index) {
  * affiche son effectif au centre.
  * Les données viennent de getEmployeeDistribution ; rien n'est ajouté.
  */
-export default function WorkforceDonut({ items }) {
+export default function WorkforceDonut({ items: toutes }) {
+  const items = regrouper(toutes);
   const [activeIndex, setActiveIndex] = useState(null);
   const total = items.reduce((sum, item) => sum + item.value, 0);
 
@@ -56,7 +73,7 @@ export default function WorkforceDonut({ items }) {
             const isActive = index === activeIndex;
             const common = {
               className: `dash-donut-arc${isActive ? ' is-active' : ''}`,
-              stroke: getColor(index),
+              stroke: getColor(slice, index),
               strokeWidth: isActive ? STROKE_WIDTH + 6 : STROKE_WIDTH,
               pathLength: 100,
               onMouseEnter: () => setActiveIndex(index),
@@ -124,10 +141,10 @@ export default function WorkforceDonut({ items }) {
             >
               <span
                 className="dash-legend-swatch"
-                style={{ '--chart-color': getColor(index) }}
+                style={{ '--chart-color': getColor(slice, index) }}
                 aria-hidden="true"
               />
-              <span className="dash-legend-label" title={slice.label}>
+              <span className="dash-legend-label" title={slice.detail || slice.label}>
                 {slice.label}
               </span>
               <strong>{NUMBER_FORMATTER.format(slice.value)}</strong>

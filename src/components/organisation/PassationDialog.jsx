@@ -302,7 +302,7 @@ export default function PassationDialog({ poste, onClose, onChange }) {
           <div>
             <p className="rf-eyebrow">{libre ? 'Poste libre' : 'Poste qui se libère'}</p>
             <h2 id={`${id}-titre`}>{poste.poste}</h2>
-            <p className="passation-depart">{[poste.service, poste.direction].filter(Boolean).join(' · ')}</p>
+            <p className="passation-depart">{[poste.division, poste.service, poste.direction].filter(Boolean).join(' · ')}</p>
             <p className="passation-contexte">
               {libre
                 ? `${poste.libres} place${poste.libres > 1 ? 's' : ''} libre${poste.libres > 1 ? 's' : ''} sur ${poste.places}, dès maintenant.`

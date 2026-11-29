@@ -21,7 +21,8 @@ export async function getOrganisationData() {
 
   return {
     structure,
-    agents: normalizeArray(agentsResponse),
+    // Les agents partis (retraite, démission…) ne font plus partie de l'organisation.
+    agents: normalizeArray(agentsResponse).filter((agent) => !agent.date_depart),
   };
 }
 

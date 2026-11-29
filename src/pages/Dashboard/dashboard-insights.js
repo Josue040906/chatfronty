@@ -3,29 +3,6 @@
  * tout est déduit des effectifs déjà chargés par l'API.
  */
 
-/**
- * Complète les années sans recrutement (valeur 0) entre la première et la
- * dernière année présentes. `items` est trié par année croissante, comme
- * le renvoie getEmployeesByHiringYear.
- */
-export function fillYearGaps(items) {
-  if (items.length === 0) {
-    return [];
-  }
-
-  const first = Number(items[0].year);
-  const last = Number(items[items.length - 1].year);
-  const valueByYear = new Map(items.map((item) => [item.year, item.value]));
-  const filled = [];
-
-  for (let year = first; year <= last; year += 1) {
-    const key = String(year);
-    filled.push({ year: key, value: valueByYear.get(key) || 0 });
-  }
-
-  return filled;
-}
-
 /** Total, moyenne par année, pic et années record d'une série complétée. */
 export function getHiringSummary(items) {
   if (items.length === 0) {

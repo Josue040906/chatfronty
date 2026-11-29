@@ -157,3 +157,8 @@ export async function searchAgents(query) {
     ? response
     : response.value || [];
 }
+
+/** Le départ d'un agent (hors retraite) : motif, date et signataire de la décision. */
+export async function enregistrerDepart(employeId, { motif, dateDepart, signataire, observation }) {
+  return apiPost(`/api/employes/${employeId}/depart`, { motif, dateDepart, signataire, observation });
+}

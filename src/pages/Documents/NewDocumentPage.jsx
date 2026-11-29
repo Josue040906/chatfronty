@@ -16,7 +16,8 @@ import Combobox from '../../components/ui/Combobox';
 import VilleField from '../../components/forms/VilleField';
 import useValidationImmediate from '../../hooks/useValidationImmediate';
 import { getPostesByService } from '../../api/postes';
-import { libellePoste, trierPostes } from '../../utils/postes';
+import { libelleDivision, libellePoste, posteReserve, trierPostes } from '../../utils/postes';
+import useDivisionPoste from '../../hooks/useDivisionPoste';
 import { getServices } from '../../api/services';
 import { getConges, getRetraiteAnalyse, getTitularisation } from '../../api/carrieres';
 import { formatJour, formatJours, joursConge } from '../../utils/documentCycle';
@@ -110,6 +111,11 @@ export default function NewDocumentPage() {
   }, readPrefill(location.state)));
   const prefilled = proposition.changed;
   const [formData, setFormData] = useState(proposition.form);
+  // La division ne fait que filtrer les postes : c'est le poste choisi qui la donne.
+  const choixDivision = useDivisionPoste(
+    postes, formData.posteSouhaiteId,
+    (posteSouhaiteId) => setFormData((current) => ({ ...current, posteSouhaiteId })),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -420,6 +426,9 @@ export default function NewDocumentPage() {
   const selectedPoste = postes.find(
     (poste) => String(poste.id) === formData.posteSouhaiteId
   );
+  const postesProposes = choixDivision.avecDivisions && choixDivision.division
+    ? choixDivision.postesDeLaDivision
+    : postes;
   const notFilled = <span className="new-document-empty">Non renseigné</span>;
   const summaryRows = [
     ['Agent', selectedAgentName || notFilled],
@@ -434,6 +443,7 @@ export default function NewDocumentPage() {
       ? [
           ['Direction souhaitée', selectedDirection?.nom || notFilled],
           ['Service souhaité', selectedService?.nom || notFilled],
+          ...(selectedPoste?.division ? [['Division souhaitée', selectedPoste.division]] : []),
           ['Poste souhaité', selectedPoste?.intitule || notFilled],
           ['Date d’effet', formData.dateEffetSouhaitee ? formatJour(formData.dateEffetSouhaitee) : notFilled],
         ]
@@ -792,6 +802,22 @@ export default function NewDocumentPage() {
                         ))}
                       </select>
                     </div>
+                    {choixDivision.avecDivisions && (
+                      <div className="rf-field">
+                        <label htmlFor="divisionSouhaitee">Division souhaitée</label>
+                        <select
+                          id="divisionSouhaitee"
+                          value={choixDivision.division}
+                          onChange={(event) => choixDivision.choisirDivision(event.target.value)}
+                          disabled={saving || loadingPostes}
+                        >
+                          <option value="">Toutes les divisions du service</option>
+                          {choixDivision.divisions.map((option) => (
+                            <option key={option.valeur} value={option.valeur}>{libelleDivision(option)}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <div className={prefillClass('rf-field', 'posteSouhaiteId', prefilled)}>
                       <label htmlFor="posteSouhaiteId">
                         {posteObligatoire ? 'Poste souhaité *' : 'Poste souhaité'}
@@ -813,8 +839,14 @@ export default function NewDocumentPage() {
                               : posteObligatoire ? 'Choisissez un poste' : 'Ne pas préciser'
                             : 'Choisissez d’abord un service'}
                         </option>
-                        {trierPostes(postes).map((poste) => (
-                          <option key={poste.id} value={poste.id}>{libellePoste(poste)}</option>
+                        {trierPostes(postesProposes).map((poste) => (
+                          <option key={poste.id} value={poste.id} disabled={posteReserve(poste, selectedAgent?.peut_diriger)}>
+                            {choixDivision.avecDivisions && !choixDivision.division && poste.division
+                              ? `${libellePoste(poste)} · ${poste.division}`
+                              : libellePoste(poste)}
+                            {posteReserve(poste, selectedAgent?.peut_diriger)
+                              ? ` — poste de chef, pas pour un agent ${String(selectedAgent.type_emploi || '').toLowerCase()}` : ''}
+                          </option>
                         ))}
                       </select>
                       {aide('posteSouhaiteId')}

@@ -505,3 +505,9 @@ select[aria-label] option {
    RESPONSIVE ORGANIGRAMME
    --------------------------------------------------------- */
 
+
+/* Téléphone : les filtres de statut défilent sur une ligne au lieu de s'empiler. */
+@media (max-width: 640px) {
+  .documents-screen .rf-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .documents-screen .rf-chips .rf-chip { flex: none; }
+}

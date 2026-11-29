@@ -13,11 +13,12 @@
   z-index: 1000;
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 50px;
-  padding: 0 18px;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
   border: none;
-  border-radius: 16px;
+  border-radius: 50%;
   background: var(--color-brand-strong);
   color: var(--color-on-brand);
   box-shadow: var(--shadow-lift);
@@ -36,7 +37,22 @@
   border-radius: 50%;
 }
 
-.assistant-floating-label { white-space: nowrap; }
+/* Les points du jour pas encore vus. */
+.assistant-floating-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--color-bg);
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-brand-strong);
+  font: 700 12px/1 var(--font-ui);
+}
 
 /* ---------- Panneau ---------- */
 
@@ -314,7 +330,7 @@
 .assistant-agent-info strong { font-size: 14px; }
 
 /* Dans une liste compacte, le badge garde sa couleur et perd son icône. */
-.assistant-agent-row .type-emploi-badge { padding: 3px 8px; font-size: 11px; }
+.assistant-agent-row .type-emploi-badge { padding: 3px 8px; font-size: 12px; }
 .assistant-agent-row .type-emploi-badge svg { display: none; }
 
 .assistant-agent-info small {
@@ -551,17 +567,24 @@
   padding: 22px 18px;
 }
 
+/* Bienvenue : « Bonjour Josette » en grand dégradé, « Band'IAkam » mis en avant, rien d'autre. */
+.assistant-welcome-heading { display: grid; gap: 10px; text-align: center; }
 .assistant-welcome-heading h1 {
   margin: 0;
-  color: var(--color-text);
-  font: 600 24px/1.2 var(--font-display);
-  letter-spacing: -0.01em;
+  font: 600 40px/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, var(--color-brand) 10%, var(--color-success) 45%, var(--color-accent) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
-
-.assistant-welcome-heading p {
-  margin: 4px 0 0;
-  color: var(--color-text-muted);
-  font-size: 14px;
+.assistant-welcome-heading p { margin: 0; color: var(--color-text-muted); font-size: 17px; line-height: 1.5; }
+.assistant-welcome-nom {
+  font: 700 19px var(--font-display);
+  background: linear-gradient(100deg, var(--color-accent-strong), var(--color-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .assistant-section-title {
@@ -576,6 +599,9 @@
 /* Le point du jour */
 
 .assistant-todo {
+  /* Jamais rétréci par la zone qui l'accueille : toutes ses lignes restent visibles. */
+  flex-shrink: 0;
+  min-height: max-content;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -656,29 +682,34 @@
 /* Suggestions */
 
 .assistant-suggestions {
-  display: grid;
-  gap: 6px;
-}
-
-.assistant-suggestions button {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 13.5px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
-.assistant-suggestions button:hover:not(:disabled) { border-color: var(--color-brand); }
+/* Les questions toutes prêtes : du texte, discret, qui s'éclaire au survol. */
+.assistant-suggestions button {
+  padding: 7px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.assistant-suggestions button:hover:not(:disabled) {
+  border-color: var(--color-brand);
+  background: var(--color-success-soft);
+  color: var(--color-text);
+}
 .assistant-suggestions button:disabled { cursor: default; opacity: 0.6; }
-.assistant-suggestions button svg { flex: none; color: var(--color-brand); }
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-suggestions button { transition: none; }
+}
 
 /* ---------- Zone de saisie ---------- */
 
@@ -763,7 +794,7 @@
 }
 
 .assistant-composer-field textarea::placeholder { color: var(--color-text-muted); }
-.assistant-composer-field textarea:focus-visible { outline: 0; }
+.assistant-composer-field textarea:focus-visible { outline: 0; box-shadow: none; }
 
 .assistant-attach-button,
 .assistant-send {
@@ -802,7 +833,7 @@
 .assistant-composer-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 11.5px;
+  font-size: 12.5px;
   text-align: center;
 }
 
@@ -854,7 +885,7 @@
   margin: 0;
   padding: 12px 8px 4px;
   color: var(--color-text-muted);
-  font: 700 11.5px var(--font-ui);
+  font: 700 12.5px var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -1095,14 +1126,7 @@
     bottom: 16px;
   }
 
-  .assistant-floating-button:not(.assistant-floating-button-open) {
-    width: 50px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 50%;
-  }
 
-  .assistant-floating-label { display: none; }
 
   .assistant-floating-panel {
     right: 16px;
@@ -1135,3 +1159,96 @@
   .assistant-typing i { animation: none; }
   .assistant-floating-button { transition: none; }
 }
+
+/* Sous une réponse : copier, et redemander la dernière. */
+.assistant-message-tools { display: flex; gap: 4px; margin-top: 2px; }
+.assistant-message-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.assistant-message-tools button:hover,
+.assistant-message-tools button:focus-visible { background: var(--color-surface-sunken); color: var(--color-text); }
+.assistant-message-tools button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+/* ---------- Zone de saisie d'une nouvelle conversation ---------- */
+/* Le premier geste vers Band'IAkam : un grand champ, bordé du dégradé de la marque,
+   le texte en haut, « Joindre » et l'envoi en dessous. */
+
+.assistant-composer.is-accueil .assistant-composer-field {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "texte texte" "joindre envoyer";
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 12px 18px;
+  border: 2.5px solid transparent;
+  border-radius: 22px;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(120deg, var(--color-brand) 0%, var(--color-success) 35%, var(--color-accent) 70%, var(--color-brand) 100%) border-box;
+  box-shadow: 0 14px 34px -22px var(--color-brand), 0 2px 6px rgb(var(--shadow-ink) / 0.05);
+}
+.assistant-composer.is-accueil .assistant-composer-field:focus-within {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 22%, transparent), 0 18px 40px -22px var(--color-brand);
+}
+.assistant-composer.is-accueil .assistant-composer-field textarea {
+  grid-area: texte;
+  min-height: 52px;
+  padding: 2px 0;
+  font-size: 15.5px;
+}
+.assistant-composer.is-accueil .assistant-attach-button {
+  grid-area: joindre;
+  justify-self: start;
+  display: inline-flex;
+  gap: 6px;
+  width: auto;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.assistant-composer.is-accueil .assistant-attach-button svg { color: var(--color-brand); }
+.assistant-composer.is-accueil .assistant-attach-button:hover:not(:disabled) { border-color: var(--color-brand); background: var(--color-success-soft); }
+.assistant-composer.is-accueil .assistant-send {
+  grid-area: envoyer;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand-strong));
+  box-shadow: 0 8px 18px -10px var(--color-brand);
+  transition: transform 160ms var(--ease-out);
+}
+.assistant-composer.is-accueil .assistant-send:hover:not(:disabled) { transform: translateY(-1px); }
+.assistant-composer.is-accueil .assistant-send:disabled { background: var(--color-surface-sunken); box-shadow: none; }
+
+/* En cours de conversation, le champ garde sa forme compacte, avec le même liseré au focus. */
+.assistant-composer:not(.is-accueil) .assistant-composer-field:focus-within {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(135deg, var(--color-brand), var(--color-accent)) border-box;
+}
+@media (prefers-reduced-motion: reduce) { .assistant-composer.is-accueil .assistant-send { transition: none; } }
+
+/* Le choix du thème dans l'en-tête de Band'IAkam (plein écran). */
+.assistant-panel-actions .assistant-theme-toggle { margin-right: 6px; }
+.assistant-panel-actions .theme-toggle button { width: 28px; height: 28px; border-radius: 50%; }
+.assistant-panel-actions .theme-toggle button[aria-pressed='true'] { background: var(--color-brand); color: var(--color-on-brand); }
+
+/* L'accueil se tient au milieu de la zone, comme une page d'accueil d'assistant. */
+.assistant-welcome { align-content: center; gap: 28px; }
+.assistant-floating-panel:not(.assistant-floating-panel-fullscreen) .assistant-welcome-heading h1 { font-size: 32px; }
+.assistant-floating-panel:not(.assistant-floating-panel-fullscreen) .assistant-welcome-heading p { font-size: 15px; }

@@ -5,7 +5,6 @@ import {
   Landmark,
   Network,
   Send,
-  ShieldCheck,
   ArrowRight,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -85,22 +84,13 @@ export default function AdministrationPage() {
 
   return (
     <div className="administration-page rf-page">
-      <header className="administration-hero">
-        <svg className="administration-hero-circles" viewBox="0 0 360 220" aria-hidden="true">
-          <circle cx="280" cy="80" r="150" />
-          <circle cx="280" cy="80" r="105" />
-          <circle cx="280" cy="80" r="60" />
-        </svg>
-        <div className="administration-hero-copy">
-          <p className="rf-eyebrow administration-hero-eyebrow">Configuration</p>
-          <h1>Administration</h1>
-          <p>
-            Gérez les référentiels et les paramètres utilisés
-            par SYGPERS pour la gestion des ressources humaines.
+      <header className="rf-head">
+        <div>
+          <p className="rf-eyebrow">Configuration</p>
+          <h1 className="rf-title">Administration</h1>
+          <p className="rf-lead">
+            Les référentiels et les paramètres utilisés par SYGPERS pour la gestion des ressources humaines.
           </p>
-        </div>
-        <div className="administration-header-icon">
-          <ShieldCheck size={30} strokeWidth={1.6} />
         </div>
       </header>
 

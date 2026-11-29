@@ -10,6 +10,9 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { readPrefill } from '../../utils/bandyPrefill';
 
 import { getAgents, searchAgentIds } from '../../api/agents';
+import FiltreTypeGrade from '../../components/agents/FiltreTypeGrade';
+import { TYPES_EMPLOI } from '../../utils/typeEmploi';
+import { contientTexte } from '../../utils/structure';
 import { Skeleton } from '../../components/ui';
 import useMediaQuery from '../../hooks/useMediaQuery';
 import useUrlFilter from '../../hooks/useUrlFilter';
@@ -21,6 +24,7 @@ import AgentPresence from '../../components/agents/AgentPresence';
 import TypeEmploiBadge from '../../components/agents/TypeEmploiBadge';
 import PersonPhoto from '../../components/agents/PersonPhoto';
 import CreateAgentModal from './CreateAgentModal';
+import AfficherPlus, { useAfficherPlus } from '../../components/ui/AfficherPlus';
 import { useToast } from '../../components/ui/toastContext';
 
 function formatName(agent) {
@@ -45,7 +49,6 @@ function formatDateLong(value) {
 
 const DOSSIER_FILTERS = ['incomplet'];
 // Filtre par type d'emploi, porté par l'adresse (/agents?type=Stagiaire).
-const TYPE_FILTERS = ['Fonctionnaire', 'Agent contractuel', 'Stagiaire'];
 
 export default function AgentsPage({ user }) {
   const navigate = useNavigate();
@@ -57,7 +60,9 @@ export default function AgentsPage({ user }) {
   const [dossierFilter, setDossierFilter] = useUrlFilter('dossier', DOSSIER_FILTERS, '');
   // « recherche » : les critères d'un filtrage de Bandy, relancés auprès de l'API.
   const [recherche, setRecherche] = useUrlFilter('recherche', null, '');
-  const [typeFilter, setTypeFilter] = useUrlFilter('type', TYPE_FILTERS, '');
+  const [typeFilter] = useUrlFilter('type', TYPES_EMPLOI, '');
+  // Un grade du type choisi (/agents?type=Fonctionnaire&grade=3C2E).
+  const [gradeFilter] = useUrlFilter('grade', null, '');
   const [selection, setSelection] = useState({ recherche: '', ids: null, failed: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -139,37 +144,38 @@ export default function AgentsPage({ user }) {
   );
 
   const filteredAgents = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
     const listedAgents = agents
       .filter((agent) => !selectedIds || selectedIds.has(String(agent.id)))
       .filter((agent) => dossierFilter !== 'incomplet' || agent.dossier_complet === false)
-      .filter((agent) => !typeFilter || agent.type_emploi === typeFilter);
+      .filter((agent) => !typeFilter || agent.type_emploi === typeFilter)
+      .filter((agent) => !gradeFilter || agent.grade_code === gradeFilter);
 
-    if (!normalizedSearch) {
-      return listedAgents;
-    }
-
-    return listedAgents.filter((agent) => {
-      const searchableText = [
-        agent.matricule,
-        agent.nom,
-        agent.prenom,
-        agent.poste,
-        agent.code_service,
-        agent.service,
-        agent.division,
-        agent.direction,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return searchableText.includes(normalizedSearch);
-    });
-  }, [agents, dossierFilter, search, selectedIds, typeFilter]);
+    return listedAgents.filter((agent) => contientTexte([
+      agent.matricule,
+      agent.nom,
+      agent.prenom,
+      agent.poste,
+      agent.code_service,
+      agent.service,
+      agent.code_division,
+      agent.division,
+      agent.direction,
+    ], search));
+  }, [agents, dossierFilter, gradeFilter, search, selectedIds, typeFilter]);
+  const pagination = useAfficherPlus(filteredAgents);
 
   // Recherche, dossier ou sélection de Bandy : un clic ramène à la liste complète.
-  const filtered = Boolean(search.trim() || dossierFilter || recherche || typeFilter);
+  const filtered = Boolean(search.trim() || dossierFilter || recherche || typeFilter || gradeFilter);
+  // Le type et le grade changent ensemble, en une seule mise à jour de l'adresse.
+  function choisirTypeGrade({ type, grade }) {
+    setSearchParams((courants) => {
+      const suivants = new URLSearchParams(courants);
+      if (type) suivants.set('type', type); else suivants.delete('type');
+      if (grade) suivants.set('grade', grade); else suivants.delete('grade');
+      return suivants;
+    }, { replace: true });
+  }
+
   function resetFilters() {
     setSearch('');
     // Une seule navigation retire tous les filtres de l'adresse (dossier, recherche).
@@ -289,7 +295,7 @@ export default function AgentsPage({ user }) {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Rechercher par nom, matricule, poste ou service..."
+            placeholder="Rechercher par nom, matricule, poste, division ou service..."
             aria-label="Rechercher un agent"
           />
         </label>
@@ -313,20 +319,12 @@ export default function AgentsPage({ user }) {
             <span>{incompleteCount}</span>
           </button>
         </div>
-        <div className="rf-chips agents-types" role="group" aria-label="Types d’emploi">
-          {TYPE_FILTERS.map((type) => (
-            <button
-              key={type}
-              type="button"
-              className="rf-chip"
-              aria-pressed={typeFilter === type}
-              onClick={() => setTypeFilter(typeFilter === type ? '' : type)}
-            >
-              <TypeEmploiBadge type={type} />
-              <span>{agents.filter((agent) => agent.type_emploi === type).length}</span>
-            </button>
-          ))}
-        </div>
+        <FiltreTypeGrade
+          agents={agents}
+          type={typeFilter}
+          grade={gradeFilter}
+          onChange={choisirTypeGrade}
+        />
         {recherche && (
           <button
             type="button"
@@ -373,7 +371,7 @@ export default function AgentsPage({ user }) {
               </div>
 
               <div className="rf-list">
-                {filteredAgents.map((agent, index) => {
+                {pagination.visibles.map((agent, index) => {
                   const isSelected = selectedAgent?.id === agent.id;
                   const photoUrl = getEmployeePhotoUrl(agent.photo);
 
@@ -423,6 +421,7 @@ export default function AgentsPage({ user }) {
                   );
                 })}
               </div>
+              <AfficherPlus pagination={pagination} libelle="agents" />
             </>
           )}
         </section>

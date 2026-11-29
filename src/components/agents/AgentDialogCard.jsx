@@ -27,8 +27,8 @@ export default function AgentDialogCard({
         style={{ left: -90, top: -210 }}
         aria-hidden="true"
       >
-        <circle cx="210" cy="210" r="190" fill="none" stroke="#C99A3E" strokeOpacity=".32" strokeWidth="2" />
-        <circle cx="210" cy="210" r="130" fill="none" stroke="#C99A3E" strokeOpacity=".26" strokeWidth="2" />
+        <circle cx="210" cy="210" r="190" fill="none" stroke="var(--color-accent)" strokeOpacity=".32" strokeWidth="2" />
+        <circle cx="210" cy="210" r="130" fill="none" stroke="var(--color-accent)" strokeOpacity=".26" strokeWidth="2" />
       </svg>
 
       <p className="rf-dialog-kicker">{kicker}</p>
@@ -42,7 +42,7 @@ export default function AgentDialogCard({
             cy="78"
             r="68"
             fill="none"
-            stroke="#E3C27F"
+            stroke="var(--color-menu-accent)"
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={RING_LENGTH}

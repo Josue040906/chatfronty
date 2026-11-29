@@ -24,6 +24,7 @@ import PieceScanneeLinks from '../../components/PieceScanneeLinks';
 import { canOpenPdf } from '../../utils/documentPdf';
 import {
   APPLICABLE,
+  BLOQUE,
   DOCUMENT_STATUSES,
   delaiLabel,
   decisionLabel,
@@ -78,6 +79,8 @@ function formatDateShort(value) {
 const statusFilters = [
   { code: 'TOUS', label: 'Tous' },
   { code: APPLICABLE, label: 'À appliquer' },
+  // Créées ou acceptées, mais devenues impossibles (agent parti, poste pris…) : à annuler.
+  { code: BLOQUE, label: 'Impossibles' },
   ...DOCUMENT_STATUSES,
 ];
 const statusCodes = statusFilters.map((chip) => chip.code);
@@ -289,8 +292,8 @@ export default function DocumentsPage({ user }) {
       const typeMatches =
         typeFilter === 'TOUS' || String(item.typeDocumentId) === typeFilter;
       if (!typeMatches) return false;
-      if (statusFilter === APPLICABLE) {
-        if (documentPhase(item).code !== APPLICABLE) return false;
+      if (statusFilter === APPLICABLE || statusFilter === BLOQUE) {
+        if (documentPhase(item).code !== statusFilter) return false;
       } else if (statusFilter !== 'TOUS' && item.statut !== statusFilter) {
         return false;
       }
@@ -319,8 +322,9 @@ export default function DocumentsPage({ user }) {
     const counts = { TOUS: documents.length };
     documents.forEach((item) => {
       counts[item.statut] = (counts[item.statut] || 0) + 1;
-      if (documentPhase(item).code === APPLICABLE) {
-        counts[APPLICABLE] = (counts[APPLICABLE] || 0) + 1;
+      const phase = documentPhase(item).code;
+      if (phase === APPLICABLE || phase === BLOQUE) {
+        counts[phase] = (counts[phase] || 0) + 1;
       }
     });
     return counts;
@@ -566,7 +570,7 @@ export default function DocumentsPage({ user }) {
                       selectedDocument?.id === item.id ? ' is-selected' : ''
                     }${demandeCreee?.id === item.id ? ' is-nouvelle' : ''}`}
                   >
-                    <span className={`rf-tile${index % 2 ? ' rf-tile-info' : ''}`}>
+                    <span className="rf-tile">
                       <FileText size={24} />
                     </span>
                     <span>

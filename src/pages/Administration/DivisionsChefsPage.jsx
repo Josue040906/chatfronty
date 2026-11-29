@@ -173,14 +173,16 @@ export default function DivisionsChefsPage({ user }) {
 
       <div className="org-admin-directions">
         {structure.map((direction) => (
-          <section className="rf-card org-admin-direction" key={direction.id}>
+          <section className="rf-card org-admin-direction" key={direction.id ?? 'non-rattache'}>
             <header className="org-admin-tete">
               <div>
                 <h2>{direction.nom}</h2>
                 <small>{direction.services.length} services · {direction.effectif} agents</small>
               </div>
-              <ChoixChef label="Directeur" structure={direction} postes={eligibles.direction(direction)}
-                desactive={!peutModifier || enCours} onChoisir={(posteId) => designer('directions', direction, posteId)} />
+              {!direction.non_rattache && (
+                <ChoixChef label="Directeur" structure={direction} postes={eligibles.direction(direction)}
+                  desactive={!peutModifier || enCours} onChoisir={(posteId) => designer('directions', direction, posteId)} />
+              )}
             </header>
 
             {direction.services.map((service) => (

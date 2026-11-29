@@ -51,7 +51,7 @@ function quand(date, today) {
  * Chaque bouton dit où en est l'agent.
  */
 export default function ActionsCarriere({
-  employeId, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement,
+  employeId, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement, dateDepartAgent,
 }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -134,14 +134,21 @@ export default function ActionsCarriere({
     }
   }
 
+  // Un grade sans échelon ni classe suivants (stage, dernier grade) n'a pas d'avancement.
+  const sansSuite = analysis?.evolution?.type === 'AUCUNE';
   const avancement = dateAvancementPossible(analysis);
-  const avancementPret = analysis?.eligible === true || (avancement && joursJusqua(avancement, today) <= 0);
-  const avancementDetail = avancementPret
-    ? 'Ancienneté atteinte'
-    : avancement ? `Ancienneté atteinte ${quand(avancement, today)}` : 'Durée minimale non renseignée';
-  const dejaRetraite = Boolean(retraite?.dateRetraite);
-  const retraiteDetail = dejaRetraite
+  const avancementPret = !sansSuite
+    && (analysis?.eligible === true || Boolean(avancement && joursJusqua(avancement, today) <= 0));
+  const avancementDetail = sansSuite
+    ? 'Pas d’échelon suivant dans ce parcours'
+    : avancementPret
+      ? 'Ancienneté atteinte'
+      : avancement ? `Possible ${quand(avancement, today)}` : 'Durée minimale non renseignée';
+  // Un agent parti (retraite, démission, décès…) n'a plus d'opération de carrière.
+  const dejaRetraite = Boolean(retraite?.dateRetraite || dateDepartAgent);
+  const retraiteDetail = retraite?.dateRetraite
     ? `Partie le ${formatJour(retraite.dateRetraite)}`
+    : dateDepartAgent ? `A quitté le service le ${formatJour(dateDepartAgent)}`
     : retraite?.datePossible
       ? `${retraite.anneesRequises} ans de service ${retraite.possible ? 'atteints' : `le ${formatJour(retraite.datePossible)}`}`
       : 'Durée de service non calculable';
@@ -173,7 +180,7 @@ export default function ActionsCarriere({
   const actions = [
     viaDemande('AVANCEMENT', {
       nom: 'avancement', titre: 'Avancement d’échelon', icone: TrendingUp, detail: avancementDetail,
-      pret: avancementPret, onClick: onAvancement, visible: !dejaRetraite,
+      pret: avancementPret, desactive: sansSuite, onClick: onAvancement, visible: !dejaRetraite,
     }),
     viaDemande('MUTATION', {
       nom: 'mutation', titre: 'Mutation', icone: BriefcaseBusiness, detail: 'Service, poste ou lieu',
@@ -187,7 +194,10 @@ export default function ActionsCarriere({
       nom: 'titularisation', titre: 'Titulariser', icone: BadgeCheck,
       detail: titularisable
         ? `Vers ${titularisation.suggestion.code}, indice ${titularisation.suggestion.indice}`
-        : titularisation?.raison || 'Non disponible',
+        : titularisation?.possibleLe
+          ? `Possible ${quand(titularisation.possibleLe, today)}`
+          : titularisation?.raison || 'Non disponible',
+      aide: titularisable ? undefined : titularisation?.raison,
       pret: titularisable, desactive: !titularisable, onClick: () => ouvrir('titularisation'),
       visible: nonTitulaire && !dejaRetraite, actif: ouvert === 'titularisation',
     }),
@@ -208,6 +218,9 @@ export default function ActionsCarriere({
     const enCours = demandeEnCours(demande.code);
     return enCours ? { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true } : demande;
   });
+
+  // Un agent parti (retraite comprise) n'a plus d'opération ni de demande de carrière.
+  if (dateDepartAgent) return null;
 
   return (
     <section className="career-section actions-carriere" aria-labelledby="actions-carriere-titre">
@@ -323,6 +336,7 @@ export default function ActionsCarriere({
                   className={`action-directe${action.pret ? ' is-pret' : ''}${action.actif ? ' is-actif' : ''}`}
                   onClick={action.onClick}
                   disabled={action.desactive}
+                  title={action.aide}
                   aria-expanded={action.actif === undefined ? undefined : action.actif}
                 >
                   <span className="action-directe-icone"><Icone size={20} /></span>

@@ -1,5 +1,6 @@
 import PosteMission from '../../components/agents/PosteMission';
 import ChefsAgent from '../../components/agents/ChefsAgent';
+import DepartAgent from '../../components/agents/DepartAgent';
 import EmailsAgent from '../../components/messages/EmailsAgent';
 import { useEffect, useState } from 'react';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
@@ -22,6 +23,7 @@ import {
   Pencil,
   X,
   ImagePlus,
+  DoorOpen,
 } from 'lucide-react';
 
 import {
@@ -46,7 +48,7 @@ import { deposerPieceScannee } from '../../api/piecesScannees';
 import PieceScanneeLinks from '../../components/PieceScanneeLinks';
 import { useToast } from '../../components/ui/toastContext';
 import { getRetraiteAnalyse } from '../../api/carrieres';
-import { ageAgent, delaiJusqua, dureeService, formatCin, libelleDuree } from '../../utils/agentFaits';
+import { ageAgent, delaiJusqua, dureeService, finDeService, formatCin, libelleDuree } from '../../utils/agentFaits';
 import useValidationImmediate from '../../hooks/useValidationImmediate';
 import { erreurEmail } from '../../utils/validationAgent';
 import ProfilComplementaireSection from '../../components/agents/ProfilComplementaireSection';
@@ -73,12 +75,22 @@ function formatDate(value) {
   }).format(date);
 }
 
+const CHAMPS_DOSSIER = {
+  cin: 'le numéro de CIN',
+  telephone: 'le téléphone',
+  adresse: 'l’adresse',
+  date_naissance: 'la date de naissance',
+  lieu_naissance: 'le lieu de naissance',
+  photo: 'la photo',
+};
+
 export default function AgentProfilePage({ user }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [agent, setAgent] = useState(null);
+  const [departOuvert, setDepartOuvert] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -254,6 +266,10 @@ export default function AgentProfilePage({ user }) {
     });
   }
 
+  // Ce que l'API juge manquant au dossier (même définition que le filtre « Dossiers incomplets »).
+  const manquants = String(agent?.champs_manquants || '').split(',').filter(Boolean)
+    .map((champ) => CHAMPS_DOSSIER[champ] || champ);
+
   function openEditModal() {
     setForm(initializeForm(agent));
     setPrefilled([]);
@@ -395,7 +411,8 @@ export default function AgentProfilePage({ user }) {
   const photoUrl = getEmployeePhotoUrl(agent.photo);
   const displayedPhoto = photoPreview || photoUrl;
   const age = ageAgent(agent.date_naissance);
-  const service = dureeService(agent.date_embauche);
+  // Un agent parti n'accumule plus de service après son départ.
+  const service = dureeService(agent.date_embauche, finDeService(agent));
   const sexe = agent.sexe === 'M' ? 'Masculin' : agent.sexe === 'F' ? 'Féminin' : agent.sexe;
   const naissance = [agent.date_naissance && formatDate(agent.date_naissance), agent.lieu_naissance]
     .filter(Boolean).join(', ');
@@ -435,8 +452,9 @@ export default function AgentProfilePage({ user }) {
         [CalendarDays, 'Embauche', agent.date_embauche
           && `${formatDate(agent.date_embauche)}${service ? ` · ${libelleDuree(service)} de service` : ''}`],
         [Award, 'Catégorie · grade', [agent.categorie, grade].filter(Boolean).join(' · ')],
-        [Hourglass, 'Retraite possible', retraite?.dateRetraite
-          ? `Partie le ${formatDate(retraite.dateRetraite)}`
+        [Hourglass, agent.date_depart && !retraite?.dateRetraite ? 'Départ' : 'Retraite possible', retraite?.dateRetraite
+          ? `À la retraite depuis le ${formatDate(retraite.dateRetraite)}`
+          : agent.date_depart ? `Le ${formatDate(agent.date_depart)}`
           : retraitePossible && `${formatDate(retraitePossible)}${delaiJusqua(retraitePossible) ? ` · dans ${delaiJusqua(retraitePossible)}` : ''}`],
       ],
     },
@@ -468,8 +486,8 @@ export default function AgentProfilePage({ user }) {
             className="rf-hero-art"
             aria-hidden="true"
           >
-            <circle cx="150" cy="150" r="130" fill="none" stroke="#C99A3E" strokeOpacity=".4" strokeWidth="2" />
-            <circle cx="150" cy="150" r="90" fill="none" stroke="#C99A3E" strokeOpacity=".3" strokeWidth="2" />
+            <circle cx="150" cy="150" r="130" fill="none" stroke="var(--color-accent)" strokeOpacity=".4" strokeWidth="2" />
+            <circle cx="150" cy="150" r="90" fill="none" stroke="var(--color-accent)" strokeOpacity=".3" strokeWidth="2" />
           </svg>
 
           <div className="rf-profile-id">
@@ -522,10 +540,28 @@ export default function AgentProfilePage({ user }) {
               Modifier
             </button>
             <TelechargerCv employeId={agent.id} matricule={agent.matricule} className="rf-btn profil-carte-cv" />
+            {['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role) && !agent.date_depart && (
+              <button type="button" className="rf-btn profil-carte-depart" onClick={() => setDepartOuvert(true)}>
+                <DoorOpen size={16} />
+                Enregistrer un départ
+              </button>
+            )}
           </div>
         </aside>
 
         <div className="rf-profile-main profil-sections">
+          {manquants.length > 0 && (
+            <section className="rf-card profil-incomplet" aria-labelledby="profil-incomplet-titre">
+              <div>
+                <h2 id="profil-incomplet-titre">Dossier incomplet</h2>
+                <p>Il manque : {manquants.join(', ')}.</p>
+              </div>
+              <button type="button" className="rf-btn rf-btn-primary" onClick={openEditModal}>
+                <Pencil size={16} />
+                Compléter le dossier
+              </button>
+            </section>
+          )}
           {sections.map(({ cle, titre, Icone, items }) => (
             <section className="rf-card profil-section" aria-labelledby={`profil-${cle}`} key={cle}>
               <h2 id={`profil-${cle}`} className="profil-section-titre">
@@ -547,9 +583,9 @@ export default function AgentProfilePage({ user }) {
                 </>
               )}
               <dl className="profil-section-grille">
-                {items.map(([IconeChamp, label, valeur, genre]) => (
-                  <div className={`rf-info${genre === 'large' ? ' is-large' : ''}`} key={label}>
-                    <span className="rf-ico"><IconeChamp size={17} /></span>
+                {/* Une étiquette et sa valeur, sans icône par champ : l'icône du titre suffit. */}
+                {items.map(([, label, valeur, genre]) => (
+                  <div className={`rf-info is-sans-icone${genre === 'large' ? ' is-large' : ''}`} key={label}>
                     <div>
                       <dt>{label}</dt>
                       <dd className={genre === 'mono' ? 'rf-mono-plain' : undefined}>{valeur || '—'}</dd>
@@ -574,6 +610,18 @@ export default function AgentProfilePage({ user }) {
           {['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role) && <EmailsAgent agentId={agent.id} />}
         </div>
       </div>
+
+      {departOuvert && (
+        <DepartAgent
+          agent={agent}
+          onClose={() => setDepartOuvert(false)}
+          onDone={async (message) => {
+            setDepartOuvert(false);
+            toast.succes(message);
+            setAgent(await getAgentById(id));
+          }}
+        />
+      )}
 
       {editing && (
         <div

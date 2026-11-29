@@ -11,6 +11,7 @@ import { formatJour } from '../../utils/documentCycle';
 import { getEmployeePhotoUrl } from '../../utils/employee';
 import PersonPhoto from '../../components/agents/PersonPhoto';
 import PassationDialog from '../../components/organisation/PassationDialog';
+import useUrlFilter from '../../hooks/useUrlFilter';
 
 const HORIZONS = [
   { value: 1, label: 'Dans 1 an' },
@@ -118,7 +119,7 @@ function LignePoste({ poste, enRetard, onOuvrir }) {
                 <LienAgent id={titulaire.id} nom={titulaire.nom} photo={titulaire.photo} variante="texte" />
               </span>
             ))}
-          {poste.service ? ` · ${poste.service}` : ''}
+          {(poste.division || poste.service) ? ` · ${poste.division || poste.service}` : ''}
         </small>
       </span>
       <span className="depart-quand">
@@ -151,7 +152,10 @@ function LignePoste({ poste, enRetard, onOuvrir }) {
  * /postes?poste=ID ouvre directement la fenêtre d'un poste (depuis l'organigramme).
  */
 export default function RelevePage() {
-  const [horizon, setHorizon] = useState(5);
+  // La période vient de l'adresse (/postes?horizon=2) : le point du jour ouvre la page sur la sienne.
+  const [horizonTexte, setHorizonTexte] = useUrlFilter('horizon', HORIZONS.map((option) => String(option.value)), '5');
+  const horizon = Number(horizonTexte);
+  const setHorizon = (valeur) => setHorizonTexte(String(valeur));
   const [vue, setVue] = useState(null);
   const [aide, setAide] = useState(false);
   const [tableau, setTableau] = useState(null);

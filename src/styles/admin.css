@@ -86,10 +86,7 @@
   transform: translateY(1px);
 }
 
-.admin-theme :is(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--admin-yellow);
-  outline-offset: 3px;
-}
+
 
 .admin-theme .app-content :is(input, select, textarea):not(.rf-page *):hover:not(:disabled) {
   border-color: var(--color-brand) !important;
@@ -603,8 +600,22 @@
   outline: none;
 }
 
-.admin-theme :is(a, button, input, select, textarea):focus-visible {
+/* Le contour du clavier sur les boutons, liens et cases ; un champ de saisie a son propre
+   effet (bordure et halo doux), jamais un rectangle épais par-dessus. */
+.admin-theme :is(a, button, select, input:is([type='checkbox'], [type='radio'], [type='range'], [type='file'])):focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
+.admin-theme :is(textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])):focus-visible {
+  outline: none;
+}
+/* Pour un champ sans style propre, un halo doux (sans priorité : tout style de composant l'emporte). */
+:where(textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 18%, transparent);
+}
 
+/* Dans un cadre qui s'éclaire déjà au focus (recherche, connexion, téléphone, Band'IAkam), pas de halo en plus. */
+:is(.rf-search, .administration-search, .login-input-wrapper, .phone-field, .assistant-composer-field, .assistant-history-search)
+  :is(input, textarea):focus-visible {
+  box-shadow: none;
+}

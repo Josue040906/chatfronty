@@ -18,3 +18,6 @@ export function classeTypeEmploi(type) {
   const ton = tonTypeEmploi(type);
   return ton ? `type-${ton}` : '';
 }
+
+/** Les types d'emploi, dans l'ordre des filtres (Agents, Carrières). */
+export const TYPES_EMPLOI = ['Fonctionnaire', 'Agent contractuel', 'Stagiaire'];

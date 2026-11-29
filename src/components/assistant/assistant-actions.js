@@ -56,7 +56,7 @@ export function getTodoItems(elements) {
     .filter((element) => typeof element?.libelle === 'string' && element.libelle.trim()
       && Number.isSafeInteger(element.nombre) && element.nombre > 0
       && isInternalRoute(element.route))
-    .map(({ libelle, nombre, route }) => ({ label: libelle.trim(), count: nombre, route }));
+    .map(({ code, libelle, nombre, route }) => ({ code, label: libelle.trim(), count: nombre, route }));
 }
 
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;

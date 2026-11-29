@@ -1,4 +1,5 @@
 import TexteAvecAgent from '../agents/TexteAvecAgent';
+import ThemeToggle from './ThemeToggle';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
@@ -347,6 +348,8 @@ export default function Header({
       </div>
 
       <div className="header-right">
+        <ThemeToggle />
+
         <div className="notification-wrapper" ref={notificationsRef}>
           <button
             type="button"

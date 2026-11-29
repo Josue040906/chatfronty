@@ -197,14 +197,14 @@
   border-radius: 999px;
   background: var(--color-accent);
   color: var(--color-menu);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   animation: notification-count-pulse 2.4s ease-out infinite;
 }
 @keyframes notification-count-pulse {
-  0% { box-shadow: 0 0 0 0 rgb(201 154 62 / 0.5); }
-  70%, 100% { box-shadow: 0 0 0 9px rgb(201 154 62 / 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 50%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 0%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) { .notification-count { animation: none; } }
 
@@ -580,4 +580,38 @@
 @keyframes pop-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.97); }
   to { opacity: 1; transform: none; }
+}
+
+/* Choix du thème, dans la barre du haut et l'en-tête de Band'IAkam : trois icônes. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+.theme-toggle button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.theme-toggle button:hover { color: var(--color-text); background: var(--color-surface-sunken); }
+.theme-toggle button[aria-pressed='true'] {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}
+/* Téléphone : un sélecteur plus serré, pour laisser respirer le logo. */
+@media (max-width: 480px) {
+  .theme-toggle { padding: 2px; gap: 0; }
+  .theme-toggle button { width: 26px; height: 26px; }
+  .theme-toggle button svg { width: 14px; height: 14px; }
 }

@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import AfficherPlus, { useAfficherPlus } from '../../components/ui/AfficherPlus';
 import { getActivites } from '../../api/activite';
 
 const TYPE_ACTIONS = {
@@ -90,8 +91,10 @@ export default function MesActivitesPage() {
   }, []);
 
   // Regroupement par jour (présentation uniquement) : l'ordre reçu est conservé.
+  // Les 40 plus récentes, puis 40 de plus à la demande.
+  const pagination = useAfficherPlus(activites, 40);
   const jours = [];
-  activites.forEach((activite) => {
+  pagination.visibles.forEach((activite) => {
     const { date } = formaterDateHeure(activite.dateHeure);
     const dernier = jours[jours.length - 1];
     if (dernier && dernier.date === date) {
@@ -103,23 +106,13 @@ export default function MesActivitesPage() {
 
   return (
     <section className="activities-page rf-page">
-      <div className="activities-header">
-        <svg className="activities-hero-circles" viewBox="0 0 380 380" aria-hidden="true">
-          <circle cx="190" cy="190" r="120" />
-          <circle cx="190" cy="190" r="170" />
-          <circle cx="190" cy="190" r="220" />
-        </svg>
-
+      <header className="rf-head">
         <div>
-          <span className="activities-eyebrow">Espace personnel</span>
-          <h1>Mes activités</h1>
-          <p>Consultez l’historique des actions réalisées dans SYGPERS.</p>
+          <p className="rf-eyebrow">Espace personnel</p>
+          <h1 className="rf-title">Mes activités</h1>
+          <p className="rf-lead">L’historique des actions réalisées dans SYGPERS, jour par jour.</p>
         </div>
-
-        <div className="activities-header-icon">
-          <History size={25} />
-        </div>
-      </div>
+      </header>
 
       <div className="activities-content">
         <div className="activities-section-header">
@@ -219,6 +212,7 @@ export default function MesActivitesPage() {
                 })}
               </section>
             ))}
+            <AfficherPlus pagination={pagination} pas={40} libelle="activités" />
           </div>
         )}
       </div>

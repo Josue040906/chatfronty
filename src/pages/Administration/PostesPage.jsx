@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -22,6 +22,7 @@ import { getServices } from '../../api/services';
 import { getDivisions } from '../../api/divisions';
 import { enregistrerExigences, getExigences } from '../../api/postes';
 import ExigencesPosteEditeur from '../../components/organisation/ExigencesPosteEditeur';
+import AfficherPlus, { useAfficherPlus } from '../../components/ui/AfficherPlus';
 import { canManageReferentiels } from '../../utils/roles';
 
 const EMPTY_FORM = {
@@ -133,6 +134,20 @@ export default function PostesPage({ user }) {
     resetForm();
   }
 
+  // Un seul choix : la division (le service suit), ou le service lui-même pour un poste de chef.
+  const rattachement = form.divisionId ? `d:${form.divisionId}` : form.serviceId ? `s:${form.serviceId}` : '';
+  function choisirRattachement(event) {
+    const [genre, id] = event.target.value.split(':');
+    const division = genre === 'd' ? divisions.find((item) => String(item.id) === id) : null;
+    setForm((current) => ({
+      ...current,
+      serviceId: division ? String(division.service_id) : id || '',
+      divisionId: division ? id : '',
+    }));
+  }
+  const serviceChoisiADesDivisions = !form.divisionId && form.serviceId
+    && divisions.some((division) => String(division.service_id) === form.serviceId);
+
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -168,7 +183,7 @@ export default function PostesPage({ user }) {
     }
 
     if (!form.serviceId || !Number.isInteger(serviceId)) {
-      setFormError('Veuillez sélectionner un service.');
+      setFormError('Veuillez choisir la division du poste.');
       return;
     }
 
@@ -247,7 +262,7 @@ export default function PostesPage({ user }) {
     }
   }
 
-  const filteredPostes = postes.filter((poste) => {
+  const filteredPostes = useMemo(() => postes.filter((poste) => {
     const value = search.trim().toLowerCase();
 
     if (!value) {
@@ -262,7 +277,8 @@ export default function PostesPage({ user }) {
       poste.division?.toLowerCase().includes(value) ||
       poste.direction?.toLowerCase().includes(value)
     );
-  });
+  }), [postes, search]);
+  const pagination = useAfficherPlus(filteredPostes);
 
   return (
     <div className="administration-page rf-page">
@@ -324,19 +340,7 @@ export default function PostesPage({ user }) {
       </div>
 
       {success && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            marginBottom: '16px',
-            padding: '12px 14px',
-            borderRadius: '10px',
-            background: '#ecfdf3',
-            color: '#18794e',
-            border: '1px solid #bbf7d0',
-            fontSize: '14px',
-          }}
+        <div className="adm-succes"
         >
           <Check size={17} />
           {success}
@@ -346,7 +350,6 @@ export default function PostesPage({ user }) {
       {!loading && error && (
         <div
           className="administration-state administration-state-error"
-          style={{ marginBottom: '16px' }}
         >
           {error}
         </div>
@@ -371,7 +374,7 @@ export default function PostesPage({ user }) {
       {!loading &&
         filteredPostes.length > 0 && (
           <div className="administration-list">
-            {filteredPostes.map((poste) => (
+            {pagination.visibles.map((poste) => (
               <article
                 key={poste.id}
                 className="administration-list-card"
@@ -416,77 +419,39 @@ export default function PostesPage({ user }) {
                   )}
                 </div>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    marginLeft: '16px',
-                  }}
+                <div className="adm-actions"
                 >
                   {canManage && (
-                    <button
+                    <button className="adm-icon-btn"
                       type="button"
                       title="Modifier"
                       onClick={() =>
                         openEditForm(poste)
                       }
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: '1px solid #e5e7eb',
-                        borderRadius: '9px',
-                        background: '#fff',
-                        color: '#4b5563',
-                        cursor: 'pointer',
-                      }}
                     >
                       <Pencil size={16} />
                     </button>
                   )}
 
                   {canManage && (
-                    <button
+                    <button className="adm-icon-btn is-danger"
                       type="button"
                       title="Supprimer"
                       disabled={deletingId === poste.id}
                       onClick={() =>
                         handleDelete(poste)
                       }
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: '1px solid #fecaca',
-                        borderRadius: '9px',
-                        background: '#fff',
-                        color: '#dc2626',
-                        cursor:
-                          deletingId === poste.id
-                            ? 'wait'
-                            : 'pointer',
-                        opacity:
-                          deletingId === poste.id
-                            ? 0.5
-                            : 1,
-                      }}
                     >
                       <Trash2 size={16} />
                     </button>
                   )}
                 </div>
-
-                <span className="administration-list-id">
-                  #{poste.id}
-                </span>
               </article>
             ))}
           </div>
+        )}
+      {!loading && filteredPostes.length > 0 && (
+        <AfficherPlus pagination={pagination} libelle="postes" />
         )}
 
       {showForm && (
@@ -500,40 +465,11 @@ export default function PostesPage({ user }) {
               closeForm();
             }
           }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px',
-            background: 'rgba(15, 23, 42, 0.42)',
-            backdropFilter: 'blur(3px)',
-          }}
         >
           <div
             className="adm-modal"
-            style={{
-              width: '100%',
-              maxWidth: '560px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              background: '#fff',
-              borderRadius: '16px',
-              boxShadow:
-                '0 24px 70px rgba(15, 23, 42, 0.20)',
-            }}
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                gap: '20px',
-                padding: '22px 24px',
-                borderBottom: '1px solid #eef0f3',
-              }}
+            <div className="adm-modal-tete"
             >
               <div>
                 <span className="administration-eyebrow">
@@ -542,11 +478,6 @@ export default function PostesPage({ user }) {
 
                 <h2
                   id="poste-form-title"
-                  style={{
-                    margin: '5px 0 0',
-                    fontSize: '20px',
-                    color: '#172033',
-                  }}
                 >
                   {editingPoste
                     ? 'Modifier le poste'
@@ -554,11 +485,6 @@ export default function PostesPage({ user }) {
                 </h2>
 
                 <p
-                  style={{
-                    margin: '6px 0 0',
-                    color: '#6b7280',
-                    fontSize: '14px',
-                  }}
                 >
                   {editingPoste
                     ? 'Modifiez les informations du poste.'
@@ -566,66 +492,30 @@ export default function PostesPage({ user }) {
                 </p>
               </div>
 
-              <button
+              <button className="rf-icon-btn"
                 type="button"
+                aria-label="Fermer"
                 onClick={closeForm}
                 disabled={saving}
                 aria-label="Fermer"
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '9px',
-                  background: '#fff',
-                  color: '#6b7280',
-                  cursor: saving
-                    ? 'not-allowed'
-                    : 'pointer',
-                }}
               >
                 <X size={18} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div
-                style={{
-                  display: 'grid',
-                  gap: '18px',
-                  padding: '24px',
-                }}
+              <div className="adm-champs"
               >
                 {formError && (
-                  <div
-                    style={{
-                      padding: '11px 13px',
-                      borderRadius: '9px',
-                      background: '#fef2f2',
-                      border:
-                        '1px solid #fecaca',
-                      color: '#b91c1c',
-                      fontSize: '14px',
-                    }}
+                  <div className="adm-erreur"
                   >
                     {formError}
                   </div>
                 )}
 
-                <label
-                  style={{
-                    display: 'grid',
-                    gap: '7px',
-                  }}
+                <label className="adm-champ"
                 >
                   <span
-                    style={{
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: '#374151',
-                    }}
                   >
                     Intitulé du poste
                   </span>
@@ -638,112 +528,51 @@ export default function PostesPage({ user }) {
                     maxLength={150}
                     placeholder="Ex. Gestionnaire de dossiers"
                     required
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '11px 13px',
-                      border:
-                        '1px solid #dfe3e8',
-                      borderRadius: '9px',
-                      outline: 'none',
-                      fontSize: '14px',
-                      color: '#172033',
-                    }}
                   />
 
-                  <span
-                    style={{
-                      textAlign: 'right',
-                      fontSize: '12px',
-                      color: '#9ca3af',
-                    }}
+                  <span className="adm-champ-compteur"
                   >
                     {form.intitule.length}/150
                   </span>
                 </label>
 
-                <label
-                  style={{
-                    display: 'grid',
-                    gap: '7px',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: '#374151',
-                    }}
-                  >
-                    Service
-                  </span>
-
+                <label className="adm-champ">
+                  <span>Rattachement</span>
                   <select
-                    name="serviceId"
-                    value={form.serviceId}
-                    onChange={handleChange}
+                    name="rattachement"
+                    value={rattachement}
+                    onChange={choisirRattachement}
                     required
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '11px 13px',
-                      border:
-                        '1px solid #dfe3e8',
-                      borderRadius: '9px',
-                      outline: 'none',
-                      background: '#fff',
-                      fontSize: '14px',
-                      color: '#172033',
-                    }}
                   >
-                    <option value="">
-                      Sélectionner un service
-                    </option>
-
-                    {services.map((service) => (
-                      <option
-                        key={service.id}
-                        value={service.id}
-                      >
-                        {service.code
-                          ? `${service.code} — ${service.nom}`
-                          : service.nom}
-                      </option>
-                    ))}
+                    <option value="">Sélectionner une division</option>
+                    {services.map((service) => {
+                      const divisionsDuService = divisions
+                        .filter((division) => String(division.service_id) === String(service.id))
+                        .sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+                      return (
+                        <optgroup key={service.id} label={service.code ? `${service.code} — ${service.nom}` : service.nom}>
+                          {divisionsDuService.map((division) => (
+                            <option key={division.id} value={`d:${division.id}`}>{division.nom}</option>
+                          ))}
+                          <option value={`s:${service.id}`}>
+                            {divisionsDuService.length > 0
+                              ? 'Le service lui-même (chef de service, directeur)'
+                              : 'Le service (aucune division)'}
+                          </option>
+                        </optgroup>
+                      );
+                    })}
                   </select>
+                  {serviceChoisiADesDivisions && (
+                    <small className="adm-champ-aide">
+                      Ce service a des divisions : un poste d’agent s’enregistre dans sa division.
+                      Rattachez au service seulement le poste du chef de service ou du directeur.
+                    </small>
+                  )}
                 </label>
 
-                <label style={{ display: 'grid', gap: '7px' }}>
-                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>
-                    Division
-                  </span>
-                  <select
-                    name="divisionId"
-                    value={form.divisionId}
-                    onChange={handleChange}
-                    disabled={!form.serviceId}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '11px 13px',
-                      border: '1px solid #dfe3e8',
-                      borderRadius: '9px',
-                      background: '#fff',
-                      fontSize: '14px',
-                      color: '#172033',
-                    }}
-                  >
-                    <option value="">Aucune (poste du chef de service ou du directeur)</option>
-                    {divisions
-                      .filter((division) => String(division.service_id) === form.serviceId)
-                      .map((division) => (
-                        <option key={division.id} value={division.id}>{division.nom}</option>
-                      ))}
-                  </select>
-                </label>
-
-                <label style={{ display: 'grid', gap: '7px' }}>
-                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>
+                <label className="adm-champ">
+                  <span>
                     Nombre de places
                   </span>
                   <input
@@ -754,25 +583,12 @@ export default function PostesPage({ user }) {
                     value={form.nombrePlaces}
                     onChange={handleChange}
                     required
-                    style={{
-                      width: '100%', boxSizing: 'border-box', padding: '11px 13px',
-                      border: '1px solid #dfe3e8', borderRadius: '9px', fontSize: '14px', color: '#172033',
-                    }}
                   />
                 </label>
 
-                <label
-                  style={{
-                    display: 'grid',
-                    gap: '7px',
-                  }}
+                <label className="adm-champ"
                 >
                   <span
-                    style={{
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: '#374151',
-                    }}
                   >
                     Description
                   </span>
@@ -783,19 +599,6 @@ export default function PostesPage({ user }) {
                     onChange={handleChange}
                     rows={4}
                     placeholder="Décrivez brièvement le rôle et les missions du poste..."
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '11px 13px',
-                      border:
-                        '1px solid #dfe3e8',
-                      borderRadius: '9px',
-                      outline: 'none',
-                      resize: 'vertical',
-                      fontSize: '14px',
-                      color: '#172033',
-                      fontFamily: 'inherit',
-                    }}
                   />
                 </label>
                 {editingPoste && (
@@ -805,33 +608,12 @@ export default function PostesPage({ user }) {
                 )}
               </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '10px',
-                  padding: '16px 24px',
-                  borderTop: '1px solid #eef0f3',
-                  background: '#fafbfc',
-                  borderRadius: '0 0 16px 16px',
-                }}
+              <div className="adm-modal-actions"
               >
-                <button
+                <button className="rf-btn"
                   type="button"
                   onClick={closeForm}
                   disabled={saving}
-                  style={{
-                    padding: '10px 16px',
-                    border: '1px solid #dfe3e8',
-                    borderRadius: '9px',
-                    background: '#fff',
-                    color: '#4b5563',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: saving
-                      ? 'not-allowed'
-                      : 'pointer',
-                  }}
                 >
                   Annuler
                 </button>
@@ -840,13 +622,6 @@ export default function PostesPage({ user }) {
                   type="submit"
                   disabled={saving}
                   className="administration-primary-button"
-                  style={{
-                    border: 'none',
-                    opacity: saving ? 0.7 : 1,
-                    cursor: saving
-                      ? 'wait'
-                      : 'pointer',
-                  }}
                 >
                   <Check size={17} />
 

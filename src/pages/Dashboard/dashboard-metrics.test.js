@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getEmployeeDistribution,
-  getEmployeesByHiringYear,
+  getMouvementsParAnnee,
   getPieSlices,
   getPieSlicePath,
 } from './dashboard-metrics';
@@ -33,19 +33,6 @@ describe('dashboard chart metrics', () => {
     ]);
   });
 
-  it('counts valid hiring years and ignores empty or invalid dates', () => {
-    expect(getEmployeesByHiringYear([
-      { date_embauche: '2021-06-15' },
-      { date_embauche: '2020-01-01' },
-      { date_embauche: '2021-12-02' },
-      { date_embauche: null },
-      { date_embauche: 'date inconnue' },
-    ])).toEqual([
-      { year: '2020', value: 1 },
-      { year: '2021', value: 2 },
-    ]);
-  });
-
   it('builds a valid pie-slice path for the full circle', () => {
     expect(getPieSlicePath(0, 360, 100)).toContain('A 100 100 0 1 1');
   });
@@ -73,5 +60,18 @@ describe('getEmployeeDistribution par division', () => {
       { label: 'Division du Contentieux', value: 2 },
       { label: 'Service Juridique (hors divisions)', value: 1 },
     ]);
+  });
+});
+
+describe('getMouvementsParAnnee', () => {
+  it('compte les recrutés (avec leur liste) et les départs de chaque année, années vides comprises', () => {
+    const serie = getMouvementsParAnnee([
+      { id: 1, date_embauche: '2019-05-02' },
+      { id: 2, date_embauche: '2019-01-10', date_depart: '2021-03-01' },
+      { id: 3, date_embauche: '2021-07-01' },
+    ]);
+    expect(serie.map(({ year, value, departs }) => [year, value, departs]))
+      .toEqual([['2019', 2, 0], ['2020', 0, 0], ['2021', 1, 1]]);
+    expect(serie[0].agents.map((agent) => agent.id)).toEqual([2, 1]);
   });
 });

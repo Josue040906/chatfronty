@@ -315,19 +315,7 @@ export default function ServicesPage({ user }) {
       </div>
 
 {success && (
-  <div
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-      marginBottom: '16px',
-      padding: '12px 14px',
-      borderRadius: '10px',
-      background: '#ecfdf3',
-      color: '#18794e',
-      border: '1px solid #bbf7d0',
-      fontSize: '14px',
-    }}
+  <div className="adm-succes"
   >
     <Check size={17} />
     {success}
@@ -341,7 +329,7 @@ export default function ServicesPage({ user }) {
       )}
 
       {!loading && error && (
-        <div className="administration-state administration-state-error" style={{ marginBottom: '16px' }}>
+        <div className="administration-state administration-state-error">
           {error}
         </div>
       )}
@@ -383,75 +371,34 @@ export default function ServicesPage({ user }) {
                       'Aucune description disponible.'}
                   </p>
 
-                  {service.direction && (
-                    <span className="administration-list-meta">
-                      {service.direction}
-                    </span>
-                  )}
+                  <span className="administration-list-meta">
+                    {service.direction || 'Service non rattaché'}
+                  </span>
                 </div>
 
-                <span className="administration-list-id">
-                  #{service.id}
-                </span>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    marginLeft: '12px',
-                  }}
+                <div className="adm-actions"
                 >
                   {canManage && (
-                    <button
+                    <button className="adm-icon-btn"
                       type="button"
                       title="Modifier"
                       onClick={() =>
                         openEditModal(service)
                       }
                       disabled={deletingId === service.id}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '34px',
-                        height: '34px',
-                        border: '1px solid #d9dee7',
-                        borderRadius: '8px',
-                        background: '#fff',
-                        cursor: 'pointer',
-                      }}
                     >
                       <Pencil size={16} />
                     </button>
                   )}
 
                   {canManage && (
-                    <button
+                    <button className="adm-icon-btn is-danger"
                       type="button"
                       title="Supprimer"
                       onClick={() =>
                         handleDelete(service)
                       }
                       disabled={deletingId === service.id}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '34px',
-                        height: '34px',
-                        border: '1px solid #d9dee7',
-                        borderRadius: '8px',
-                        background: '#fff',
-                        cursor:
-                          deletingId === service.id
-                            ? 'not-allowed'
-                            : 'pointer',
-                        opacity:
-                          deletingId === service.id
-                            ? 0.6
-                            : 1,
-                      }}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -465,16 +412,6 @@ export default function ServicesPage({ user }) {
       {modalOpen && (
         <div
           className="adm-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px',
-            zIndex: 1000,
-          }}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               closeModal();
@@ -483,32 +420,11 @@ export default function ServicesPage({ user }) {
         >
           <div
             className="adm-modal"
-            style={{
-              width: '100%',
-              maxWidth: '620px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              background: '#fff',
-              borderRadius: '14px',
-              padding: '24px',
-              boxShadow:
-                '0 20px 50px rgba(15, 23, 42, 0.2)',
-            }}
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '22px',
-              }}
+            <div className="adm-modal-tete"
             >
               <div>
                 <h2
-                  style={{
-                    margin: 0,
-                    fontSize: '20px',
-                  }}
                 >
                   {editingService
                     ? 'Modifier le service'
@@ -516,11 +432,6 @@ export default function ServicesPage({ user }) {
                 </h2>
 
                 <p
-                  style={{
-                    margin: '6px 0 0',
-                    color: '#64748b',
-                    fontSize: '14px',
-                  }}
                 >
                   {editingService
                     ? 'Modifiez les informations du service.'
@@ -528,17 +439,11 @@ export default function ServicesPage({ user }) {
                 </p>
               </div>
 
-              <button
+              <button className="rf-icon-btn"
                 type="button"
+                aria-label="Fermer"
                 onClick={closeModal}
                 disabled={saving}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  cursor: saving
-                    ? 'not-allowed'
-                    : 'pointer',
-                }}
               >
                 <X size={20} />
               </button>
@@ -547,28 +452,16 @@ export default function ServicesPage({ user }) {
             {formError && (
               <div
                 className="administration-state administration-state-error"
-                style={{
-                  marginBottom: '18px',
-                }}
               >
                 {formError}
               </div>
             )}
 
             <form onSubmit={handleSubmit}>
-              <div
-                style={{
-                  display: 'grid',
-                  gap: '16px',
-                }}
+              <div className="adm-champs"
               >
                 <label>
                   <span
-                    style={{
-                      display: 'block',
-                      marginBottom: '6px',
-                      fontWeight: 600,
-                    }}
                   >
                     Code *
                   </span>
@@ -581,23 +474,11 @@ export default function ServicesPage({ user }) {
                     maxLength={50}
                     placeholder="Ex. DRH-SERV"
                     disabled={saving}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '10px 12px',
-                      border: '1px solid #d9dee7',
-                      borderRadius: '8px',
-                    }}
                   />
                 </label>
 
                 <label>
                   <span
-                    style={{
-                      display: 'block',
-                      marginBottom: '6px',
-                      fontWeight: 600,
-                    }}
                   >
                     Nom *
                   </span>
@@ -610,23 +491,11 @@ export default function ServicesPage({ user }) {
                     maxLength={200}
                     placeholder="Nom du service"
                     disabled={saving}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '10px 12px',
-                      border: '1px solid #d9dee7',
-                      borderRadius: '8px',
-                    }}
                   />
                 </label>
 
                 <label>
                   <span
-                    style={{
-                      display: 'block',
-                      marginBottom: '6px',
-                      fontWeight: 600,
-                    }}
                   >
                     Direction
                   </span>
@@ -636,17 +505,9 @@ export default function ServicesPage({ user }) {
                     value={form.directionId}
                     onChange={handleChange}
                     disabled={saving}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '10px 12px',
-                      border: '1px solid #d9dee7',
-                      borderRadius: '8px',
-                      background: '#fff',
-                    }}
                   >
                     <option value="">
-                      Aucune direction
+                      Aucune direction (service non rattaché)
                     </option>
 
                     {directions.map((direction) => (
@@ -662,11 +523,6 @@ export default function ServicesPage({ user }) {
 
                 <label>
                   <span
-                    style={{
-                      display: 'block',
-                      marginBottom: '6px',
-                      fontWeight: 600,
-                    }}
                   >
                     Description
                   </span>
@@ -678,39 +534,16 @@ export default function ServicesPage({ user }) {
                     rows={4}
                     placeholder="Description du service..."
                     disabled={saving}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '10px 12px',
-                      border: '1px solid #d9dee7',
-                      borderRadius: '8px',
-                      resize: 'vertical',
-                    }}
                   />
                 </label>
               </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '10px',
-                  marginTop: '24px',
-                }}
+              <div className="adm-modal-actions"
               >
-                <button
+                <button className="rf-btn"
                   type="button"
                   onClick={closeModal}
                   disabled={saving}
-                  style={{
-                    padding: '10px 16px',
-                    border: '1px solid #d9dee7',
-                    borderRadius: '8px',
-                    background: '#fff',
-                    cursor: saving
-                      ? 'not-allowed'
-                      : 'pointer',
-                  }}
                 >
                   Annuler
                 </button>

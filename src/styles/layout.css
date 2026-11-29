@@ -111,7 +111,7 @@
   box-sizing: border-box;
   border-radius: 20px;
   color: rgb(255 253 249 / 0.74);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
@@ -130,7 +130,9 @@
   transition: transform 0.25s var(--ease-out);
 }
 
+/* Exception au minimum de 12 px : le rail est étroit, le libellé entier (« Organisation ») doit y tenir. */
 .sidebar-nav-label {
+  font-size: 11px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -149,8 +151,8 @@
 
 .sidebar-nav-item-active,
 .sidebar-nav-item-active:hover {
-  background: rgb(201 154 62 / 0.26);
-  color: #F1D28F;
+  background: color-mix(in srgb, var(--color-accent) 26%, transparent);
+  color: var(--color-menu-accent);
 }
 
 /* Pastille : demandes d'inscription en attente */
@@ -168,7 +170,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-menu);
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1;
   animation: rail-pulse 2.2s infinite;
@@ -199,7 +201,8 @@
 
 .app-content {
   min-height: calc(100vh - 72px);
-  padding: 8px 36px 56px 28px;
+  /* En bas, la place du bouton de Band'IAkam : il ne recouvre jamais le dernier élément. */
+  padding: 8px 36px 104px 28px;
 }
 
 /* =========================================================
@@ -223,9 +226,9 @@
 .page-placeholder-label {
   margin: 0 0 10px;
 
-  color: #b8874a;
+  color: var(--color-accent-strong);
 
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -235,7 +238,7 @@
 
   font-family: 'Fraunces', Georgia, serif;
 
-  color: #3a2a1e;
+  color: var(--color-menu);
 
   font-size: 37px;
   font-weight: 600;
@@ -248,7 +251,7 @@
 
   max-width: 450px;
 
-  color: #8a7c6e;
+  color: var(--color-text-muted);
 
   font-size: 13px;
   line-height: 1.7;
@@ -268,7 +271,7 @@
 
 @media (max-width: 1100px) {
   .app-content {
-    padding: 28px 22px;
+    padding: 28px 22px 96px;
   }
 }
 @media (max-width: 900px) {
@@ -283,7 +286,7 @@
 
   .app-content {
     min-height: calc(100vh - 72px);
-    padding: 24px 18px;
+    padding: 24px 18px 92px;
   }
 
   .sidebar-overlay {
@@ -408,7 +411,7 @@ button.sidebar-nav-item {
 .sidebar-flyout-eyebrow {
   margin: 0;
   color: var(--color-accent-strong);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;

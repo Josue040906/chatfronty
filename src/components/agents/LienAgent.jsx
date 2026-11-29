@@ -42,10 +42,23 @@ const LARGEUR_APERCU = 300;
 export default function LienAgent({ id, nom, photo, variante = 'puce', onNavigate, className = '', children }) {
   const lien = useRef(null);
   const minuteur = useRef(null);
+  const carte = useRef(null);
   const [apercu, setApercu] = useState(null);
   const [fiche, setFiche] = useState(null);
 
   useEffect(() => () => clearTimeout(minuteur.current), []);
+
+  // L'aperçu est rendu hors de son panneau (notifications, menu…) : un clic dessus ne
+  // doit pas compter comme un clic « à l'extérieur », qui fermerait le panneau, et
+  // l'aperçu avec lui, avant que « Ouvrir la fiche » ne s'ouvre.
+  useEffect(() => {
+    const element = carte.current;
+    if (!apercu || !element) return undefined;
+    const retenir = (event) => event.stopPropagation();
+    const types = ['mousedown', 'pointerdown', 'touchstart'];
+    types.forEach((type) => element.addEventListener(type, retenir));
+    return () => types.forEach((type) => element.removeEventListener(type, retenir));
+  }, [apercu]);
 
   // L'aperçu suit le lien : il se ferme si la page défile.
   useEffect(() => {
@@ -122,6 +135,7 @@ export default function LienAgent({ id, nom, photo, variante = 'puce', onNavigat
 
       {apercu && createPortal(
         <div
+          ref={carte}
           className={`agent-apercu is-${apercu.sens}`}
           style={{ left: apercu.left, top: apercu.top, bottom: apercu.bottom, width: LARGEUR_APERCU }}
           onMouseEnter={garderOuvert}

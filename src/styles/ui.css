@@ -564,3 +564,15 @@
   background: var(--color-brand); color: var(--color-on-brand); font: 600 var(--text-sm) var(--font-ui);
 }
 .ui-toast .ui-toast-action:hover { background: var(--color-brand-strong); color: var(--color-on-brand); }
+
+/* « Afficher plus » sous une liste coupée. */
+.afficher-plus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 18px 0 4px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}

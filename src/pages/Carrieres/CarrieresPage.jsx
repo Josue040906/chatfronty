@@ -10,11 +10,15 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 import { getAgents } from '../../api/agents';
+import FiltreTypeGrade from '../../components/agents/FiltreTypeGrade';
+import { contientTexte } from '../../utils/structure';
 import PersonPhoto from '../../components/agents/PersonPhoto';
 import {
   getEmployeePhotoUrl,
   getEmployeeInitials,
 } from '../../utils/employee';
+import AfficherPlus, { useAfficherPlus } from '../../components/ui/AfficherPlus';
+import AgentPresence from '../../components/agents/AgentPresence';
 import TypeEmploiBadge from '../../components/agents/TypeEmploiBadge';
 
 const MONTHS = [
@@ -40,11 +44,23 @@ function formatDate(value) {
 }
 
 
+/** « 13 ans », « 8 mois » : le temps passé depuis l'embauche. */
+function anciennete(date) {
+  if (!date) return '—';
+  const debut = new Date(date);
+  const maintenant = new Date();
+  const mois = (maintenant.getFullYear() - debut.getFullYear()) * 12 + maintenant.getMonth() - debut.getMonth();
+  if (mois < 12) return `${Math.max(mois, 0)} mois`;
+  const ans = Math.floor(mois / 12);
+  return `${ans} an${ans > 1 ? 's' : ''}`;
+}
+
 export default function CarrieresPage() {
   const navigate = useNavigate();
 
   const [agents, setAgents] = useState([]);
   const [search, setSearch] = useState('');
+  const [filtre, setFiltre] = useState({ type: '', grade: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -71,30 +87,21 @@ export default function CarrieresPage() {
     loadAgents();
   }, []);
 
-  const filteredAgents = useMemo(() => {
-    const value = search.trim().toLowerCase();
-
-    if (!value) {
-      return agents;
-    }
-
-    return agents.filter((agent) => {
-      const searchableText = [
-        agent.matricule,
-        agent.nom,
-        agent.prenom,
-        agent.poste,
-        agent.service,
-        agent.code_service,
-        agent.direction,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return searchableText.includes(value);
-    });
-  }, [agents, search]);
+  const filteredAgents = useMemo(() => agents
+    .filter((agent) => !filtre.type || agent.type_emploi === filtre.type)
+    .filter((agent) => !filtre.grade || agent.grade_code === filtre.grade)
+    .filter((agent) => contientTexte([
+      agent.matricule,
+      agent.nom,
+      agent.prenom,
+      agent.poste,
+      agent.division,
+      agent.code_division,
+      agent.service,
+      agent.code_service,
+      agent.direction,
+    ], search)), [agents, search, filtre]);
+  const pagination = useAfficherPlus(filteredAgents, 24);
 
   if (loading) {
     return (
@@ -137,7 +144,7 @@ export default function CarrieresPage() {
           <Search size={18} aria-hidden="true" />
           <input
             type="text"
-            placeholder="Rechercher un agent, un matricule, un poste..."
+            placeholder="Rechercher un agent, un matricule, un poste, une division..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             aria-label="Rechercher un agent"
@@ -153,6 +160,7 @@ export default function CarrieresPage() {
             </button>
           )}
         </label>
+        <FiltreTypeGrade agents={agents} type={filtre.type} grade={filtre.grade} onChange={setFiltre} />
         <span className="carrieres-result-count">
           {filteredAgents.length} résultat
           {filteredAgents.length > 1 ? 's' : ''}
@@ -167,7 +175,7 @@ export default function CarrieresPage() {
         </div>
       ) : (
         <div className="carrieres-grid">
-          {filteredAgents.map((agent, index) => (
+          {pagination.visibles.map((agent, index) => (
             <article className="rf-card career-agent-card" key={agent.id}>
               <div className="career-agent-card-top">
                 <span className={`career-agent-avatar tone-${AVATAR_TONES[index % AVATAR_TONES.length]} avatar-type ${classeTypeEmploi(agent.type_emploi)}`}>
@@ -185,23 +193,28 @@ export default function CarrieresPage() {
               </div>
 
               <dl className="career-agent-main">
-                <div>
+                <div className="career-agent-wide">
                   <dt>Poste</dt>
-                  <dd>{agent.poste || 'Non renseigné'}</dd>
+                  <dd>{[agent.poste, agent.division || agent.service].filter(Boolean).join(' · ') || 'Non renseigné'}</dd>
+                </div>
+                <div className="career-agent-wide">
+                  <dt>Grade</dt>
+                  <dd>
+                    {agent.grade_libelle
+                      ? <>{agent.grade_libelle} <span className="career-agent-code">{agent.grade_code}</span></>
+                      : 'Non renseigné'}
+                  </dd>
                 </div>
                 <div>
-                  <dt>Service</dt>
-                  <dd>{agent.service || 'Non renseigné'}</dd>
+                  <dt>Indice</dt>
+                  <dd>{agent.indice ?? '—'}</dd>
                 </div>
-                <div className="career-agent-wide">
-                  <dt>Direction</dt>
-                  <dd>{agent.direction || 'Non renseignée'}</dd>
-                </div>
-                <div className="career-agent-wide">
-                  <dt><CalendarDays size={14} /> Date d'embauche</dt>
-                  <dd>{formatDate(agent.date_embauche)}</dd>
+                <div>
+                  <dt><CalendarDays size={14} /> Ancienneté</dt>
+                  <dd title={`Embauché le ${formatDate(agent.date_embauche)}`}>{anciennete(agent.date_embauche)}</dd>
                 </div>
               </dl>
+              <AgentPresence agent={agent} />
 
               <button
                 type="button"
@@ -214,6 +227,9 @@ export default function CarrieresPage() {
             </article>
           ))}
         </div>
+      )}
+      {filteredAgents.length > 0 && (
+        <AfficherPlus pagination={pagination} pas={24} libelle="agents" />
       )}
     </section>
   );

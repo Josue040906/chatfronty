@@ -33,3 +33,46 @@ export function totauxPostes(postes) {
     departs: total.departs + (poste.occupants || []).filter((agent) => agent.depart_prevu).length,
   }), { postes: 0, places: 0, occupees: 0, libres: 0, departs: 0 });
 }
+
+/** La division d'un poste pour les formulaires : son identifiant, ou « SERVICE » s'il est rattaché au service. */
+export function cleDivision(poste) {
+  return poste?.division_id ? String(poste.division_id) : 'SERVICE';
+}
+
+/**
+ * Les divisions représentées par les postes d'un service, par ordre alphabétique,
+ * puis « Rattachés au service » (chef de service, directeur…) s'il y en a.
+ */
+export function divisionsDesPostes(postes) {
+  const vues = new Map();
+  (postes || []).forEach((poste) => {
+    const valeur = cleDivision(poste);
+    if (!vues.has(valeur)) {
+      vues.set(valeur, {
+        valeur,
+        nom: valeur === 'SERVICE' ? 'Rattaché directement au service' : poste.division || 'Division sans nom',
+        libres: 0,
+      });
+    }
+    vues.get(valeur).libres += Number(poste.libres || 0);
+  });
+  return [...vues.values()].sort((a, b) => (a.valeur === 'SERVICE') - (b.valeur === 'SERVICE')
+    || a.nom.localeCompare(b.nom, 'fr'));
+}
+
+/** « Division Gestion des carrières — 2 places libres ». */
+export function libelleDivision(option) {
+  if (!option) return '';
+  return option.libres > 0
+    ? `${option.nom} — ${option.libres} place${option.libres > 1 ? 's' : ''} libre${option.libres > 1 ? 's' : ''}`
+    : `${option.nom} — complet`;
+}
+
+/**
+ * Un poste de chef (direction, service, division) qu'un agent de ce type d'emploi
+ * ne peut pas occuper : la règle vient des données (type_emploi.peut_diriger), l'API reste juge.
+ * peutDiriger inconnu (undefined) : rien n'est interdit d'avance.
+ */
+export function posteReserve(poste, peutDiriger) {
+  return peutDiriger === false && Boolean(poste?.responsable);
+}
