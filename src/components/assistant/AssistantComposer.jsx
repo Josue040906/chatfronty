@@ -19,7 +19,6 @@ export default function AssistantComposer({
   disabled,
   attachment,
   onAttachmentChange,
-  hint = false,
   // Nouvelle conversation : un champ plus grand, sur deux étages (texte, puis outils).
   accueil = false,
 }) {
@@ -108,7 +107,6 @@ export default function AssistantComposer({
           <ArrowRight size={18} />
         </button>
       </div>
-      {hint && <p className="assistant-composer-hint">Entrée pour envoyer · Maj + Entrée pour aller à la ligne</p>}
     </form>
   );
 }

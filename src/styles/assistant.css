@@ -27,7 +27,7 @@
   transition: transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
 
-.assistant-floating-button:hover { transform: translateY(-2px); }
+.assistant-floating-button:hover { }
 
 .assistant-floating-button-open {
   width: 50px;
@@ -127,7 +127,7 @@
   border-radius: 11px;
   background: var(--color-brand);
   color: var(--color-on-brand);
-  font: 600 18px/1 var(--font-display);
+  font: 600 18px/1 var(--font-ui);
 }
 
 .assistant-mark-small {
@@ -145,7 +145,7 @@
 
 .assistant-panel-identity strong {
   overflow: hidden;
-  font: 600 16px var(--font-display);
+  font: 600 16px var(--font-ui);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -229,7 +229,7 @@
   align-self: flex-end;
   max-width: 82%;
   padding: 10px 14px;
-  border-radius: 18px 18px 6px 18px;
+  border-radius: 12px 12px 6px 18px;
   background: var(--color-brand-strong);
   color: var(--color-on-brand);
 }
@@ -405,7 +405,7 @@
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--color-surface);
 }
 
@@ -571,20 +571,14 @@
 .assistant-welcome-heading { display: grid; gap: 10px; text-align: center; }
 .assistant-welcome-heading h1 {
   margin: 0;
-  font: 600 40px/1.1 var(--font-display);
-  letter-spacing: -0.02em;
-  background: linear-gradient(100deg, var(--color-brand) 10%, var(--color-success) 45%, var(--color-accent) 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font: 600 36px/1.1 var(--font-display);
+  color: var(--color-text);
 }
 .assistant-welcome-heading p { margin: 0; color: var(--color-text-muted); font-size: 17px; line-height: 1.5; }
 .assistant-welcome-nom {
-  font: 700 19px var(--font-display);
-  background: linear-gradient(100deg, var(--color-accent-strong), var(--color-accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  color: var(--color-brand);
 }
 
 .assistant-section-title {
@@ -592,8 +586,6 @@
   color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* Le point du jour */
@@ -619,8 +611,6 @@
   color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .assistant-todo-date {
@@ -771,7 +761,7 @@
   gap: 6px;
   padding: 6px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--color-surface);
   transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
@@ -886,8 +876,6 @@
   padding: 12px 8px 4px;
   color: var(--color-text-muted);
   font: 700 12.5px var(--font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .assistant-history-row {
@@ -1133,7 +1121,7 @@
     bottom: 78px;
     width: calc(100vw - 32px);
     height: min(640px, calc(100dvh - 100px));
-    border-radius: 18px;
+    border-radius: 12px;
   }
 
   .assistant-floating-panel-fullscreen {
@@ -1191,7 +1179,7 @@
   gap: 8px;
   padding: 14px 14px 12px 18px;
   border: 2.5px solid transparent;
-  border-radius: 22px;
+  border-radius: 12px;
   background:
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(120deg, var(--color-brand) 0%, var(--color-success) 35%, var(--color-accent) 70%, var(--color-brand) 100%) border-box;
@@ -1226,12 +1214,12 @@
   grid-area: envoyer;
   width: 42px;
   height: 42px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, var(--color-brand), var(--color-brand-strong));
+  border-radius: 10px;
+  background: var(--color-brand);
   box-shadow: 0 8px 18px -10px var(--color-brand);
   transition: transform 160ms var(--ease-out);
 }
-.assistant-composer.is-accueil .assistant-send:hover:not(:disabled) { transform: translateY(-1px); }
+.assistant-composer.is-accueil .assistant-send:hover:not(:disabled) { }
 .assistant-composer.is-accueil .assistant-send:disabled { background: var(--color-surface-sunken); box-shadow: none; }
 
 /* En cours de conversation, le champ garde sa forme compacte, avec le même liseré au focus. */

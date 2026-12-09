@@ -54,7 +54,7 @@
 
   color: var(--color-text);
 
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: var(--font-ui);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -167,7 +167,6 @@
 }
 
 .header-icon-button:hover {
-  transform: translateY(-1px);
   background: var(--color-surface-sunken);
   border-color: var(--color-border-strong);
   color: var(--color-text);
@@ -200,7 +199,6 @@
   font-size: 12px;
   font-weight: 800;
   line-height: 1;
-  animation: notification-count-pulse 2.4s ease-out infinite;
 }
 @keyframes notification-count-pulse {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 50%, transparent); }
@@ -219,7 +217,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 28px;
+  border-radius: 10px;
   background: var(--color-surface);
   box-shadow: 0 30px 60px -24px rgb(var(--shadow-ink) / 0.45);
   animation: pop-in 0.22s var(--ease-out);
@@ -236,7 +234,7 @@
 .notification-panel-header > div { display: grid; gap: 2px; }
 
 .notification-panel-header strong {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -290,7 +288,7 @@
   width: 100%;
   padding: 14px 40px 14px 14px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 12px;
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -373,7 +371,7 @@
 .notification-error-state {
   margin: 0 0 4px;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--color-danger-soft);
   color: var(--color-danger);
   font-size: 13px;
@@ -432,7 +430,7 @@
   border-radius: 50%;
   background: var(--color-accent-soft);
   color: var(--color-accent-strong);
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-weight: 600;
 }
 .header-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -461,7 +459,7 @@
   gap: 4px;
   padding: 10px;
   border: 1px solid var(--color-border);
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--color-surface);
   box-shadow: 0 24px 48px -20px rgb(var(--shadow-ink) / 0.45);
   animation: pop-in 0.2s var(--ease-out);
@@ -474,7 +472,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -535,6 +533,11 @@
 }
 
 @media (max-width: 520px) {
+  /* Sur téléphone, la place va à Band'IAkam ; le nom de l'application est dans le menu. */
+  .header-brand-mobile {
+    display: none;
+  }
+
   .app-header {
     min-height: 64px;
     padding: 0 14px;
@@ -614,4 +617,49 @@
   .theme-toggle { padding: 2px; gap: 0; }
   .theme-toggle button { width: 26px; height: 26px; }
   .theme-toggle button svg { width: 14px; height: 14px; }
+}
+
+/* Band'IAkam dans la barre du haut, sur petit écran (sur grand écran, il est dans le menu). */
+.header-bandiakam {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.header-bandiakam svg {
+  color: var(--color-accent);
+}
+
+@media (max-width: 900px) {
+  .header-bandiakam {
+    display: inline-flex;
+  }
+}
+
+.header-theme-menu {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .header-theme {
+    display: none;
+  }
+
+  .header-theme-menu {
+    display: flex;
+  }
 }

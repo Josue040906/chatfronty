@@ -76,17 +76,12 @@
 }
 
 .ui-button-primary {
-  background: linear-gradient(
-    160deg,
-    var(--color-brand),
-    var(--color-brand-strong)
-  );
+  background: var(--color-brand);
   color: var(--color-on-brand);
   box-shadow: 0 6px 14px -6px rgb(var(--shadow-ink) / 0.5);
 }
 
 .ui-button-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
   box-shadow: 0 10px 20px -8px rgb(var(--shadow-ink) / 0.55);
 }
 
@@ -97,7 +92,6 @@
 }
 
 .ui-button-secondary:hover:not(:disabled) {
-  transform: translateY(-1px);
   border-color: var(--color-brand);
 }
 
@@ -126,7 +120,6 @@
 }
 
 .ui-card-interactive:hover {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-lift);
 }
 
@@ -176,10 +169,8 @@
   padding: 0 12px;
   border-radius: var(--radius-pill);
   background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
+  color: var(--color-text-muted);
   font: 700 var(--text-xs) / 1 var(--font-ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .ui-eyebrow::before {
@@ -285,7 +276,7 @@
   width: 72px;
   height: 72px;
   font-size: var(--text-2xl);
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
 }
 
 /* ---------- Squelette de chargement ---------- */
@@ -327,7 +318,7 @@
 
 .ui-empty-title {
   margin: 0;
-  font: 600 var(--text-xl) / 1.3 var(--font-display);
+  font: 600 var(--text-xl) / 1.3 var(--font-ui);
 }
 
 .ui-empty-text {
@@ -372,8 +363,8 @@
 
 .ui-stat-value {
   margin-top: var(--space-2);
-  font: 600 var(--text-3xl) / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
+  font: 600 var(--text-3xl) / 1 var(--font-ui);
+  font-variant-numeric: proportional-nums;
 }
 
 .ui-stat-caption {

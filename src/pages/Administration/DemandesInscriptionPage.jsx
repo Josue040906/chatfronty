@@ -138,9 +138,7 @@ export default function DemandesInscriptionPage() {
     <section className="registration-requests-page rf-page">
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Espace administrateur</p>
           <h1 className="rf-title">Demandes d’inscription</h1>
-          <p className="rf-lead">Examinez les comptes en attente et décidez de leur accès à SYGPERS.</p>
         </div>
         <button
           type="button"

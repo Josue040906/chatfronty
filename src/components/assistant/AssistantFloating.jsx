@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -49,6 +48,7 @@ import { deposerPieceScannee } from '../../api/piecesScannees';
 import TypeEmploiBadge from '../agents/TypeEmploiBadge';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
 import useMediaQuery from '../../hooks/useMediaQuery';
+import { ecouterBasculementBandiakam, publierEtatBandiakam } from './bandiakam-events';
 
 const CONVERSATION_PAGE_SIZE = 20;
 const EMPTY_MESSAGES = [];
@@ -385,6 +385,30 @@ export default function AssistantFloating({ user }) {
     return () => controller.abort();
   }, [userId]);
   const expanded = expandedState || onAssistantPage;
+
+  // Le menu ouvre et ferme l'assistant ; à la première ouverture du jour, il montre le point du jour.
+  const pointsRef = useRef(0);
+  pointsRef.current = pointsNonVus;
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => ecouterBasculementBandiakam(() => {
+    if (!openRef.current && pointsRef.current > 0) {
+      setPointDuJour(true);
+      setPointsNonVus(0);
+      try {
+        window.localStorage.setItem(`bandiakam-point-du-jour:${userId}`, isoToday());
+      } catch { /* préférence locale facultative */ }
+    }
+    if (onAssistantPage) {
+      navigate('/dashboard');
+      return;
+    }
+    setOpen((value) => !value);
+  }), [userId, onAssistantPage, navigate]);
+  useEffect(() => {
+    publierEtatBandiakam({ ouvert: open, points: pointsNonVus });
+  }, [open, pointsNonVus]);
+
   const [historyOpen, setHistoryOpen] = useState(false);
   const [message, setMessage] = useState('');
   // Photo ou PDF joint au prochain message (voir assistant-attachment.js).
@@ -1450,7 +1474,6 @@ export default function AssistantFloating({ user }) {
                   disabled={disabledInput}
                   attachment={attachment}
                   onAttachmentChange={setAttachment}
-                  hint={messages.length === 0}
                   accueil={messages.length === 0 && !pendingInitialMessage}
                 />
               )
@@ -1459,29 +1482,6 @@ export default function AssistantFloating({ user }) {
         </div>
       )}
 
-      {!expanded && (
-        <button
-          type="button"
-          className={`assistant-floating-button ${open ? 'assistant-floating-button-open' : ''}`}
-          onClick={() => {
-            // Première ouverture du jour : la bulle montre le point du jour, puis la pastille s'efface.
-            if (!open && pointsNonVus > 0) {
-              setPointDuJour(true);
-              setPointsNonVus(0);
-              try {
-                window.localStorage.setItem(`bandiakam-point-du-jour:${userId}`, isoToday());
-              } catch { /* préférence locale facultative */ }
-            }
-            setOpen((value) => !value);
-          }}
-          aria-label={open ? 'Fermer Band’IAkam'
-            : pointsNonVus > 0 ? `Ouvrir Band’IAkam : ${pointsNonVus} point${pointsNonVus > 1 ? 's' : ''} du jour` : 'Ouvrir Band’IAkam'}
-          title="Band’IAkam"
-        >
-          {open ? <X size={22} /> : <Sparkles size={20} />}
-          {!open && pointsNonVus > 0 && <span className="assistant-floating-badge" aria-hidden="true">{pointsNonVus}</span>}
-        </button>
-      )}
     </>
   );
 }

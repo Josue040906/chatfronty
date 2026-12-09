@@ -63,25 +63,6 @@
     display: flex;
   }
 
-  /* Application */
-  .app-sidebar {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    border-radius: 0 30px 30px 0;
-    animation: none;
-    transform: translateX(-110%);
-    transition: transform 240ms var(--ease-out);
-  }
-
-  .app-sidebar-open {
-    transform: translateX(0);
-  }
-
-  .sidebar-close {
-    display: flex;
-  }
-
   /* Dashboard */
   /* Agents */
   /* Carrieres */

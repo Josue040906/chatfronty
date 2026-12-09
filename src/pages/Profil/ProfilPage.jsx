@@ -427,10 +427,6 @@ export default function ProfilPage({ user, onUserUpdated }) {
       <div className="profil-layout">
       <div className="profil-side">
       <section className="profil-identity-card">
-        <svg className="profil-identity-circles" viewBox="0 0 340 200" aria-hidden="true">
-          <circle cx="170" cy="150" r="110" />
-          <circle cx="170" cy="150" r="160" />
-        </svg>
 
         <div className="profil-avatar-wrapper">
           <div className="profil-avatar">

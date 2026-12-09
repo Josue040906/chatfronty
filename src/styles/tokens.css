@@ -10,13 +10,13 @@
 
 :root {
   /* ---- Couleurs : « Cèdre & or » ---- */
-  --color-bg: #F3F6EE;
-  --color-surface: #FCFDF9;
-  --color-surface-sunken: #E9EFE1;
+  --color-bg: #F6F6F2;
+  --color-surface: #FFFFFF;
+  --color-surface-sunken: #F0F1EC;
   --color-text: #14281D;
   --color-text-muted: #546A5C;
-  --color-border: rgb(20 40 29 / 0.12);
-  --color-border-strong: rgb(20 40 29 / 0.2);
+  --color-border: rgb(20 40 29 / 0.1);
+  --color-border-strong: rgb(20 40 29 / 0.18);
 
   --color-brand: #2E6047;
   --color-brand-strong: #214735;
@@ -46,18 +46,18 @@
 
   --color-focus: var(--color-brand);
 
-  /* Palette des graphiques : 7 teintes franches, accordées au vert et à l'or,
-     validées pour les daltonismes (ordre fixe, jamais selon le rang). Au-delà
-     de 7 parts, le reste se regroupe en « Autres » (--chart-autres). Les
-     valeurs et les libellés restent toujours affichés à côté. */
-  --chart-1: #1E8A5A;
-  --chart-2: #D18B1C;
-  --chart-3: #7C5CB0;
-  --chart-4: #00979C;
-  --chart-5: #C4553A;
-  --chart-6: #2F78C4;
-  --chart-7: #B5487E;
-  --chart-autres: #A3AE9F;
+  /* Palette des graphiques : 7 teintes adoucies, accordées au vert et à l'or
+     (ordre fixe, jamais selon le rang). Au-delà de 7 parts, le reste se
+     regroupe en « Autres ». Les valeurs et les libellés sont toujours affichés
+     à côté : la couleur n'est jamais la seule information. */
+  --chart-1: #2E6047;
+  --chart-2: #C79B2D;
+  --chart-3: #6F8FA6;
+  --chart-4: #8AA889;
+  --chart-5: #B0735E;
+  --chart-6: #8C7FA3;
+  --chart-7: #5E8C86;
+  --chart-autres: #C3C7BD;
 
   /* ---- Typographie ---- */
   --font-display: 'Fraunces', Georgia, serif;
@@ -84,27 +84,24 @@
   --space-10: 40px;
 
   /* ---- Formes ---- */
-  --radius-md: 14px;
-  --radius-lg: 22px;
-  --radius-xl: 30px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
   --radius-pill: 999px;
 
   /* ---- Contrôles : deux hauteurs de bouton, champs de 40 px ---- */
   --control-height: 38px;
   --control-height-sm: 30px;
   --field-height: 38px;
-  --field-radius: 12px;
+  --field-radius: 8px;
 
   /* ---- Ombres douces en couches ---- */
   --shadow-ink: 20 40 29;
-  --shadow-card:
-    0 1px 1px rgb(var(--shadow-ink) / 0.04),
-    0 3px 8px rgb(var(--shadow-ink) / 0.04),
-    0 16px 32px -18px rgb(var(--shadow-ink) / 0.18);
+  --shadow-card: 0 1px 2px rgb(var(--shadow-ink) / 0.05);
   --shadow-lift:
-    0 2px 3px rgb(var(--shadow-ink) / 0.05),
-    0 10px 20px rgb(var(--shadow-ink) / 0.07),
-    0 28px 44px -20px rgb(var(--shadow-ink) / 0.26);
+    0 2px 4px rgb(var(--shadow-ink) / 0.06),
+    0 12px 28px -12px rgb(var(--shadow-ink) / 0.18);
 
   /* ---- Mouvement ---- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -155,19 +152,17 @@
 
   --color-focus: var(--color-accent);
 
-  --chart-1: #3FB57F;
-  --chart-2: #E3A23A;
-  --chart-3: #A486D6;
-  --chart-4: #2EC0C4;
-  --chart-5: #E07A5F;
-  --chart-6: #5C9EE6;
-  --chart-7: #D872A6;
-  --chart-autres: #6F7D6C;
+  --chart-1: #5DB080;
+  --chart-2: #D6AA42;
+  --chart-3: #86A7BF;
+  --chart-4: #9DBB9B;
+  --chart-5: #C98C76;
+  --chart-6: #A699BD;
+  --chart-7: #7AA9A2;
+  --chart-autres: #59645A;
 
   --shadow-ink: 0 0 0;
-  --shadow-card:
-    0 1px 1px rgb(0 0 0 / 0.3),
-    0 16px 32px -18px rgb(0 0 0 / 0.6);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-lift:
     0 2px 3px rgb(0 0 0 / 0.35),
     0 28px 44px -20px rgb(0 0 0 / 0.7);

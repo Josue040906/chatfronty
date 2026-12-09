@@ -127,12 +127,7 @@ export default function CarrieresPage() {
     <section className="page-section carrieres-page rf-page">
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Suivi administratif</p>
           <h1 className="rf-title">Carrières</h1>
-          <p className="rf-lead">
-            Consultez la situation de carrière et l'évolution
-            professionnelle des agents.
-          </p>
         </div>
         <span className="carrieres-total">
           <strong>{agents.length}</strong> agents suivis

@@ -108,9 +108,7 @@ export default function MesActivitesPage() {
     <section className="activities-page rf-page">
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Espace personnel</p>
           <h1 className="rf-title">Mes activités</h1>
-          <p className="rf-lead">L’historique des actions réalisées dans SYGPERS, jour par jour.</p>
         </div>
       </header>
 

@@ -237,7 +237,6 @@ export default function AgentsPage({ user }) {
       <div className="rf-page agents-screen">
         <header className="rf-head">
           <div>
-            <p className="rf-eyebrow">Ressources humaines</p>
             <h1 className="rf-title">Agents</h1>
           </div>
         </header>
@@ -260,11 +259,7 @@ export default function AgentsPage({ user }) {
     <div className="rf-page agents-screen">
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Ressources humaines</p>
           <h1 className="rf-title">Agents</h1>
-          <p className="rf-lead">
-            Consultez les agents enregistrés et accédez à leur profil professionnel.
-          </p>
         </div>
 
         {canCreateAgent && (
@@ -481,12 +476,8 @@ export default function AgentsPage({ user }) {
               </div>
             ) : (
               <div className="agents-aside-empty">
-                <UserRound size={32} />
-                <h2>Aucun agent sélectionné</h2>
-                <p>
-                  Choisissez un agent dans la liste pour voir son résumé sans
-                  quitter la page.
-                </p>
+                <UserRound size={24} aria-hidden="true" />
+                <p>Sélectionnez un agent pour voir son résumé.</p>
               </div>
             )}
           </aside>

@@ -13,7 +13,7 @@
   font-size: var(--text-sm);
   font-weight: 700;
 }
-.carrieres-total strong { font: 600 18px var(--font-display); }
+.carrieres-total strong { font: 600 18px var(--font-ui); }
 
 .carrieres-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 22px; }
 .rf-page .carrieres-search { flex: 0 1 560px; }
@@ -90,7 +90,7 @@
   cursor: pointer;
   transition: transform 0.22s var(--ease-out), filter 0.22s, background 0.22s;
 }
-.career-agent-link:hover { transform: translateY(-2px); filter: brightness(1.04); }
+.career-agent-link:hover { filter: brightness(1.04); }
 .career-agent-link svg { transition: transform 0.22s var(--ease-out); }
 .career-agent-link:hover svg { transform: translateX(4px); }
 
@@ -102,7 +102,7 @@
   color: var(--color-text-muted);
   text-align: center;
 }
-.carrieres-empty strong { color: var(--color-text); font: 600 18px var(--font-display); }
+.carrieres-empty strong { color: var(--color-text); font: 600 18px var(--font-ui); }
 
 @media (prefers-reduced-motion: reduce) { .career-agent-card { animation: none; } }
 .career-agent-code { margin-left: 4px; color: var(--color-text-muted); font: 500 12.5px var(--font-mono); }

@@ -104,57 +104,103 @@ function CarteCandidat({ agent, rang, choisi, groupe, onChoisir }) {
   );
 }
 
-/** Choisir n'importe quel agent, par son nom ou son matricule. */
-function ChoixLibre({ exclus, onChoisir, disabled }) {
+const normaliser = (texte) => String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Choisir l'agent : n'importe quel agent en activité, par son nom, son
+ * matricule, son poste ou son service. Flèches et Entrée pour choisir au clavier.
+ */
+function RechercheAgent({ exclus, onChoisir, disabled, focusAuto }) {
   const [agents, setAgents] = useState(null);
   const [saisie, setSaisie] = useState('');
   const [ouvert, setOuvert] = useState(false);
+  const [actif, setActif] = useState(0);
   const champ = useId();
+  const liste = useId();
 
   function charger() {
     if (agents) return;
     getAgents().then(setAgents).catch(() => setAgents([]));
   }
 
-  const normaliser = (texte) => String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const recherche = normaliser(saisie.trim());
   const resultats = recherche.length < 2 || !agents ? [] : agents
-    .filter((agent) => !exclus.has(agent.id) && !agent.date_retraite)
-    .filter((agent) => normaliser(`${agent.prenom} ${agent.nom} ${agent.matricule}`).includes(recherche))
-    .slice(0, 6);
+    .filter((agent) => !exclus.has(agent.id) && !agent.date_retraite && !agent.date_depart)
+    .filter((agent) => normaliser(`${agent.prenom} ${agent.nom} ${agent.matricule} ${agent.poste} ${agent.service}`).includes(recherche))
+    .slice(0, 8);
 
+  function choisir(agent) {
+    onChoisir(agent.id);
+    setSaisie('');
+    setOuvert(false);
+  }
+
+  function clavier(event) {
+    if (!resultats.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActif((index) => (index + 1) % resultats.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActif((index) => (index - 1 + resultats.length) % resultats.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      choisir(resultats[Math.min(actif, resultats.length - 1)]);
+    } else if (event.key === 'Escape') {
+      event.stopPropagation();
+      setOuvert(false);
+    }
+  }
+
+  const visible = ouvert && resultats.length > 0;
   return (
-    <div className="passation-libre">
-      <label htmlFor={champ} className="passation-libre-titre">
-        <Search size={15} aria-hidden="true" /> Choisir un autre agent
-      </label>
-      <input
-        id={champ}
-        type="search"
-        value={saisie}
-        placeholder="Nom, prénom ou matricule"
-        autoComplete="off"
-        disabled={disabled}
-        onFocus={() => { charger(); setOuvert(true); }}
-        onChange={(event) => { charger(); setSaisie(event.target.value); setOuvert(true); }}
-      />
-      {ouvert && resultats.length > 0 && (
-        <ul className="passation-libre-resultats">
-          {resultats.map((agent) => (
-            <li key={agent.id}>
-              <button
-                type="button"
-                onClick={() => { onChoisir(agent.id); setSaisie(''); setOuvert(false); }}
-              >
+    <div className="passation-recherche">
+      <label htmlFor={champ} className="passation-recherche-titre">Choisir un agent</label>
+      <div className="passation-recherche-champ">
+        <Search size={18} aria-hidden="true" />
+        <input
+          id={champ}
+          type="search"
+          role="combobox"
+          aria-expanded={visible}
+          aria-controls={liste}
+          aria-autocomplete="list"
+          aria-activedescendant={visible ? `${liste}-${actif}` : undefined}
+          value={saisie}
+          placeholder="Nom, matricule, poste ou service"
+          autoComplete="off"
+          autoFocus={focusAuto}
+          disabled={disabled}
+          onFocus={() => { charger(); setOuvert(true); }}
+          onChange={(event) => { charger(); setSaisie(event.target.value); setActif(0); setOuvert(true); }}
+          onKeyDown={clavier}
+        />
+      </div>
+      {visible && (
+        <ul id={liste} role="listbox" className="passation-recherche-resultats">
+          {resultats.map((agent, index) => (
+            <li
+              key={agent.id}
+              id={`${liste}-${index}`}
+              role="option"
+              aria-selected={index === actif}
+              className={index === actif ? 'is-actif' : ''}
+              onMouseEnter={() => setActif(index)}
+              onMouseDown={(event) => { event.preventDefault(); choisir(agent); }}
+            >
+              <span className="passation-recherche-photo" aria-hidden="true">
+                <PersonPhoto src={getEmployeePhotoUrl(agent.photo)} alt="" initials={getEmployeeInitials(agent)} />
+              </span>
+              <span className="passation-recherche-texte">
                 <strong>{agent.prenom} {agent.nom}</strong>
                 <small>{[agent.matricule, agent.poste, agent.service].filter(Boolean).join(' · ')}</small>
-              </button>
+              </span>
             </li>
           ))}
         </ul>
       )}
       {ouvert && recherche.length >= 2 && agents && resultats.length === 0 && (
-        <p className="passation-aide">Aucun agent ne correspond.</p>
+        <p className="passation-aide">Aucun agent en activité ne correspond.</p>
       )}
     </div>
   );
@@ -193,7 +239,6 @@ export default function PassationDialog({ poste, onClose, onChange }) {
       .then((liste) => {
         if (!actif) return;
         setCandidats({ liste, erreur: '' });
-        setChoix((courant) => courant || liste[0] || null);
         // L'agent déjà choisi n'est pas parmi les recommandés : on charge son analyse.
         if (plan && !liste.some((agent) => agent.id === plan.successeur_id)) {
           analyserCandidat(poste.poste_id, plan.successeur_id)
@@ -244,15 +289,12 @@ export default function PassationDialog({ poste, onClose, onChange }) {
   const choisi = candidats.liste?.find((agent) => agent.id === choix?.id)
     || (horsListe?.id === choix?.id ? horsListe : null);
 
-  /** Un agent choisi librement : son analyse pour ce poste, puis il devient le choix. */
+  /** L'agent cherché : son analyse pour ce poste, puis il devient le choix, en tête de la fenêtre. */
   async function choisirLibrement(employeId) {
     const recommande = candidats.liste?.find((agent) => agent.id === employeId);
     if (recommande) {
-      // Déjà parmi les recommandés : on le sélectionne et on montre sa carte.
+      setHorsListe(recommande);
       setChoix(recommande);
-      requestAnimationFrame(() => {
-        document.querySelector(`[data-candidat="${employeId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      });
       return;
     }
     setAnalyseEnCours(true);
@@ -260,9 +302,6 @@ export default function PassationDialog({ poste, onClose, onChange }) {
       const analyse = await analyserCandidat(poste.poste_id, employeId);
       setHorsListe(analyse);
       setChoix(analyse);
-      requestAnimationFrame(() => {
-        document.querySelector(`[data-candidat="${employeId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      });
     } catch (err) {
       toast.erreur(err?.message || 'Cet agent n’a pas pu être analysé.');
     } finally {
@@ -330,7 +369,7 @@ export default function PassationDialog({ poste, onClose, onChange }) {
 
         <ol className="passation-etapes" aria-label="Étapes">
           <li className="is-faite" aria-current={etape === 1 ? 'step' : undefined}>
-            <span />1 · {libre ? 'Qui peut l’occuper ?' : 'Qui peut lui succéder ?'}
+            <span />1 · Choisir l’agent
           </li>
           <li className={etape === 2 ? 'is-faite' : ''} aria-current={etape === 2 ? 'step' : undefined}>
             <span />2 · Confirmer et suivre
@@ -339,38 +378,44 @@ export default function PassationDialog({ poste, onClose, onChange }) {
 
         {etape === 1 && (
           <fieldset className="passation-candidats">
-            <legend className="ui-visually-hidden">Agents possibles</legend>
-            {candidats.erreur && <p className="rf-error">{candidats.erreur}</p>}
-            {!candidats.liste && <p className="rf-note" role="status">Recherche des agents recommandés…</p>}
-            {horsListe && (
-              <>
-                <p className="passation-section">Votre choix</p>
-                <CarteCandidat agent={horsListe} choisi={choix?.id === horsListe.id} groupe={`${id}-candidat`} onChoisir={setChoix} />
-              </>
-            )}
-            {candidats.liste?.length > 0 && (
-              <p className="passation-section">Recommandés par SYGPERS</p>
-            )}
-            {candidats.liste?.length === 0 && (
-              <p className="rf-note">Aucun agent à recommander : choisissez-en un ci-dessous.</p>
-            )}
-            {candidats.liste?.map((agent, rang) => (
-              <CarteCandidat key={agent.id} agent={agent} rang={rang + 1} choisi={choix?.id === agent.id}
-                groupe={`${id}-candidat`} onChoisir={setChoix} />
-            ))}
-            {candidats.liste?.length > 0 && (
-              <p className="passation-aide">
-                Classés selon : a déjà occupé ce poste, même service ou direction, exigences du poste, catégorie,
-                diplôme et compétences{libre ? '' : ' en commun avec le titulaire'}, ancienneté. Une recommandation seulement :
-                vous pouvez choisir n’importe quel agent.
-              </p>
-            )}
-            <ChoixLibre
+            <legend className="ui-visually-hidden">Choisir l’agent</legend>
+            <RechercheAgent
               exclus={new Set((poste.titulaires_partants || []).map((titulaire) => titulaire.id))}
               onChoisir={choisirLibrement}
               disabled={analyseEnCours || envoi}
+              focusAuto={!plan}
             />
             {analyseEnCours && <p className="rf-note" role="status">Analyse de cet agent pour le poste…</p>}
+            {horsListe && (
+              <section className="passation-groupe" aria-label="Votre choix">
+                <p className="passation-section">Votre choix</p>
+                <CarteCandidat agent={horsListe} choisi={choix?.id === horsListe.id} groupe={`${id}-candidat`} onChoisir={setChoix} />
+              </section>
+            )}
+
+            <section className="passation-groupe passation-suggestions" aria-label="Suggestions de SYGPERS">
+              <div className="passation-suggestions-tete">
+                <p className="passation-section">
+                  Suggestions de SYGPERS{candidats.liste?.length ? ` · ${candidats.liste.length}` : ''}
+                </p>
+                {candidats.liste?.length > 0 && (
+                  <p className="passation-aide">
+                    Classées selon le poste déjà occupé, le service, les exigences du poste, le diplôme, les compétences et l’ancienneté.
+                  </p>
+                )}
+              </div>
+              {candidats.erreur && <p className="rf-error">{candidats.erreur}</p>}
+              {!candidats.liste && <p className="rf-note" role="status">Recherche des agents à suggérer…</p>}
+              {candidats.liste?.length === 0 && !candidats.erreur && (
+                <p className="rf-note">Aucune suggestion pour ce poste.</p>
+              )}
+              {candidats.liste
+                ?.filter((agent) => agent.id !== horsListe?.id)
+                .map((agent) => (
+                  <CarteCandidat key={agent.id} agent={agent} rang={candidats.liste.indexOf(agent) + 1}
+                    choisi={choix?.id === agent.id} groupe={`${id}-candidat`} onChoisir={setChoix} />
+                ))}
+            </section>
           </fieldset>
         )}
 

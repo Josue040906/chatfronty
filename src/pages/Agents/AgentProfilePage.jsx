@@ -478,17 +478,6 @@ export default function AgentProfilePage({ user }) {
       <div className="rf-profile">
         <aside className="rf-card rf-profile-card">
           <div className="rf-profile-band" aria-hidden="true" />
-          <svg
-            width="300"
-            height="300"
-            viewBox="0 0 300 300"
-            style={{ position: 'absolute', right: -100, top: -130 }}
-            className="rf-hero-art"
-            aria-hidden="true"
-          >
-            <circle cx="150" cy="150" r="130" fill="none" stroke="var(--color-accent)" strokeOpacity=".4" strokeWidth="2" />
-            <circle cx="150" cy="150" r="90" fill="none" stroke="var(--color-accent)" strokeOpacity=".3" strokeWidth="2" />
-          </svg>
 
           <div className="rf-profile-id">
             <div className={`rf-profile-photo avatar-type ${classeTypeEmploi(agent.type_emploi)}`}>

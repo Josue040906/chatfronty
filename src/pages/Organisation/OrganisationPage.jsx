@@ -722,9 +722,6 @@ export default function OrganisationPage() {
         <div>
           <p className="rf-eyebrow">{MINISTERE}</p>
           <h1 className="rf-title">Organigramme</h1>
-          <p className="rf-lead">
-            Directions, services et divisions du ministère, avec leurs chefs. Ouvrez une structure pour voir ses postes et ses agents.
-          </p>
         </div>
         <div className="org-head-tools">
           <span className="org-current-pill">Structure actuelle</span>
@@ -743,10 +740,11 @@ export default function OrganisationPage() {
       </header>
 
       <div className="org-stats" aria-label="Indicateurs de la structure">
-        <span><strong>{totalDirections}</strong> Directions</span>
-        <span><strong>{totalServices}</strong> Services</span>
-        <span><strong>{totalDivisions}</strong> Divisions</span>
-        <span><strong>{totalAgents}</strong> Agents référencés</span>
+        {/* Les compteurs servent aussi de légende : chaque niveau garde sa couleur dans l'arbre. */}
+        <span className="is-direction"><strong>{totalDirections}</strong> Directions</span>
+        <span className="is-service"><strong>{totalServices}</strong> Services</span>
+        <span className="is-division"><strong>{totalDivisions}</strong> Divisions</span>
+        <span className="is-agents"><strong>{totalAgents}</strong> Agents référencés</span>
       </div>
 
       <section className="rf-card org-workspace" aria-label="Organigramme interactif">

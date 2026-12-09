@@ -33,7 +33,6 @@
   background: var(--color-brand);
   color: var(--color-on-brand);
   box-shadow: 0 8px 18px -10px rgb(var(--shadow-ink) / 0.7);
-  transform: translateY(-1px);
   outline: none;
 }
 
@@ -100,7 +99,7 @@
     linear-gradient(var(--color-accent), var(--color-accent));
   background-position: 0 100%, 0 100%;
   background-repeat: no-repeat;
-  background-size: 100% 0, 100% 2px;
+  background-size: 100% 0, 0 2px;
   transition: background-size 0.28s var(--ease-out), color 0.2s;
 }
 
@@ -127,7 +126,7 @@
   z-index: 1150;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-lift);
@@ -195,7 +194,7 @@
 
 .agent-apercu-nom {
   margin-top: 6px;
-  font: 600 19px / 1.2 var(--font-display);
+  font: 600 19px / 1.2 var(--font-ui);
 }
 
 .agent-apercu-poste { font-size: 14px; font-weight: 600; }

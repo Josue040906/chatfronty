@@ -86,11 +86,7 @@ export default function AdministrationPage() {
     <div className="administration-page rf-page">
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Configuration</p>
           <h1 className="rf-title">Administration</h1>
-          <p className="rf-lead">
-            Les référentiels et les paramètres utilisés par SYGPERS pour la gestion des ressources humaines.
-          </p>
         </div>
       </header>
 

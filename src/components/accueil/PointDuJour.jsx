@@ -21,16 +21,6 @@ const TONS = {
 
 const AUJOURDHUI = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-/** « 5 sujets à traiter et 2 à venir » : le point du jour dit en une phrase. */
-function resume(items) {
-  const avenir = items.filter((item) => TONS[item.code] === 'avenir').length;
-  const traiter = items.length - avenir;
-  const morceaux = [];
-  if (traiter) morceaux.push(`${traiter} sujet${traiter > 1 ? 's' : ''} à traiter`);
-  if (avenir) morceaux.push(`${avenir} ${traiter ? '' : `sujet${avenir > 1 ? 's' : ''} `}à venir`);
-  return morceaux.length ? `Aujourd’hui : ${morceaux.join(' et ')}.` : 'Rien ne vous attend aujourd’hui : tout est à jour.';
-}
-
 /**
  * La bienvenue de l'accueil : la date, le prénom, et « le point du jour » (ce qui
  * demande une action, puis ce qui arrive), chaque ligne ouvrant la liste filtrée.
@@ -51,14 +41,13 @@ export default function PointDuJour({ prenom }) {
 
   return (
     <section className="accueil-bandeau" aria-labelledby="accueil-titre">
-      <div className="accueil-bienvenue">
-        <p className="accueil-date">{AUJOURDHUI.format(new Date())}</p>
+      <header className="accueil-bienvenue">
         <h1 id="accueil-titre">{prenom ? `Bonjour ${prenom}` : 'Bonjour'}</h1>
-        <p className="accueil-resume">{chargement ? 'Lecture de ce qui vous attend…' : resume(items)}</p>
-      </div>
+        <p className="accueil-date">{AUJOURDHUI.format(new Date())}</p>
+      </header>
 
       <div className="point-du-jour" aria-label="Le point du jour">
-        <p className="point-du-jour-titre">Le point du jour</p>
+        <h2 className="point-du-jour-titre">Le point du jour</h2>
         {chargement ? (
           <ul className="point-du-jour-liste" aria-hidden="true">
             {[0, 1, 2, 3].map((index) => <li key={index} className="point-du-jour-attente" />)}

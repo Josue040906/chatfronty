@@ -53,7 +53,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 14px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--color-menu-accent);
 }
@@ -235,7 +235,6 @@
 
 .login-submit:hover:not(:disabled) {
   background: var(--color-brand-strong);
-  transform: translateY(-2px);
   box-shadow: var(--shadow-lift);
 }
 
@@ -297,7 +296,6 @@
   box-shadow:
     0 0 0 70px color-mix(in srgb, var(--color-accent) 4%, transparent),
     0 0 0 140px color-mix(in srgb, var(--color-accent) 3%, transparent);
-  animation: login-breathe 9s ease-in-out infinite;
 }
 
 @keyframes login-breathe {
@@ -322,7 +320,7 @@
 }
 
 .login-brand-mark {
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .login-input-wrapper:hover {
@@ -440,7 +438,7 @@
 }
 
 .login-submit {
-  background: linear-gradient(135deg, var(--color-brand) 0%, var(--color-brand-strong) 100%);
+  background: var(--color-brand);
   box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--color-brand-strong) 70%, transparent);
 }
 

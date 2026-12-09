@@ -270,11 +270,7 @@ export default function DirectionsPage({ user }) {
 
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Organisation</p>
           <h1 className="rf-title">Directions</h1>
-          <p className="rf-lead">
-            Consultez et gérez les directions qui composent l'organisation du MEF.
-          </p>
         </div>
         {canManage && (
           <button

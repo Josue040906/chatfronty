@@ -463,9 +463,7 @@ export default function DocumentsPage({ user }) {
     <div className="rf-page documents-screen">
       <header className="rf-head">
         <div>
-          <p className="rf-eyebrow">Documents RH</p>
           <h1 className="rf-title">Documents administratifs</h1>
-          <p className="rf-lead">Créez et consultez les documents RH des agents.</p>
         </div>
         <button
           type="button"

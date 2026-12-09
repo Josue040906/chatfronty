@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   EmptyState,
-  Eyebrow,
   Segmented,
   Skeleton,
 } from '../../components/ui';
@@ -190,26 +189,23 @@ export default function DashboardPage() {
       {/* Chiffres clés, discrets : les graphiques sont l'essentiel de la page. */}
       <section className="dash-kpis" aria-label="Chiffres clés">
         <article className="dash-kpi dash-kpi-main">
-          <span>Effectif total</span>
+          <span>Agents en activité</span>
           <strong>{NUMBER_FORMATTER.format(enActivite.length)}</strong>
-          <small>{enActivite.length === 1 ? 'agent en activité' : 'agents en activité'}</small>
         </article>
         <article className="dash-kpi">
-          <span>Services · divisions</span>
+          <span>Services et divisions</span>
           <strong>
             {NUMBER_FORMATTER.format(data.services.length)}
             {' · '}
             {NUMBER_FORMATTER.format(totalDivisions)}
           </strong>
-          <small>services et divisions référencés</small>
         </article>
         <article className="dash-kpi">
           <span>Postes</span>
           <strong>{NUMBER_FORMATTER.format(data.postes.length)}</strong>
-          <small>postes référencés</small>
         </article>
         <article className="dash-kpi">
-          <span>Années record</span>
+          <span>{hiringSummary.peakYears.length > 1 ? 'Années record' : 'Année record'}</span>
           <strong>{formatRecordYears(hiringSummary.peakYears)}</strong>
           <small>{NUMBER_FORMATTER.format(hiringSummary.peak)} recrutements / an</small>
         </article>
@@ -219,7 +215,6 @@ export default function DashboardPage() {
         <Card className="dash-panel" index={4}>
           <div className="dash-panel-header">
             <div>
-              <Eyebrow>Organisation</Eyebrow>
               <h2>
                 Effectifs par {DISTRIBUTION_TITLES[distributionBy]}
               </h2>
@@ -239,18 +234,12 @@ export default function DashboardPage() {
         <Card className="dash-panel" index={5}>
           <div className="dash-panel-header">
             <div>
-              <Eyebrow>Recrutement</Eyebrow>
               <h2>Recrutements et départs par année</h2>
               {hiringYearStats.length > 0 && (
                 <p className="dash-panel-note">Depuis {hiringYearStats[0].year}</p>
               )}
             </div>
 
-            {hiringSummary.peak > 0 ? (
-              <span className="dash-peak">
-                Pic : {NUMBER_FORMATTER.format(hiringSummary.peak)} par an
-              </span>
-            ) : null}
           </div>
 
           {hiringYearStats.length === 0 ? (

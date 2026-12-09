@@ -20,17 +20,6 @@ export default function AgentDialogCard({
 
   return (
     <aside className="rf-dialog-card" aria-label={kicker}>
-      <svg
-        width="420"
-        height="420"
-        viewBox="0 0 420 420"
-        style={{ left: -90, top: -210 }}
-        aria-hidden="true"
-      >
-        <circle cx="210" cy="210" r="190" fill="none" stroke="var(--color-accent)" strokeOpacity=".32" strokeWidth="2" />
-        <circle cx="210" cy="210" r="130" fill="none" stroke="var(--color-accent)" strokeOpacity=".26" strokeWidth="2" />
-      </svg>
-
       <p className="rf-dialog-kicker">{kicker}</p>
 
       <div className="rf-ring">

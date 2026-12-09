@@ -204,7 +204,6 @@ export default function RelevePage() {
     <div className="rf-page depart-page">
       <header className="depart-tete">
         <div>
-          <p className="rf-eyebrow">Personnel</p>
           <h1 className="rf-title">Gestion des postes</h1>
         </div>
         <div className="depart-outils">

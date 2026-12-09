@@ -14,6 +14,7 @@ import {
   ChevronDown,
   LogOut,
   Menu,
+  Sparkles,
   Trash2,
   UserRound,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import EmployeePhoto from '../EmployeePhoto';
 import { useMessageAgent } from '../messages/messageAgentContext';
 import { useToast } from '../ui/toastContext';
 import { estServicePersonnel } from '../../utils/session';
+import { basculerBandiakam } from '../assistant/bandiakam-events';
 
 /** L'icône et la couleur d'une alerte, selon sa nature. */
 const NATURES = {
@@ -345,10 +347,17 @@ export default function Header({
         <div className="header-brand-mobile">
           <strong>SYGPERS</strong>
         </div>
+
+        <button type="button" className="header-bandiakam" onClick={basculerBandiakam}>
+          <Sparkles size={16} aria-hidden="true" />
+          Band’IAkam
+        </button>
       </div>
 
       <div className="header-right">
-        <ThemeToggle />
+        <div className="header-theme">
+          <ThemeToggle />
+        </div>
 
         <div className="notification-wrapper" ref={notificationsRef}>
           <button
@@ -553,6 +562,12 @@ export default function Header({
                 <UserRound size={16} />
                 <span>Mon profil</span>
               </button>
+
+              {/* Sur téléphone, le thème passe ici pour laisser la place à Band'IAkam. */}
+              <div className="header-theme-menu">
+                <span>Thème</span>
+                <ThemeToggle />
+              </div>
 
               <div className="header-user-dropdown-divider" />
 

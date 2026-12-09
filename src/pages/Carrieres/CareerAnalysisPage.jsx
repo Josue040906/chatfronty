@@ -900,7 +900,6 @@ export default function CareerAnalysisPage({ user }) {
       </button>
 
       <section className={`career-analysis-hero ${classeTypeEmploi(agent.type_emploi)}`}>
-        <svg className="career-hero-circles" viewBox="0 0 320 200" aria-hidden="true"><circle cx="250" cy="70" r="120" /><circle cx="250" cy="70" r="80" /></svg>
         <div className="career-analysis-identity">
           <div className="career-analysis-avatar">
             <PersonPhoto

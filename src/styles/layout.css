@@ -1,221 +1,311 @@
 /* =========================================================
-   Shell applicatif (sidebar, header, content, placeholders)
-   (extrait automatiquement de l'ancien index.css, lignes 301-1122)
-   ========================================================= */
-
-/* =========================================================
-   APPLICATION LAYOUT
+   Charpente de l'application : menu latéral, zone principale,
+   page provisoire, voile du menu sur petit écran.
    ========================================================= */
 
 .app-shell {
-  --rail-width: 92px;
-  --rail-offset: 112px;
+  --sidebar-width: 240px;
   min-height: 100vh;
   display: flex;
   background: var(--color-bg);
 }
 
+/* ---------------------------------------------------------
+   Menu : pleine hauteur, accolé au bord gauche
+   --------------------------------------------------------- */
+
 .app-sidebar {
   position: fixed;
-  top: 20px;
-  left: 20px;
+  inset: 0 auto 0 0;
   z-index: 100;
-  width: var(--rail-width);
-  max-height: calc(100vh - 40px);
+  width: var(--sidebar-width);
   box-sizing: border-box;
-  padding: 18px 12px;
+  padding: 18px 12px 14px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  border-radius: 34px;
+  gap: 4px;
   background: var(--color-menu);
   color: var(--color-menu-text-strong);
   overflow-y: auto;
-  scrollbar-width: none;
-  animation: rail-in 600ms var(--ease-out) both;
-}
-
-.app-sidebar::-webkit-scrollbar {
-  display: none;
-}
-
-@keyframes rail-in {
-  from { opacity: 0; transform: translateX(-16px); }
-  to { opacity: 1; transform: none; }
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-menu-border) transparent;
 }
 
 .sidebar-header {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 2px 10px 14px;
 }
 
 .sidebar-brand {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
   color: inherit;
   text-decoration: none;
 }
 
-.sidebar-brand-mark {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px;
-  background: var(--color-accent);
-  color: var(--color-menu);
-  font: 600 18px var(--font-display);
+.sidebar-brand strong {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.sidebar-brand span {
+  color: var(--color-menu-label);
+  font-size: 12px;
 }
 
 .sidebar-close {
   display: none;
-  margin-top: 8px;
-  width: 36px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-menu-text);
+  cursor: pointer;
+}
+
+/* Band'IAkam : l'outil le plus en vue du menu, avec son nom. */
+.sidebar-assistant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  box-sizing: border-box;
+  border: 1px solid rgb(224 189 99 / 0.28);
+  border-radius: var(--radius-md);
+  background: rgb(224 189 99 / 0.08);
+  color: var(--color-menu-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-fast), border-color var(--duration-fast);
+}
+
+.sidebar-assistant:hover,
+.sidebar-assistant.is-open {
+  background: rgb(224 189 99 / 0.16);
+  border-color: rgb(224 189 99 / 0.45);
+}
+
+.sidebar-assistant-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-menu-accent);
+  color: var(--color-menu);
+}
+
+.sidebar-assistant-text {
+  min-width: 0;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.sidebar-assistant-text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sidebar-assistant-text span {
+  color: var(--color-menu-label);
+  font-size: 12px;
+}
+
+/* « Nouveau » : les créations, dans un petit menu. */
+.sidebar-create {
+  position: relative;
+  margin: 6px 0 4px;
+}
+
+.sidebar-create-button {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-menu-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-menu-text-strong);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.sidebar-create-button:hover {
+  background: var(--color-menu-hover);
+}
+
+.sidebar-create-chevron {
+  margin-left: auto;
+  color: var(--color-menu-label);
+}
+
+.sidebar-create-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lift);
+}
+
+.sidebar-create-menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--color-text);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.sidebar-create-menu a:hover,
+.sidebar-create-menu a:focus-visible {
+  background: var(--color-surface-sunken);
+  outline: none;
 }
 
 .sidebar-navigation {
-  width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  gap: 14px;
+  margin-top: 10px;
 }
 
-.sidebar-nav-list {
-  display: contents;
-}
-
-/* Filet fin entre les groupes (gestion RH / documents / configuration) */
-.sidebar-nav-group > :first-child {
-  margin-top: 8px;
-}
-
-.sidebar-nav-item {
-  position: relative;
+.sidebar-section {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 68px;
-  padding: 10px 0;
-  box-sizing: border-box;
-  border-radius: 20px;
-  color: rgb(255 253 249 / 0.74);
+  gap: 1px;
+}
+
+.sidebar-section-title {
+  margin: 0 0 4px;
+  padding: 0 10px;
+  color: var(--color-menu-label);
   font-size: 12px;
   font-weight: 600;
-  text-align: center;
-  text-decoration: none;
-  transition:
-    transform 0.22s var(--ease-out),
-    background 0.22s,
-    color 0.22s;
 }
 
-.sidebar-nav-icon {
+.sidebar-link {
   position: relative;
   display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--color-menu-text);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background var(--duration-fast), color var(--duration-fast);
 }
 
-.sidebar-nav-icon svg {
-  transition: transform 0.25s var(--ease-out);
+.sidebar-link:hover {
+  background: var(--color-menu-hover);
+  color: var(--color-menu-text-strong);
 }
 
-/* Exception au minimum de 12 px : le rail est étroit, le libellé entier (« Organisation ») doit y tenir. */
-.sidebar-nav-label {
-  font-size: 11px;
-  max-width: 100%;
+.sidebar-link.is-active {
+  background: var(--color-menu-hover);
+  color: var(--color-menu-text-strong);
+  font-weight: 600;
+}
+
+/* Un filet doré marque la page en cours. */
+.sidebar-link.is-active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-menu-accent);
+}
+
+.sidebar-link-label {
+  min-width: 0;
+  flex-grow: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sidebar-nav-item:hover {
-  transform: translateY(-2px);
-  background: rgb(255 253 249 / 0.08);
-  color: var(--color-menu-text-strong);
-}
-
-.sidebar-nav-item:hover svg {
-  transform: scale(1.15);
-}
-
-.sidebar-nav-item-active,
-.sidebar-nav-item-active:hover {
-  background: color-mix(in srgb, var(--color-accent) 26%, transparent);
-  color: var(--color-menu-accent);
-}
-
-/* Pastille : demandes d'inscription en attente */
-.sidebar-nav-badge {
-  position: absolute;
-  top: -7px;
-  right: -11px;
-  min-width: 18px;
-  height: 18px;
-  display: flex;
+.sidebar-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 5px;
-  box-sizing: border-box;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-menu-accent);
   color: var(--color-menu);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1;
-  animation: rail-pulse 2.2s infinite;
-}
-
-@keyframes rail-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(199 155 45 / 0.55); }
-  60% { box-shadow: 0 0 0 7px rgb(199 155 45 / 0); }
 }
 
 .sidebar-footer {
-  display: none;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-menu-border);
 }
 
-/* =========================================================
-   MAIN LAYOUT
-   ========================================================= */
+.sidebar-link:focus-visible,
+.sidebar-assistant:focus-visible,
+.sidebar-create-button:focus-visible,
+.sidebar-brand:focus-visible {
+  outline: 2px solid var(--color-menu-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------
+   Zone principale
+   --------------------------------------------------------- */
 
 .app-main {
   min-width: 0;
-  width: calc(100% - var(--rail-offset));
-  margin-left: var(--rail-offset);
+  width: calc(100% - var(--sidebar-width));
+  margin-left: var(--sidebar-width);
 }
-
-/* =========================================================
-   CONTENT
-   ========================================================= */
 
 .app-content {
   min-height: calc(100vh - 72px);
-  /* En bas, la place du bouton de Band'IAkam : il ne recouvre jamais le dernier élément. */
-  padding: 8px 36px 104px 28px;
+  padding: 8px 40px 48px;
 }
 
-/* =========================================================
-   PAGE PLACEHOLDER
-   ========================================================= */
+/* ---------------------------------------------------------
+   Page provisoire
+   --------------------------------------------------------- */
 
 .page-placeholder {
   min-height: calc(100vh - 140px);
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   text-align: center;
 }
 
@@ -225,58 +315,42 @@
 
 .page-placeholder-label {
   margin: 0 0 10px;
-
-  color: var(--color-accent-strong);
-
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .page-placeholder h1 {
   margin: 0;
-
-  font-family: 'Fraunces', Georgia, serif;
-
-  color: var(--color-menu);
-
-  font-size: 37px;
-  font-weight: 600;
-
-  letter-spacing: -0.8px;
+  color: var(--color-text);
+  font: 600 30px var(--font-display);
 }
 
 .page-placeholder p:last-child {
   margin: 14px auto 0;
-
   max-width: 450px;
-
   color: var(--color-text-muted);
-
   font-size: 13px;
   line-height: 1.7;
 }
 
-/* =========================================================
-   SIDEBAR OVERLAY
-   ========================================================= */
+/* ---------------------------------------------------------
+   Petits écrans : le menu glisse par-dessus la page
+   --------------------------------------------------------- */
 
 .sidebar-overlay {
   display: none;
 }
 
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
-
 @media (max-width: 1100px) {
   .app-content {
-    padding: 28px 22px 96px;
+    padding: 24px 22px 40px;
   }
 }
+
 @media (max-width: 900px) {
   .app-shell {
-    --rail-offset: 0px;
+    --sidebar-width: 0px;
   }
 
   .app-main {
@@ -285,26 +359,32 @@
   }
 
   .app-content {
-    min-height: calc(100vh - 72px);
-    padding: 24px 18px 92px;
+    padding: 20px 16px 40px;
+  }
+
+  .app-sidebar {
+    width: 260px;
+    transform: translateX(-100%);
+    transition: transform 240ms var(--ease-out);
+  }
+
+  .app-sidebar-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-close {
+    display: flex;
   }
 
   .sidebar-overlay {
     position: fixed;
     inset: 0;
-
     z-index: 90;
-
     display: block;
-
-    background: rgba(32, 24, 19, 0.38);
-
+    background: rgb(20 40 29 / 0.38);
     opacity: 0;
     visibility: hidden;
-
-    transition:
-      opacity 0.25s ease,
-      visibility 0.25s ease;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
   }
 
   .sidebar-overlay-visible {
@@ -312,246 +392,106 @@
     visibility: visible;
   }
 }
+
 @media (max-width: 520px) {
   .notification-panel {
     position: fixed;
     top: 68px;
     right: 12px;
     left: 12px;
-
     width: auto;
     max-width: none;
-
     max-height: calc(100vh - 82px);
   }
 }
 
-/* =========================================================
-   MENU EN ESPACES : bouton « + » et panneau d'un espace
-   ========================================================= */
-
-button.sidebar-nav-item {
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.sidebar-nav-item-open {
-  background: rgb(255 253 249 / 0.1);
-  color: var(--color-menu-text-strong);
-}
-
-.sidebar-create {
-  width: 48px;
-  height: 48px;
-  margin: 0 0 12px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--color-menu-accent);
-  color: var(--color-menu);
-  box-shadow: 0 8px 18px -6px rgb(226 188 106 / 0.6);
-  cursor: pointer;
-  transition: transform 0.22s var(--ease-out);
-}
-
-.sidebar-create:hover {
-  transform: scale(1.06);
-}
-
-.sidebar-create svg {
-  transition: transform 0.22s var(--ease-out);
-}
-
-.sidebar-create.is-open svg {
-  transform: rotate(45deg);
-}
-
-.sidebar-create:focus-visible,
-.sidebar-nav-item:focus-visible {
-  outline: 2px solid var(--color-menu-accent);
-  outline-offset: 2px;
-}
-
-.sidebar-flyout {
-  position: fixed;
-  top: 20px;
-  left: calc(20px + var(--rail-width) + 12px);
-  z-index: 101;
-  width: 320px;
-  max-height: calc(100vh - 40px);
-  box-sizing: border-box;
-  overflow-y: auto;
-  padding: 22px 18px 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-lift);
-  animation: flyout-in 220ms var(--ease-out) both;
-}
-
-@keyframes flyout-in {
-  from { opacity: 0; transform: translateX(-10px); }
-  to { opacity: 1; transform: none; }
-}
-
-.sidebar-flyout-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 0 6px;
-}
-
-.sidebar-flyout-eyebrow {
-  margin: 0;
-  color: var(--color-accent-strong);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.sidebar-flyout-header h2 {
-  margin: 2px 0 0;
-  font: 600 26px/1.1 var(--font-display);
-}
-
-.sidebar-flyout-close {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.sidebar-flyout-description {
-  margin: 8px 6px 14px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.sidebar-flyout-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sidebar-flyout-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  border-radius: var(--radius-md);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: background 0.18s;
-}
-
-.sidebar-flyout-item:hover,
-.sidebar-flyout-item:focus-visible {
-  background: var(--color-surface-sunken);
-  outline: none;
-}
-
-.sidebar-flyout-item.is-active {
-  background: var(--color-surface-sunken);
-}
-
-.sidebar-flyout-icon {
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-}
-
-.sidebar-flyout-item.is-active .sidebar-flyout-icon {
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-}
-
-.sidebar-flyout-text {
-  min-width: 0;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sidebar-flyout-text strong {
-  font-size: 14px;
-}
-
-.sidebar-flyout-text span {
-  color: var(--color-text-muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.sidebar-flyout-count {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 7px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-@media (max-width: 900px) {
-  .sidebar-flyout {
-    top: 12px;
-    left: calc(var(--rail-width) + 8px);
-    width: min(320px, calc(100vw - var(--rail-width) - 16px));
-    max-height: calc(100vh - 24px);
-  }
-
-  .sidebar-root:not(.sidebar-root-open) .sidebar-flyout {
-    display: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-flyout,
-  .sidebar-create svg {
-    animation: none;
+  .app-sidebar {
     transition: none;
   }
 }
 
-/* Activités : tout en bas du menu, sous un filet. */
-.sidebar-nav-item-bas { margin-top: 14px; }
-.sidebar-nav-item-bas::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: 14px;
-  right: 14px;
-  height: 1px;
-  background: var(--color-menu-border);
+/* ---------------------------------------------------------
+   Mouvement : bref et discret, il accompagne le geste
+   --------------------------------------------------------- */
+
+/* Le menu glisse en place au premier affichage. */
+.app-sidebar {
+  animation: sidebar-entree 360ms var(--ease-out) both;
+}
+
+@keyframes sidebar-entree {
+  from { opacity: 0; transform: translateX(-10px); }
+}
+
+/* Au survol, l'icône avance d'un pas. */
+.sidebar-link svg {
+  flex: none;
+  transition: transform 180ms var(--ease-out);
+}
+
+.sidebar-link:hover svg {
+  transform: translateX(2px);
+}
+
+/* Le filet doré de la page en cours se déploie. */
+.sidebar-link.is-active::before {
+  animation: sidebar-marque 260ms var(--ease-out) both;
+}
+
+@keyframes sidebar-marque {
+  from { opacity: 0; transform: scaleY(0.3); }
+}
+
+/* Band'IAkam : l'étincelle s'anime au survol ; s'il a des points du jour,
+   un halo doux le signale trois fois, puis s'arrête. */
+.sidebar-assistant-icon svg {
+  transition: transform 260ms var(--ease-out);
+}
+
+.sidebar-assistant:hover .sidebar-assistant-icon svg,
+.sidebar-assistant.is-open .sidebar-assistant-icon svg {
+  transform: rotate(-12deg) scale(1.08);
+}
+
+.sidebar-assistant:has(.sidebar-count) .sidebar-assistant-icon {
+  animation: assistant-halo 2.4s ease-out 3;
+}
+
+@keyframes assistant-halo {
+  0% { box-shadow: 0 0 0 0 rgb(224 189 99 / 0.45); }
+  70%, 100% { box-shadow: 0 0 0 8px rgb(224 189 99 / 0); }
+}
+
+/* « Nouveau » : le menu descend, la flèche se retourne. */
+.sidebar-create-chevron {
+  transition: transform 200ms var(--ease-out);
+}
+
+.sidebar-create-button[aria-expanded='true'] .sidebar-create-chevron {
+  transform: rotate(180deg);
+}
+
+.sidebar-create-menu {
+  transform-origin: top;
+  animation: sidebar-menu 170ms var(--ease-out) both;
+}
+
+@keyframes sidebar-menu {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
+/* Chaque page apparaît en douceur. */
+.app-content > * {
+  animation: rf-rise 320ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .sidebar-link.is-active::before,
+  .sidebar-assistant-icon,
+  .sidebar-create-menu,
+  .app-content > * {
+    animation: none;
+  }
 }
