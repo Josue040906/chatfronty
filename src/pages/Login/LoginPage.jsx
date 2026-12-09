@@ -9,6 +9,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { MINISTERE } from '../../config/ministere';
+import LogoSygpers from '../../components/brand/LogoSygpers';
 import { inscrireUtilisateur } from '../../api/utilisateurs';
 
 function PasswordInput({ id, value, onChange, placeholder, autoComplete }) {
@@ -131,9 +132,7 @@ export default function LoginPage({ onLogin }) {
     <main className="login-page">
       <section className="login-brand-panel">
         <div className="login-brand-content">
-          <div className="login-brand-mark">
-            <Sparkles size={22} strokeWidth={2} />
-          </div>
+          <LogoSygpers taille={58} ligne className="login-logo" />
 
           <p className="login-eyebrow">
             {MINISTERE}
@@ -160,11 +159,7 @@ export default function LoginPage({ onLogin }) {
       <section className="login-form-panel">
         <div className="login-form-wrapper">
           <div className="login-mobile-brand">
-            <div className="login-brand-mark">
-              <Sparkles size={20} strokeWidth={2} />
-            </div>
-
-            <span>SYGPERS</span>
+            <LogoSygpers taille={36} />
           </div>
 
           <div className="login-heading">

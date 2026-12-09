@@ -40,21 +40,11 @@
 
 .sidebar-brand {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  color: inherit;
+  border-radius: var(--radius-sm);
+  color: var(--color-menu-text-strong);
   text-decoration: none;
-}
-
-.sidebar-brand strong {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.sidebar-brand span {
-  color: var(--color-menu-label);
-  font-size: 12px;
+  /* Sur le vert du menu, « PERS » prend l'or clair du menu. */
+  --logo-or: var(--color-menu-accent);
 }
 
 .sidebar-close {

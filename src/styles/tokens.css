@@ -46,6 +46,9 @@
 
   --color-focus: var(--color-brand);
 
+  /* L'or du logo (« PERS » et son point). */
+  --logo-or: #C99A1E;
+
   /* Palette des graphiques : 7 teintes adoucies, accordées au vert et à l'or
      (ordre fixe, jamais selon le rang). Au-delà de 7 parts, le reste se
      regroupe en « Autres ». Les valeurs et les libellés sont toujours affichés
@@ -151,6 +154,8 @@
   --color-danger-soft: #3E211B;
 
   --color-focus: var(--color-accent);
+
+  --logo-or: #E2BE5C;
 
   --chart-1: #5DB080;
   --chart-2: #D6AA42;

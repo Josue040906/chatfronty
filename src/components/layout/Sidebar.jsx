@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { listerComptesEnAttente } from '../../api/utilisateurs';
 import { basculerBandiakam, ecouterEtatBandiakam } from '../assistant/bandiakam-events';
+import LogoSygpers from '../brand/LogoSygpers';
 
 /*
  * Le menu : des pages, regroupées en sections.
@@ -139,9 +140,8 @@ export default function Sidebar({ user, open, onClose }) {
 
       <aside className={`app-sidebar ${open ? 'app-sidebar-open' : ''}`} aria-label="Navigation principale">
         <div className="sidebar-header">
-          <NavLink to="/dashboard" className="sidebar-brand" onClick={apresNavigation}>
-            <strong>SYGPERS</strong>
-            <span>Service du Personnel</span>
+          <NavLink to="/dashboard" className="sidebar-brand" onClick={apresNavigation} aria-label="SYGPERS, accueil">
+            <LogoSygpers taille={34} />
           </NavLink>
           <button type="button" className="sidebar-close" onClick={onClose} aria-label="Fermer le menu">
             <X size={18} />

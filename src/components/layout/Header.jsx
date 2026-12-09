@@ -32,6 +32,7 @@ import { useMessageAgent } from '../messages/messageAgentContext';
 import { useToast } from '../ui/toastContext';
 import { estServicePersonnel } from '../../utils/session';
 import { basculerBandiakam } from '../assistant/bandiakam-events';
+import { LogoMarque } from '../brand/LogoSygpers';
 
 /** L'icône et la couleur d'une alerte, selon sa nature. */
 const NATURES = {
@@ -345,7 +346,7 @@ export default function Header({
         </button>
 
         <div className="header-brand-mobile">
-          <strong>SYGPERS</strong>
+          <LogoMarque taille={30} />
         </div>
 
         <button type="button" className="header-bandiakam" onClick={basculerBandiakam}>
