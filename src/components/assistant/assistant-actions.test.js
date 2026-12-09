@@ -54,7 +54,7 @@ describe('getConfirmationActions', () => {
     expect(confirmationOutcomeMessage({ status: 'FAILED', result: { message: 'Type inconnu.' } }))
       .toBe('Action refusée : Type inconnu.');
     expect(confirmationOutcomeMessage({ status: 'FAILED' }))
-      .toBe('Action refusée par le service RH.');
+      .toBe('Action refusée par l’application.');
   });
 });
 

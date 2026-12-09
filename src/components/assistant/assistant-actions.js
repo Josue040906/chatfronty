@@ -114,7 +114,7 @@ export function confirmationOutcomeMessage(outcome) {
   const detail = typeof refusal === 'string'
     ? refusal
     : typeof refusal?.message === 'string' ? refusal.message : '';
-  return detail ? `Action refusée : ${detail}` : 'Action refusée par le service RH.';
+  return detail ? `Action refusée : ${detail}` : 'Action refusée par l’application.';
 }
 
 const PREPARED_LABELS = [

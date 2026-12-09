@@ -246,7 +246,7 @@ export default function DocumentsPage({ user }) {
         console.error(err);
         if (!cancelled) {
           setError(
-            err?.message || 'Impossible de charger les documents RH.'
+            err?.message || 'Impossible de charger les documents.'
           );
         }
       } finally {

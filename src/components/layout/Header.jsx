@@ -68,7 +68,7 @@ function formatNotificationDate(value) {
 
 function getNotificationErrorMessage(error, action) {
   if (error.code === 'RH_DATA_UNAVAILABLE') {
-    return 'Le backend répond, mais ne peut pas lire les données de notification. Vérifiez la connexion à la base RH et l’application de la migration V20261020_02__notifications_in_app.sql.';
+    return 'Le backend répond, mais ne peut pas lire les données de notification. Vérifiez la connexion à la base de données et l’application de la migration V20261020_02__notifications_in_app.sql.';
   }
 
   return action;

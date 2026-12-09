@@ -35,7 +35,7 @@ async function request(
   const authHeaders = getAuthHeaders();
   if (!authHeaders.Authorization) {
     throw new BandyApiError(
-      'Connectez-vous à votre compte RH pour utiliser Band’IAkam.',
+      'Connectez-vous pour utiliser Band’IAkam.',
       401
     );
   }

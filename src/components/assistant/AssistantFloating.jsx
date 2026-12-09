@@ -1275,7 +1275,7 @@ export default function AssistantFloating({ user }) {
                 <strong>{expanded ? chatTitle : 'Band’IAkam'}</strong>
                 <span>
                   <i className={`assistant-status-dot${loading ? ' is-busy' : ''}`} aria-hidden="true" />
-                  {expanded ? 'Band’IAkam' : 'Assistant RH'} · {loading ? 'écrit…' : 'prêt'}
+                  {expanded ? 'Band’IAkam' : 'Assistant'} · {loading ? 'écrit…' : 'prêt'}
                 </span>
               </div>
 
@@ -1428,7 +1428,7 @@ export default function AssistantFloating({ user }) {
                     <p>
                       {archivedConversation
                         ? 'Cette conversation est archivée. Démarrez-en une nouvelle pour continuer.'
-                        : <>Je suis <strong className="assistant-welcome-nom">Band’IAkam</strong>, votre assistant RH.</>}
+                        : <>Je suis <strong className="assistant-welcome-nom">Band’IAkam</strong>, votre assistant.</>}
                     </p>
                   </div>
                   {!archivedConversation && (

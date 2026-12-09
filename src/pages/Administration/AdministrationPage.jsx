@@ -40,7 +40,7 @@ const administrationSections = [
   },
   {
     id: 'referentiels',
-    title: 'Référentiels RH',
+    title: 'Référentiels',
     description:
       'Gérez les informations de référence utilisées par SYGPERS.',
     items: [

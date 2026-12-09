@@ -464,50 +464,58 @@
   background: var(--color-surface);
 }
 .point-du-jour-titre {
-  margin: 0 6px 8px;
+  margin: 0 6px 10px;
   color: var(--color-text);
   font: 600 15px var(--font-ui);
 }
 
-.point-du-jour-liste {
+/* Trois groupes côte à côte : à traiter, à surveiller, à venir. La couleur est
+   portée par le titre du groupe (un point), pas par chaque nombre. */
+.point-du-jour-groupes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  grid-auto-rows: 40px;
-  column-gap: 14px;
-  row-gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 6px 22px;
 }
-.point-du-jour-liste > li { min-width: 0; }
+.point-du-jour-groupe { --ton: var(--color-brand); min-width: 0; }
+.point-du-jour-groupe.is-surveiller { --ton: var(--color-danger); }
+.point-du-jour-groupe.is-venir { --ton: var(--color-info); }
+.point-du-jour-groupe h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 6px 2px;
+  color: var(--color-text-muted);
+  font: 600 12.5px var(--font-ui);
+}
+.point-du-jour-groupe h3::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ton);
+}
+.point-du-jour-groupe ul { margin: 0; padding: 0; list-style: none; }
 
 .point-du-jour-ligne {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 2.6ch minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  height: 100%;
-  padding: 0 8px 0 6px;
-  border-radius: 12px;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
   color: var(--color-text);
   text-decoration: none;
   transition: background-color 140ms var(--ease-out);
 }
-.point-du-jour-ligne.is-action { --ton: var(--color-brand); --ton-doux: var(--color-success-soft); }
-.point-du-jour-ligne.is-alerte { --ton: var(--color-danger); --ton-doux: var(--color-danger-soft); }
-.point-du-jour-ligne.is-avenir { --ton: var(--color-info); --ton-doux: var(--color-info-soft); }
 .point-du-jour-ligne:hover { background: var(--color-surface-sunken); }
 .point-du-jour-ligne:focus-visible { outline: 2px solid var(--ton); outline-offset: 1px; }
 
 .point-du-jour-nombre {
-  min-width: 44px;
-  padding: 4px 8px;
-  border-radius: 10px;
-  background: var(--ton-doux);
   color: var(--ton);
-  font: 600 17px/1.2 var(--font-ui);
+  font: 700 15px/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  text-align: right;
 }
 .point-du-jour-libelle {
   overflow: hidden;
@@ -515,11 +523,28 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.point-du-jour-fleche { color: var(--color-text-muted); transition: transform 140ms var(--ease-out); }
+.point-du-jour-fleche { color: var(--color-border-strong); transition: transform 140ms var(--ease-out), color 140ms; }
 .point-du-jour-ligne:hover .point-du-jour-fleche { transform: translateX(2px); color: var(--ton); }
 
+/* Le rappel des congés : il concerne presque tout le monde, une ligne discrète. */
+.point-du-jour-rappel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 6px 0;
+  padding-top: 10px;
+  width: calc(100% - 12px);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.point-du-jour-rappel strong { color: var(--color-text); }
+.point-du-jour-rappel:hover { color: var(--color-brand); }
+
 .point-du-jour-attente {
-  border-radius: 12px;
+  height: 96px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, var(--color-surface-sunken), var(--color-surface), var(--color-surface-sunken));
   background-size: 200% 100%;
   animation: point-du-jour-attente 1.2s linear infinite;
@@ -534,7 +559,6 @@
 }
 
 @media (max-width: 640px) {
-  .point-du-jour-liste { grid-template-columns: 1fr; }
   .accueil-bienvenue h1 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {

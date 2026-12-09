@@ -1,0 +1,54 @@
+/*
+ * Le point du jour, rangé pour être lu d'un coup d'œil : trois groupes
+ * (à traiter, à surveiller, à venir) et un libellé court par sujet.
+ * L'API RH décide quels sujets existent et les compte ; ce module ne fait
+ * que les ranger. L'API garde les phrases complètes : Band'IAkam s'en sert
+ * pour répondre. Un sujet inconnu d'ici reste affiché, dans « À traiter »,
+ * avec la phrase de l'API.
+ */
+
+const pluriel = (nombre, singulier, plurielForme) => (nombre > 1 ? plurielForme : singulier);
+
+// Le libellé court de chaque sujet, accordé au nombre.
+const LIBELLES = {
+  comptes_en_attente: (n) => pluriel(n, 'compte à valider', 'comptes à valider'),
+  demandes_sans_reponse: (n) => pluriel(n, 'réponse signée à saisir', 'réponses signées à saisir'),
+  demandes_applicables: (n) => pluriel(n, 'demande à appliquer', 'demandes à appliquer'),
+  dossiers_incomplets: (n) => pluriel(n, 'dossier incomplet', 'dossiers incomplets'),
+  demandes_impossibles: (n) => pluriel(n, 'demande impossible', 'demandes impossibles'),
+  releve_a_organiser: (n) => pluriel(n, 'poste sans successeur', 'postes sans successeur'),
+  anciennetes_du_mois: (n) => pluriel(n, 'ancienneté ce mois-ci', 'anciennetés ce mois-ci'),
+  retraites_de_l_annee: (n) => pluriel(n, 'retraite possible sous 12 mois', 'retraites possibles sous 12 mois'),
+  postes_se_liberent: (n) => pluriel(n, 'poste libéré dans l’année', 'postes libérés dans l’année'),
+};
+
+export const GROUPES = [
+  { id: 'traiter', titre: 'À traiter', codes: ['comptes_en_attente', 'demandes_sans_reponse', 'demandes_applicables', 'dossiers_incomplets'] },
+  { id: 'surveiller', titre: 'À surveiller', codes: ['demandes_impossibles', 'releve_a_organiser'] },
+  { id: 'venir', titre: 'À venir', codes: ['anciennetes_du_mois', 'retraites_de_l_annee', 'postes_se_liberent'] },
+];
+
+// Un rappel qui concerne presque tout le monde : une ligne discrète, à part.
+const RAPPELS = ['conges_a_poser'];
+
+/** Le libellé court d'un sujet, ou la phrase de l'API pour un sujet inconnu. */
+export function libelleCourt(item) {
+  return LIBELLES[item.code]?.(item.count) || item.label;
+}
+
+/**
+ * Range les sujets : { groupes: [{ id, titre, items }], rappels: [items] }.
+ * Un groupe vide n'est pas renvoyé ; l'ordre de l'API est gardé dans chaque groupe.
+ */
+export function rangerPointDuJour(items) {
+  const connus = new Set(GROUPES.flatMap((groupe) => groupe.codes).concat(RAPPELS));
+  const groupes = GROUPES
+    .map((groupe) => ({
+      id: groupe.id,
+      titre: groupe.titre,
+      items: items.filter((item) => groupe.codes.includes(item.code)
+        || (groupe.id === 'traiter' && !connus.has(item.code))),
+    }))
+    .filter((groupe) => groupe.items.length > 0);
+  return { groupes, rappels: items.filter((item) => RAPPELS.includes(item.code)) };
+}

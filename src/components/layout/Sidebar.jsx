@@ -44,7 +44,7 @@ const SECTIONS = [
   {
     titre: 'Documents',
     pages: [
-      { path: '/documents', label: 'Documents RH', icon: FileText, exact: true },
+      { path: '/documents', label: 'Documents', icon: FileText, exact: true },
     ],
   },
   {
@@ -157,13 +157,13 @@ export default function Sidebar({ user, open, onClose }) {
           }}
           aria-pressed={assistant.ouvert}
           aria-label={assistant.points > 0
-            ? `Band’IAkam, assistant RH : ${assistant.points} point${assistant.points > 1 ? 's' : ''} du jour`
-            : 'Band’IAkam, assistant RH'}
+            ? `Band’IAkam, assistant : ${assistant.points} point${assistant.points > 1 ? 's' : ''} du jour`
+            : 'Band’IAkam, assistant'}
         >
           <span className="sidebar-assistant-icon"><Sparkles size={17} aria-hidden="true" /></span>
           <span className="sidebar-assistant-text">
             <strong>Band’IAkam</strong>
-            <span>Assistant RH</span>
+            <span>Assistant</span>
           </span>
           {assistant.points > 0 && <span className="sidebar-count" aria-hidden="true">{assistant.points}</span>}
         </button>

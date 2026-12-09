@@ -132,28 +132,12 @@ export default function LoginPage({ onLogin }) {
     <main className="login-page">
       <section className="login-brand-panel">
         <div className="login-brand-content">
-          <LogoSygpers taille={58} ligne className="login-logo" />
+          <LogoSygpers taille={76} ligne className="login-logo" />
 
           <p className="login-eyebrow">
             {MINISTERE}
           </p>
-
-          <h1>
-            La gestion RH,
-            <br />
-            pensée autrement.
-          </h1>
-
-          <p className="login-brand-description">
-            Une plateforme centralisée pour consulter les agents,
-            suivre les carrières et exploiter les données RH avec
-            l'assistance de Band’IAkam.
-          </p>
         </div>
-
-        <p className="login-brand-footer">
-          Assistant RH intelligent
-        </p>
       </section>
 
       <section className="login-form-panel">
@@ -163,19 +147,7 @@ export default function LoginPage({ onLogin }) {
           </div>
 
           <div className="login-heading">
-            <p className="login-section-label">
-              ESPACE PROFESSIONNEL
-            </p>
-
-            <h2>
-              {isLogin ? 'Bienvenue' : 'Créer un compte'}
-            </h2>
-
-            <p>
-              {isLogin
-                ? 'Connectez-vous pour accéder à votre espace de gestion RH.'
-                : 'Créez votre compte à partir de votre matricule professionnel.'}
-            </p>
+            <h2>Bienvenue</h2>
           </div>
 
           <div className="login-mode-switch">
@@ -373,11 +345,11 @@ export default function LoginPage({ onLogin }) {
             </form>
           )}
 
-          <p className="login-note">
-            {isLogin
-              ? 'Accès réservé aux utilisateurs autorisés.'
-              : 'Le matricule permet d’identifier automatiquement votre fiche agent.'}
-          </p>
+          {!isLogin && (
+            <p className="login-note">
+              Le matricule permet d’identifier automatiquement votre fiche agent.
+            </p>
+          )}
         </div>
       </section>
     </main>

@@ -93,7 +93,7 @@ describe('Band’IAkam conversation API', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(api.createConversation()).rejects.toMatchObject({
-      message: 'Connectez-vous à votre compte RH pour utiliser Band’IAkam.',
+      message: 'Connectez-vous pour utiliser Band’IAkam.',
       status: 401,
     });
     expect(fetchMock).not.toHaveBeenCalled();

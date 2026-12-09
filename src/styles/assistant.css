@@ -619,22 +619,45 @@
   text-transform: none;
 }
 
+/* Trois groupes, comme sur l'accueil : la couleur est portée par le titre du groupe. */
+.assistant-todo-groupe { --ton: var(--color-brand); padding: 6px 6px 4px; }
+.assistant-todo-groupe.is-surveiller { --ton: var(--color-danger); }
+.assistant-todo-groupe.is-venir { --ton: var(--color-info); }
+.assistant-todo-groupe + .assistant-todo-groupe { border-top: 1px solid var(--color-border); }
+
+.assistant-todo-groupe-titre {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 6px 2px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.assistant-todo-groupe-titre::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ton);
+}
+
 .assistant-todo ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.assistant-todo li + li { border-top: 1px solid var(--color-border); }
-
-.assistant-todo button {
+.assistant-todo li button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 16px;
-  gap: 10px;
+  grid-template-columns: 2.4ch minmax(0, 1fr) 14px;
+  gap: 8px;
   align-items: center;
   width: 100%;
-  padding: 10px 12px;
+  height: 30px;
+  padding: 0 6px;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text);
   font-size: 14px;
@@ -642,17 +665,39 @@
   cursor: pointer;
 }
 
-.assistant-todo button:hover:not(:disabled) { background: var(--color-surface-sunken); }
+.assistant-todo li button:hover:not(:disabled) { background: var(--color-surface-sunken); }
 .assistant-todo button:disabled { cursor: default; opacity: 0.6; }
-.assistant-todo button svg { color: var(--color-text-muted); }
+.assistant-todo li button svg { color: var(--color-border-strong); }
 
 .assistant-todo-count {
-  min-width: 28px;
-  font-size: 15px;
-  font-weight: 600;
+  color: var(--ton);
+  font-size: 14px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+.assistant-todo-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Le rappel des congés, discret, en pied. */
+.assistant-todo-rappel {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 13px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.assistant-todo-rappel strong { color: var(--color-text); }
+.assistant-todo-rappel:hover:not(:disabled) { color: var(--color-brand); }
 
 /* Le point du jour en tête d'une conversation, avec sa croix */
 
