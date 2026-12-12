@@ -1,6 +1,7 @@
-// Actions proposées par Bandy (champ `actions` de sa réponse). Bandy ne fait
-// que proposer : l'utilisateur clique, et le garde de routes du front comme
-// l'API restent juges des droits.
+// Actions de Bandy (champ `actions` de sa réponse). Une page est proposée par
+// un bouton, ou ouverte aussitôt quand l'utilisateur l'a demandé (`ouvrir`) ;
+// formulaires et tâches à confirmer attendent toujours l'utilisateur. Le garde
+// de routes du front comme l'API restent juges des droits.
 
 import { getNavigableAgents } from './assistant-agents';
 
@@ -39,6 +40,10 @@ function navigationTarget(route, knownNames = new Map()) {
       ? 'Voir ces agents dans la page Agents'
       : path === '/postes' && params.has('poste')
         ? 'Ouvrir ce poste dans la Gestion des postes'
+      : path === '/documents' && params.has('document')
+        ? 'Ouvrir cette demande'
+      : path === '/documents' && rest
+        ? 'Voir ces demandes dans Documents'
       : ROUTE_LABELS.find(({ pattern }) => pattern.test(path))?.label || 'Ouvrir la page';
   return { route: rest ? `${path}?${rest}` : path, label };
 }
@@ -148,26 +153,40 @@ export function getPreparedActions(actions) {
 }
 
 /**
- * Actions de navigation affichables, une seule par page. knownAgents (les
- * agents de la recherche du même tour) donne le nom d'un agent dont Bandy
- * n'a pas transmis le nom.
+ * Pages affichables, une seule par route : les navigations (NAVIGATE) et les
+ * vues des consultations (VIEW : la page qui montre le résultat, avec les
+ * mêmes filtres). types choisit lesquelles. knownAgents (les agents de la
+ * recherche du même tour) donne le nom d'un agent dont Bandy n'a pas transmis
+ * le nom. `open` : l'utilisateur a demandé d'y aller.
  */
-export function getNavigationActions(actions, knownAgents = []) {
+export function getNavigationActions(actions, knownAgents = [], types = ['NAVIGATE']) {
   if (!Array.isArray(actions)) {
     return [];
   }
   const knownNames = new Map(knownAgents.map((agent) => [`/agents/${agent.id}`, agent.name]));
   const routes = new Map();
   for (const action of actions) {
-    if (action?.type !== 'NAVIGATE' || !isInternalRoute(action.route)) {
+    if (!types.includes(action?.type) || !isInternalRoute(action.route)) {
       continue;
     }
-    const target = navigationTarget(action.route, knownNames);
-    if (!routes.has(target.route)) {
+    const target = { ...navigationTarget(action.route, knownNames), ...(action.ouvrir === true ? { open: true } : {}) };
+    const existing = routes.get(target.route);
+    if (!existing) {
       routes.set(target.route, target);
+    } else if (target.open) {
+      existing.open = true;
     }
   }
   return [...routes.values()];
+}
+
+/**
+ * La page que Band'IAkam ouvre aussitôt avec sa réponse : la première que
+ * l'utilisateur a demandé d'ouvrir. Seulement à la réception de la réponse,
+ * jamais en relisant une conversation.
+ */
+export function getPageToOpen(reply) {
+  return reply?.navigation?.find((action) => action.open)?.route || null;
 }
 
 // Au-delà de ce nombre d'agents trouvés par un filtrage, la bulle ne montre
@@ -266,7 +285,10 @@ const TOOL_TRACES = {
   get_my_activities: () => 'Tes activités',
   get_my_tasks: () => 'Le point du jour',
   get_organization_info: () => 'Organisation',
-  list_documents: (result) => (Array.isArray(result) ? `Demandes · ${result.length}` : 'Demandes'),
+  list_documents: (result) => {
+    const total = Array.isArray(result) ? result.length : result?.Count ?? result?.value?.length;
+    return Number.isSafeInteger(total) ? `Demandes · ${total}` : 'Demandes';
+  },
   list_document_types: () => 'Types de demande',
   list_diploma_options: () => 'Référentiel des diplômes',
   simulate_career: () => 'Simulation de carrière',
@@ -330,11 +352,15 @@ export function buildBandyReply(response) {
   const confirmations = getConfirmationActions(response?.actions);
   const found = getNavigableAgents(response?.toolResults);
   const proposed = getNavigationActions(response?.actions, found);
+  // Les vues accompagnent un résultat : elles ne remplacent pas les cartes d'agents.
+  const views = getNavigationActions(response?.actions, found, ['VIEW'])
+    .filter((view) => !proposed.some(({ route }) => route === view.route));
   // Bandy a déjà proposé la page Agents restreinte à une recherche : pas de second bouton.
   const listProposed = proposed.some(({ route }) => /^\/agents\?(.*&)?recherche=/.test(route));
   const filteredList = listProposed ? null : getFilteredListAction(response?.toolResults);
-  const navigation = [...(filteredList ? [filteredList] : []), ...proposed];
-  const proposesAction = navigation.length > 0 || prepared.length > 0 || confirmations.length > 0;
+  const navigation = [...(filteredList ? [filteredList] : []), ...proposed, ...views];
+  const proposesAction = proposed.length > 0 || filteredList !== null
+    || prepared.length > 0 || confirmations.length > 0;
   // Seul le bouton de la liste complète est proposé, et l'utilisateur a demandé quelques agents : on les montre.
   const selection = proposed.length === 0 && prepared.length === 0 && confirmations.length === 0
     && isRequestedSelection(response?.toolResults);

@@ -236,6 +236,35 @@
   margin: -8px 0 26px;
 }
 
+/* Filtre venu de l'adresse (agent, période) : dit en clair, retirable d'un clic. */
+.documents-filtre-actif {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: -8px 0 18px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.documents-filtre-actif span {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.documents-filtre-actif button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .rf-chip {
   display: inline-flex;
   align-items: center;
@@ -340,7 +369,6 @@ button.rf-row {
 
 .rf-row.is-selected {
   background: color-mix(in srgb, var(--color-brand) 7%, var(--color-surface));
-  box-shadow: inset 3px 0 0 var(--color-brand);
 }
 
 .rf-tile {
@@ -2174,9 +2202,6 @@ button.rf-row {
   padding: 16px 22px; border-bottom: 1px solid var(--color-border); transition: background 0.18s;
 }
 .depart-poste:hover { background: color-mix(in srgb, var(--color-surface-sunken) 55%, transparent); }
-.depart-poste.is-urgent::before {
-  content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--color-danger);
-}
 .depart-visuel { display: flex; }
 .depart-icone, .depart-photo {
   width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
@@ -2345,44 +2370,72 @@ button.rf-row {
 .passation-attentions span { display: flex; align-items: flex-start; gap: 6px; color: var(--color-accent-strong); font-size: 12.5px; line-height: 1.4; }
 .passation-attentions svg { flex: none; margin-top: 2px; }
 .passation-bilan { padding: 4px 2px 0; }
-/* Choisir l'agent : le premier geste de la fenêtre, mis en avant. */
-.passation-recherche {
-  position: relative; display: grid; gap: 8px; padding: 14px 16px;
+/* Choisir l'agent : le premier geste de la fenêtre, mis en avant.
+   La liste s'ouvre dans la fenêtre, sous le champ, avec ses filtres. */
+.selecteur-agent {
+  display: grid; gap: 8px; padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--color-brand) 30%, transparent); border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--color-brand) 7%, var(--color-surface));
 }
-.passation-recherche-titre { font: 600 15px var(--font-ui); color: var(--color-text); }
-.passation-recherche-champ { position: relative; display: flex; align-items: center; }
-.passation-recherche-champ svg { position: absolute; left: 14px; color: var(--color-brand); pointer-events: none; }
-.passation-recherche-champ input {
+.selecteur-agent-titre { font: 600 15px var(--font-ui); color: var(--color-text); }
+.selecteur-agent-champ { position: relative; display: flex; align-items: center; }
+.selecteur-agent-champ svg { position: absolute; left: 14px; color: var(--color-brand); pointer-events: none; }
+.selecteur-agent-champ input {
   width: 100%; height: 46px; padding: 0 14px 0 42px; box-sizing: border-box;
   border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
   background: var(--color-surface); color: var(--color-text); font: 500 15px var(--font-ui);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.passation-recherche-champ input:focus {
+.selecteur-agent-champ input:focus {
   outline: none; border-color: var(--color-brand);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 18%, transparent);
 }
-.passation-recherche-resultats {
-  position: absolute; top: calc(100% - 8px); left: 16px; right: 16px; z-index: 3;
-  max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none;
-  border: 1px solid var(--color-border); border-radius: var(--radius-md);
-  background: var(--color-surface); box-shadow: var(--shadow-lift);
+.selecteur-agent-panneau {
+  display: grid; gap: 8px; padding: 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-surface);
   animation: sidebar-menu 160ms var(--ease-out) both;
 }
-.passation-recherche-resultats li {
-  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer;
+.selecteur-agent-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.selecteur-agent-filtres select {
+  flex: 1 1 120px; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: 13px var(--font-ui);
 }
-.passation-recherche-resultats li.is-actif { background: var(--color-surface-sunken); }
-.passation-recherche-photo {
-  width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+.selecteur-agent-case { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text); }
+.selecteur-agent-compte { margin-left: auto; color: var(--color-text-muted); font-size: 12.5px; }
+.selecteur-agent-liste { max-height: 320px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.selecteur-agent-liste ul { margin: 0; padding: 0; list-style: none; }
+.selecteur-agent-groupe {
+  position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: 8px;
+  margin: 0; padding: 6px 8px 4px; background: var(--color-surface);
+  color: var(--color-text-muted); font-size: 12px; font-weight: 600;
+}
+.selecteur-agent-groupe span { font-weight: 500; }
+.selecteur-agent-ligne {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer;
+}
+.selecteur-agent-ligne.is-actif { background: var(--color-surface-sunken); }
+.selecteur-agent-photo {
+  width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
   border-radius: 50%; background: var(--color-surface-sunken); color: var(--color-text-muted); font: 600 12px var(--font-ui);
 }
-.passation-recherche-photo img { width: 100%; height: 100%; object-fit: cover; }
-.passation-recherche-texte { display: grid; gap: 1px; min-width: 0; }
-.passation-recherche-texte strong { font-size: 14px; }
-.passation-recherche-texte small { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.selecteur-agent-photo img { width: 100%; height: 100%; object-fit: cover; }
+.selecteur-agent-texte { display: grid; gap: 1px; min-width: 0; }
+.selecteur-agent-texte strong { font-size: 14px; }
+.selecteur-agent-texte small { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.selecteur-agent-marques { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.selecteur-agent-marques span { padding: 2px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.selecteur-agent-marques .is-suggere { background: var(--color-success-soft); color: var(--color-success); }
+.selecteur-agent-marques .is-conge { background: var(--color-info-soft); color: var(--color-info); }
+.selecteur-agent-marques .is-alerte { background: var(--color-danger-soft); color: var(--color-danger); }
+.selecteur-agent-grade { color: var(--color-text-muted); font: 500 12px var(--font-mono); white-space: nowrap; }
+.selecteur-agent-vide { padding: 14px 8px; color: var(--color-text-muted); font-size: 13px; }
+@media (max-width: 600px) {
+  .selecteur-agent-ligne { grid-template-columns: 32px minmax(0, 1fr); }
+  .selecteur-agent-marques, .selecteur-agent-grade { grid-column: 2; justify-content: flex-start; }
+  .selecteur-agent-filtres select { flex: 1 1 45%; }
+}
+@media (prefers-reduced-motion: reduce) { .selecteur-agent-panneau { animation: none; } }
 /* Votre choix, puis les suggestions : deux groupes séparés d'un filet. */
 .passation-groupe { display: grid; gap: 10px; min-width: 0; }
 .passation-suggestions { padding-top: 14px; border-top: 1px solid var(--color-border); }

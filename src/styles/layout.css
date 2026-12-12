@@ -223,17 +223,6 @@
   font-weight: 600;
 }
 
-/* Un filet doré marque la page en cours. */
-.sidebar-link.is-active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--color-menu-accent);
-}
 
 .sidebar-link-label {
   min-width: 0;
@@ -407,7 +396,7 @@
 
 /* Le menu glisse en place au premier affichage. */
 .app-sidebar {
-  animation: sidebar-entree 360ms var(--ease-out) both;
+  animation: sidebar-entree 360ms var(--ease-out) backwards;
 }
 
 @keyframes sidebar-entree {
@@ -422,15 +411,6 @@
 
 .sidebar-link:hover svg {
   transform: translateX(2px);
-}
-
-/* Le filet doré de la page en cours se déploie. */
-.sidebar-link.is-active::before {
-  animation: sidebar-marque 260ms var(--ease-out) both;
-}
-
-@keyframes sidebar-marque {
-  from { opacity: 0; transform: scaleY(0.3); }
 }
 
 /* Band'IAkam : l'étincelle s'anime au survol ; s'il a des points du jour,
@@ -471,14 +451,15 @@
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
 }
 
-/* Chaque page apparaît en douceur. */
+/* Chaque page apparaît en douceur. « backwards » et non « both » : une
+   transformation qui resterait appliquée ferait de la page le cadre des
+   fenêtres en position fixe (voile partiel, fenêtre placée en bas). */
 .app-content > * {
-  animation: rf-rise 320ms var(--ease-out) both;
+  animation: rf-rise 320ms var(--ease-out) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar,
-  .sidebar-link.is-active::before,
   .sidebar-assistant-icon,
   .sidebar-create-menu,
   .app-content > * {

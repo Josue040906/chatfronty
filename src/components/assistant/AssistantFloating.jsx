@@ -28,7 +28,7 @@ import {
   confirmPendingAction,
   cancelPendingAction,
 } from '../../api/assistant';
-import { buildBandyReply, confirmationOutcomeMessage } from './assistant-actions';
+import { buildBandyReply, confirmationOutcomeMessage, getPageToOpen } from './assistant-actions';
 import { prefillNavigationState } from '../../utils/bandyPrefill';
 import {
   clearStoredConversation,
@@ -506,6 +506,14 @@ export default function AssistantFloating({ user }) {
     setExpanded(false);
     setHistoryOpen(false);
     navigate(route, state ? { state } : undefined);
+  }, [navigate]);
+
+  // La page que l'utilisateur a demandé d'ouvrir : elle s'ouvre avec la réponse,
+  // et Band'IAkam reste ouvert (en taille normale) pour la suite de l'échange.
+  const openRequestedPage = useCallback((route) => {
+    setExpanded(false);
+    setHistoryOpen(false);
+    navigate(route);
   }, [navigate]);
 
   useEffect(() => {
@@ -1013,6 +1021,10 @@ export default function AssistantFloating({ user }) {
       )));
       setFailedSend(null);
       setSendError('');
+      const pageToOpen = getPageToOpen(buildBandyReply(response));
+      if (pageToOpen) {
+        openRequestedPage(pageToOpen);
+      }
     } catch (error) {
       setChats((previous) => previous.map((chat) => (
         chat.id === conversationId

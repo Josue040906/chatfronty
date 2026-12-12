@@ -159,7 +159,6 @@
   color: var(--color-text);
   text-align: left;
   font-family: inherit;
-  box-shadow: inset 4px 0 0 var(--org-direction);
   cursor: pointer;
   transition: transform 0.25s var(--ease-out), box-shadow 0.25s;
 }
@@ -203,16 +202,6 @@
   transition: transform 0.25s var(--ease-out), box-shadow 0.25s, border-color 0.25s;
 }
 
-.org-service-node::before {
-  content: '';
-  position: absolute;
-  left: -1.5px;
-  top: 16px;
-  bottom: 16px;
-  width: 4px;
-  border-radius: 4px;
-  background: var(--org-service);
-}
 
 .org-service-node:hover {
   border-color: var(--org-service);
@@ -272,7 +261,6 @@
   border: 1px solid color-mix(in srgb, var(--org-division) 30%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, var(--org-division) 7%, var(--color-surface));
-  box-shadow: inset 3px 0 0 var(--org-division);
   color: var(--color-text);
   text-align: left;
   font-family: inherit;
@@ -283,7 +271,7 @@
   border-color: var(--org-division);
   background: color-mix(in srgb, var(--org-division) 13%, var(--color-surface));
 }
-.org-division-node.is-selected { border-color: var(--org-division); box-shadow: inset 3px 0 0 var(--org-division), 0 0 0 1px var(--org-division); }
+.org-division-node.is-selected { border-color: var(--org-division); box-shadow: 0 0 0 1px var(--org-division); }
 .org-division-node:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-accent) 45%, transparent); outline-offset: 2px; }
 .org-division-copy { min-width: 0; flex: 1; display: grid; gap: 2px; }
 .org-division-copy strong {
@@ -324,22 +312,19 @@
 
 .org-legend-item { display: inline-flex; align-items: center; gap: 8px; }
 .org-legend-item i { width: 22px; height: 15px; border-radius: 4px; box-sizing: border-box; }
-/* Chaque pastille reprend l'aspect de la carte du niveau : fond teinté et filet à gauche. */
+/* Chaque pastille reprend l'aspect de la carte du niveau : fond teinté et bordure de sa couleur. */
 .org-legend-ministry { background: var(--color-menu); }
 .org-legend-direction {
   border: 1px solid color-mix(in srgb, var(--org-direction) 55%, transparent);
   background: color-mix(in srgb, var(--org-direction) 14%, var(--color-surface));
-  box-shadow: inset 3px 0 0 var(--org-direction);
 }
 .org-legend-service {
   border: 1px solid color-mix(in srgb, var(--org-service) 40%, transparent);
   background: color-mix(in srgb, var(--org-service) 10%, var(--color-surface));
-  box-shadow: inset 3px 0 0 var(--org-service);
 }
 .org-legend-division {
   border: 1px solid color-mix(in srgb, var(--org-division) 35%, transparent);
   background: color-mix(in srgb, var(--org-division) 9%, var(--color-surface));
-  box-shadow: inset 3px 0 0 var(--org-division);
 }
 .org-legend-note { margin-left: auto; }
 
@@ -493,7 +478,6 @@
 .org-liste-direction { border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); overflow: hidden; }
 .org-liste-direction summary {
   display: grid; gap: 2px; padding: 14px 16px; cursor: pointer; list-style: none;
-  border-left: 4px solid var(--color-accent);
 }
 .org-liste-direction summary::-webkit-details-marker { display: none; }
 .org-liste-direction summary strong { font-size: 15px; color: var(--color-text); }

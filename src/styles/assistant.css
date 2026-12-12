@@ -960,7 +960,6 @@
 
 .assistant-history-item-active {
   background: var(--assistant-row-hover);
-  box-shadow: inset 3px 0 0 var(--color-brand);
 }
 
 /* Renommer, supprimer : posés sur la fin de la ligne, visibles au survol. */

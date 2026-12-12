@@ -8,7 +8,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { getAgents } from '../../api/agents';
 import useUrlFilter from '../../hooks/useUrlFilter';
@@ -213,8 +213,18 @@ export default function DocumentsPage({ user }) {
   const [error, setError] = useState('');
   const toast = useToast();
   const { proposerApres } = useMessageAgent();
-  const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState('TOUS');
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('agent') || '');
+  // Les filtres portés par l'adresse sont ceux de la liste des demandes de l'API
+  // (statut, type, employe, du, au) : Band'IAkam ouvre ainsi la liste qu'il vient
+  // de consulter, avec les mêmes filtres. « agent » remplit la recherche ;
+  // « document » ouvre une demande précise.
+  const [params, setParams] = useSearchParams();
+  const [typeParam, setTypeParam] = useUrlFilter('type', null, 'TOUS');
+  const [employeFilter] = useUrlFilter('employe', null, '');
+  const periodeDu = params.get('du') || '';
+  const periodeAu = params.get('au') || '';
+  const agentDemande = params.get('agent') || '';
+  const documentDemande = params.get('document') || '';
   const [statusFilter, setStatusFilter] = useUrlFilter('statut', statusCodes, 'TOUS');
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [openingPdfId, setOpeningPdfId] = useState(null);
@@ -276,6 +286,33 @@ export default function DocumentsPage({ user }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, documents, demandeCreee]);
 
+  // Le type de l'adresse est un code (CONGE) ou un identifiant ; la liste déroulante garde l'identifiant.
+  const typeFilter = useMemo(() => {
+    if (typeParam === 'TOUS') return 'TOUS';
+    const type = types.find((item) => item.code === typeParam || String(item.id) === typeParam);
+    return type ? String(type.id) : 'TOUS';
+  }, [typeParam, types]);
+
+  function setTypeFilter(id) {
+    setTypeParam(id === 'TOUS' ? 'TOUS' : types.find((item) => String(item.id) === id)?.code || id);
+  }
+
+  const retirerParametres = useCallback((noms) => {
+    setParams((current) => {
+      const updated = new URLSearchParams(current);
+      noms.forEach((nom) => updated.delete(nom));
+      return updated;
+    }, { replace: true });
+  }, [setParams]);
+
+  // Un agent désigné par son nom ou son matricule remplit la recherche, aussi
+  // quand Band'IAkam change l'adresse alors que la page est déjà ouverte.
+  const [agentVu, setAgentVu] = useState(agentDemande);
+  if (agentDemande !== agentVu) {
+    setAgentVu(agentDemande);
+    if (agentDemande) setSearch(agentDemande);
+  }
+
   const typeById = useMemo(
     () => new Map(types.map((type) => [String(type.id), type])),
     [types]
@@ -286,18 +323,24 @@ export default function DocumentsPage({ user }) {
   );
 
   const filteredDocuments = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('fr');
+    // Chaque mot doit figurer : « Mialy Razanadrakoto » trouve l'agent dans un ordre ou dans l'autre.
+    const words = search.trim().toLocaleLowerCase('fr').split(/\s+/).filter(Boolean);
 
     return documents.filter((item) => {
       const typeMatches =
         typeFilter === 'TOUS' || String(item.typeDocumentId) === typeFilter;
       if (!typeMatches) return false;
+      if (employeFilter && String(item.employeId) !== employeFilter) return false;
+      if (periodeDu || periodeAu) {
+        const jour = String(item.dateDocument || item.dateCreation || '').slice(0, 10);
+        if (!jour || (periodeDu && jour < periodeDu) || (periodeAu && jour > periodeAu)) return false;
+      }
       if (statusFilter === APPLICABLE || statusFilter === BLOQUE) {
         if (documentPhase(item).code !== statusFilter) return false;
       } else if (statusFilter !== 'TOUS' && item.statut !== statusFilter) {
         return false;
       }
-      if (!query) return true;
+      if (words.length === 0) return true;
 
       const type = typeById.get(String(item.typeDocumentId));
       const agent = agentById.get(String(item.employeId));
@@ -314,9 +357,20 @@ export default function DocumentsPage({ user }) {
         .join(' ')
         .toLocaleLowerCase('fr');
 
-      return searchable.includes(query);
+      return words.every((word) => searchable.includes(word));
     });
-  }, [agentById, documents, search, statusFilter, typeById, typeFilter]);
+  }, [agentById, documents, employeFilter, periodeAu, periodeDu, search, statusFilter, typeById, typeFilter]);
+
+  // L'agent et la période choisis depuis Band'IAkam, dits en clair au-dessus de la liste.
+  const filtreAgent = employeFilter ? agentById.get(employeFilter) : null;
+  const nomFiltre = employeFilter
+    ? (filtreAgent ? `${filtreAgent.prenom || ''} ${filtreAgent.nom || ''}`.trim() : 'l’agent choisi')
+    : '';
+  const periodeFiltre = periodeDu && periodeAu ? `du ${formatDate(periodeDu)} au ${formatDate(periodeAu)}`
+    : periodeDu ? `depuis le ${formatDate(periodeDu)}` : periodeAu ? `jusqu’au ${formatDate(periodeAu)}` : '';
+  const filtreActif = nomFiltre || periodeFiltre
+    ? ['Demandes', nomFiltre && `de ${nomFiltre}`, periodeFiltre].filter(Boolean).join(' ')
+    : '';
 
   const statusCounts = useMemo(() => {
     const counts = { TOUS: documents.length };
@@ -442,6 +496,16 @@ export default function DocumentsPage({ user }) {
     }
   }
 
+  // Une demande désignée par l'adresse (par exemple depuis Band'IAkam) s'ouvre une fois la liste chargée.
+  useEffect(() => {
+    if (loading || !documentDemande) return;
+    const demande = documents.find((item) => String(item.id) === documentDemande);
+    if (demande) selectDocument(demande);
+    else toast.erreur('Cette demande n’est pas dans la liste.');
+    retirerParametres(['document']);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, documentDemande, documents]);
+
   function getAgentName(documentData) {
     const agent = agentById.get(String(documentData.employeId));
     if (!agent) return 'Agent non retrouvé';
@@ -505,6 +569,16 @@ export default function DocumentsPage({ user }) {
           <ChevronDown size={16} aria-hidden="true" />
         </label>
       </div>
+
+      {filtreActif && (
+        <p className="documents-filtre-actif">
+          <span>{filtreActif}</span>
+          <button type="button" onClick={() => retirerParametres(['employe', 'du', 'au'])}>
+            <X size={14} aria-hidden="true" />
+            Retirer ce filtre
+          </button>
+        </p>
+      )}
 
       <div className="rf-chips" role="group" aria-label="Filtrer par statut">
         {statusFilters.map((chip) => (

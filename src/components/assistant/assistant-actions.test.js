@@ -5,6 +5,7 @@ import {
   getConfirmationActions,
   getFilteredListAction,
   getNavigationActions,
+  getPageToOpen,
   getPreparedActions,
   getStatistics,
   getTodoItems,
@@ -373,5 +374,61 @@ describe('getToolTrace', () => {
     ])).toEqual(['Recherche d’agents · 2 résultats', 'Fiche d’agent']);
     expect(getToolTrace([{ name: 'search_agents', result: { total: 1 } }])).toEqual(['Recherche d’agents · 1 résultat']);
     expect(getToolTrace(undefined)).toEqual([]);
+  });
+});
+
+describe('vues des consultations et pages ouvertes', () => {
+  const agentsTrouves = [{
+    name: 'search_agents',
+    arguments: { criteriaJson: '{"must":[{"field":"nom","operator":"FUZZY_PERSON","value":"Rabe"}],"limit":4}' },
+    result: { total: 1, agents: [{ id: 3, prenom: 'Hery', nom: 'Rabe', score_correspondance: 0.9 }] },
+  }];
+
+  it('montre la vue d’une consultation sans masquer les cartes d’agents', () => {
+    const reply = buildBandyReply({
+      toolResults: agentsTrouves,
+      actions: [{ type: 'VIEW', tool: 'list_documents', route: '/documents?statut=CREE' }],
+    });
+    expect(reply.agents).toHaveLength(1);
+    expect(reply.navigation).toEqual([{ route: '/documents?statut=CREE', label: 'Voir ces demandes dans Documents' }]);
+    expect(getPageToOpen(reply)).toBeNull();
+  });
+
+  it('ouvre la page demandée, une seule fois même proposée deux fois', () => {
+    const reply = buildBandyReply({
+      actions: [
+        { type: 'VIEW', tool: 'list_documents', route: '/documents?statut=CREE' },
+        { type: 'NAVIGATE', tool: 'open_page', route: '/documents?statut=CREE', ouvrir: true },
+      ],
+    });
+    expect(reply.navigation).toHaveLength(1);
+    expect(getPageToOpen(reply)).toBe('/documents?statut=CREE');
+  });
+
+  it('n’ouvre jamais une route externe, même demandée', () => {
+    const reply = buildBandyReply({
+      actions: [{ type: 'VIEW', tool: 'x', route: 'https://evil.test/documents', ouvrir: true }],
+    });
+    expect(reply.navigation).toEqual([]);
+    expect(getPageToOpen(reply)).toBeNull();
+  });
+
+  it('n’ouvre rien pour un formulaire ou une tâche à confirmer', () => {
+    const reply = buildBandyReply({
+      actions: [{ type: 'PREPARE', tool: 'prepare_agent_update', route: '/agents/3', fields: { telephone: '034' }, ouvrir: true }],
+    });
+    expect(getPageToOpen(reply)).toBeNull();
+    expect(reply.prepared).toHaveLength(1);
+  });
+
+  it('nomme le bouton d’une demande précise', () => {
+    expect(getNavigationActions([{ type: 'NAVIGATE', route: '/documents?document=12' }]))
+      .toEqual([{ route: '/documents?document=12', label: 'Ouvrir cette demande' }]);
+  });
+
+  it('compte les demandes quelle que soit la forme de la réponse', () => {
+    expect(getToolTrace([{ name: 'list_documents', result: { value: [{}, {}, {}], Count: 3 } }]))
+      .toEqual(['Demandes · 3']);
+    expect(getToolTrace([{ name: 'list_documents', result: [{}] }])).toEqual(['Demandes · 1']);
   });
 });

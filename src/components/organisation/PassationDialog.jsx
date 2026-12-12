@@ -1,13 +1,13 @@
 import LienAgent from '../agents/LienAgent';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, FileSignature, Search, X } from 'lucide-react';
-import { getAgents } from '../../api/agents';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, FileSignature, X } from 'lucide-react';
 import { analyserCandidat, getReleve as getCandidats } from '../../api/postes';
 import { designerReleve, retirerReleve } from '../../api/releve';
 import { formatJour } from '../../utils/documentCycle';
 import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
 import PersonPhoto from '../agents/PersonPhoto';
+import SelecteurAgent from './SelecteurAgent';
 import { useToast } from '../ui/toastContext';
 
 const PREPARATIONS = [
@@ -104,108 +104,6 @@ function CarteCandidat({ agent, rang, choisi, groupe, onChoisir }) {
   );
 }
 
-const normaliser = (texte) => String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-/**
- * Choisir l'agent : n'importe quel agent en activité, par son nom, son
- * matricule, son poste ou son service. Flèches et Entrée pour choisir au clavier.
- */
-function RechercheAgent({ exclus, onChoisir, disabled, focusAuto }) {
-  const [agents, setAgents] = useState(null);
-  const [saisie, setSaisie] = useState('');
-  const [ouvert, setOuvert] = useState(false);
-  const [actif, setActif] = useState(0);
-  const champ = useId();
-  const liste = useId();
-
-  function charger() {
-    if (agents) return;
-    getAgents().then(setAgents).catch(() => setAgents([]));
-  }
-
-  const recherche = normaliser(saisie.trim());
-  const resultats = recherche.length < 2 || !agents ? [] : agents
-    .filter((agent) => !exclus.has(agent.id) && !agent.date_retraite && !agent.date_depart)
-    .filter((agent) => normaliser(`${agent.prenom} ${agent.nom} ${agent.matricule} ${agent.poste} ${agent.service}`).includes(recherche))
-    .slice(0, 8);
-
-  function choisir(agent) {
-    onChoisir(agent.id);
-    setSaisie('');
-    setOuvert(false);
-  }
-
-  function clavier(event) {
-    if (!resultats.length) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActif((index) => (index + 1) % resultats.length);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActif((index) => (index - 1 + resultats.length) % resultats.length);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      choisir(resultats[Math.min(actif, resultats.length - 1)]);
-    } else if (event.key === 'Escape') {
-      event.stopPropagation();
-      setOuvert(false);
-    }
-  }
-
-  const visible = ouvert && resultats.length > 0;
-  return (
-    <div className="passation-recherche">
-      <label htmlFor={champ} className="passation-recherche-titre">Choisir un agent</label>
-      <div className="passation-recherche-champ">
-        <Search size={18} aria-hidden="true" />
-        <input
-          id={champ}
-          type="search"
-          role="combobox"
-          aria-expanded={visible}
-          aria-controls={liste}
-          aria-autocomplete="list"
-          aria-activedescendant={visible ? `${liste}-${actif}` : undefined}
-          value={saisie}
-          placeholder="Nom, matricule, poste ou service"
-          autoComplete="off"
-          autoFocus={focusAuto}
-          disabled={disabled}
-          onFocus={() => { charger(); setOuvert(true); }}
-          onChange={(event) => { charger(); setSaisie(event.target.value); setActif(0); setOuvert(true); }}
-          onKeyDown={clavier}
-        />
-      </div>
-      {visible && (
-        <ul id={liste} role="listbox" className="passation-recherche-resultats">
-          {resultats.map((agent, index) => (
-            <li
-              key={agent.id}
-              id={`${liste}-${index}`}
-              role="option"
-              aria-selected={index === actif}
-              className={index === actif ? 'is-actif' : ''}
-              onMouseEnter={() => setActif(index)}
-              onMouseDown={(event) => { event.preventDefault(); choisir(agent); }}
-            >
-              <span className="passation-recherche-photo" aria-hidden="true">
-                <PersonPhoto src={getEmployeePhotoUrl(agent.photo)} alt="" initials={getEmployeeInitials(agent)} />
-              </span>
-              <span className="passation-recherche-texte">
-                <strong>{agent.prenom} {agent.nom}</strong>
-                <small>{[agent.matricule, agent.poste, agent.service].filter(Boolean).join(' · ')}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {ouvert && recherche.length >= 2 && agents && resultats.length === 0 && (
-        <p className="passation-aide">Aucun agent en activité ne correspond.</p>
-      )}
-    </div>
-  );
-}
-
 /**
  * Pourvoir un poste, en deux étapes :
  * 1. qui peut l'occuper (les candidats classés par l'API, avec leur photo et leurs raisons) ;
@@ -232,6 +130,8 @@ export default function PassationDialog({ poste, onClose, onChange }) {
   const [horsListe, setHorsListe] = useState(null);
   const [analyseEnCours, setAnalyseEnCours] = useState(false);
   const partant = poste.titulaires_partants?.[0];
+  // Les titulaires actuels ne peuvent pas se succéder à eux-mêmes.
+  const titulaires = useMemo(() => new Set((poste.titulaires_partants || []).map((titulaire) => titulaire.id)), [poste]);
 
   useEffect(() => {
     let actif = true;
@@ -379,8 +279,10 @@ export default function PassationDialog({ poste, onClose, onChange }) {
         {etape === 1 && (
           <fieldset className="passation-candidats">
             <legend className="ui-visually-hidden">Choisir l’agent</legend>
-            <RechercheAgent
-              exclus={new Set((poste.titulaires_partants || []).map((titulaire) => titulaire.id))}
+            <SelecteurAgent
+              poste={poste}
+              exclus={titulaires}
+              suggestions={candidats.liste || []}
               onChoisir={choisirLibrement}
               disabled={analyseEnCours || envoi}
               focusAuto={!plan}

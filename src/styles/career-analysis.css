@@ -806,7 +806,7 @@
 .action-directe-texte { display: grid; gap: 2px; min-width: 0; }
 .action-directe-texte strong { font: 600 15px / 1.2 var(--font-ui); }
 .action-directe-texte small { font-size: 12px; color: var(--color-text-muted); overflow-wrap: anywhere; }
-.action-directe.is-pret { border-color: var(--color-accent); box-shadow: inset 3px 0 0 var(--color-accent); }
+.action-directe.is-pret { border-color: var(--color-accent); }
 .action-directe.is-actif { border-color: var(--color-accent-strong); box-shadow: 0 0 0 1px var(--color-accent-strong); }
 .action-directe-pastille {
   position: absolute; top: 10px; right: 10px; width: 9px; height: 9px; border-radius: 50%;
@@ -859,9 +859,8 @@
 .career-historiques-tete .rf-chip span { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .career-historiques-tete .career-action-button { height: 36px; padding: 0 14px; }
 
-/* L'historique dit le type d'emploi de chaque période : pastille et filet de sa couleur. */
+/* L'historique dit le type d'emploi de chaque période : une pastille de sa couleur. */
 .career-analysis-page .career-timeline-item[class*='type-'] .career-timeline-marker { background: var(--type); }
-.career-timeline-item[class*='type-'] .career-timeline-content { border-left: 3px solid var(--type-soft); padding-left: 12px; }
 .career-timeline-content p .type-emploi-badge { margin-right: 8px; }
 .career-analysis-page .career-timeline-item.is-reclassement .career-timeline-marker { background: var(--chart-5); }
 
