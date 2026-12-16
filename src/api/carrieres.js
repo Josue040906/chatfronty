@@ -98,7 +98,18 @@ export async function getRetraiteAnalyse(employeId) {
   return apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/retraite`);
 }
 
-/** Départ à la retraite immédiat (même effet qu'une demande de retraite appliquée). */
+/** Décisions de carrière de l'agent : programmées (à venir) d'abord, puis appliquées, annulées ou en échec. */
+export async function getDecisionsProgrammees(employeId) {
+  const lignes = await apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/decisions-programmees`);
+  return Array.isArray(lignes) ? lignes : [];
+}
+
+/** Annule une décision programmée : elle ne s'appliquera pas. */
+export async function annulerDecisionProgrammee(id, motif) {
+  return apiPost(`/api/decisions-programmees/${encodeURIComponent(id)}/annulation`, { motif: motif || null });
+}
+
+/** Départ à la retraite : appliqué aujourd'hui, ou programmé à sa date d'effet. */
 export async function prendreRetraite(employeId, dateEffet, acte) {
   return apiPost(`/api/carrieres/employes/${encodeURIComponent(employeId)}/retraite`, { dateEffet, ...acte });
 }
@@ -114,7 +125,7 @@ export async function getTitularisation(employeId) {
   return apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/titularisation`);
 }
 
-/** Titularisation immédiate (même effet qu'une demande de titularisation appliquée). */
+/** Titularisation : appliquée aujourd'hui, ou programmée à sa date d'effet. */
 export async function titulariser(employeId, dateEffet, acte) {
   return apiPost(`/api/carrieres/employes/${encodeURIComponent(employeId)}/titularisation`, { dateEffet, ...acte });
 }

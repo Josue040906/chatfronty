@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Cake,
+  CalendarClock,
   Hourglass,
   Palmtree,
   Phone,
@@ -113,14 +114,6 @@ function normalizeDiplomaOptions(options) {
   );
 }
 
-function nextDateInputValue(value) {
-  const date = dateInputValue(value);
-  if (!date) return '';
-  const nextDay = new Date(`${date}T00:00:00Z`);
-  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-  return nextDay.toISOString().slice(0, 10);
-}
-
 function formatMonths(months) {
   if (months === null || months === undefined) return '—';
   const years = Math.floor(months / 12);
@@ -164,8 +157,26 @@ function emptyCareerAnalysis(employeId) {
   };
 }
 
+/**
+ * Un avancement pas encore possible aujourd'hui, seulement faute d'ancienneté :
+ * il se programme pour une date d'effet à partir du jour où elle sera atteinte.
+ */
+function avancementProgrammable(type, proposal) {
+  return type === 'avancement'
+    && proposal?.eligible === false
+    && Boolean(proposal.possibleLe)
+    && proposal.echelonSuivant?.echelonOrdre != null;
+}
+
+/** La première date d'effet possible : aujourd'hui, ou le jour où l'ancienneté est atteinte s'il est plus tard. */
+function premiereDateEffet(type, proposal) {
+  const today = todayInputValue();
+  const possible = type === 'avancement' ? dateInputValue(proposal?.possibleLe) : '';
+  return possible && possible > today ? possible : today;
+}
+
 function hasRequiredProposalData(type, proposal) {
-  if (proposal?.eligible !== true) {
+  if (proposal?.eligible !== true && !avancementProgrammable(type, proposal)) {
     return false;
   }
 
@@ -599,6 +610,7 @@ export default function CareerAnalysisPage({ user }) {
         diplomasRequest,
       ]);
       setProposal(result);
+      setEffectDate(premiereDateEffet(type, result));
       if (diplomasResult?.result) {
         setDiplomas(diplomasResult.result);
         setDiplomasError('');
@@ -669,8 +681,8 @@ export default function CareerAnalysisPage({ user }) {
       setFormError('Le service, le poste et la date d’effet sont obligatoires.');
       return;
     }
-    if (assignmentForm.dateEffet > todayInputValue()) {
-      setFormError('La date d’effet ne peut pas être dans le futur.');
+    if (assignmentForm.dateEffet < todayInputValue()) {
+      setFormError('La date d’effet ne peut pas être passée : choisissez aujourd’hui ou une date à venir.');
       return;
     }
     if (savingRef.current) return;
@@ -716,6 +728,14 @@ export default function CareerAnalysisPage({ user }) {
       setFormError('La date d’effet est obligatoire.');
       return;
     }
+    if (effectDate < todayInputValue()) {
+      setFormError('La date d’effet ne peut pas être passée : choisissez aujourd’hui ou une date à venir.');
+      return;
+    }
+    if (effectDate < premiereDateEffet(dialog, proposal)) {
+      setFormError(`L’ancienneté requise sera atteinte le ${formatDate(proposal.possibleLe)} : la date d’effet ne peut pas la précéder.`);
+      return;
+    }
     if (effectDate < dateInputValue(proposal.situationActuelle?.dateDebut)) {
       setFormError(
         'La date d’effet doit être postérieure au début de la situation actuelle.'
@@ -732,8 +752,8 @@ export default function CareerAnalysisPage({ user }) {
         successMessage = result?.message
           || 'Le reclassement a été enregistré.';
       } else {
-        await confirmAvancement(id, effectDate, acte);
-        successMessage = 'L’avancement d’échelon a été enregistré.';
+        const result = await confirmAvancement(id, effectDate, acte);
+        successMessage = result?.programmee ? result.message : 'L’avancement d’échelon a été enregistré.';
       }
       setDialog('');
       setProposal(null);
@@ -1252,7 +1272,7 @@ export default function CareerAnalysisPage({ user }) {
                         <input
                           type="date"
                           required
-                          max={todayInputValue()}
+                          min={todayInputValue()}
                           value={assignmentForm.dateEffet}
                           onChange={(event) => setAssignmentForm((current) => ({
                             ...current,
@@ -1425,6 +1445,12 @@ export default function CareerAnalysisPage({ user }) {
                         <p className="career-proposal-summary">Ancienneté : {formatMonths(proposal.moisEcoules)}. Condition : {proposal.dureeMinMois == null ? 'durée minimale non renseignée' : `${proposal.dureeMinMois} mois`}.</p>
                       </>
                     )}
+                    {avancementProgrammable(dialog, proposal) ? (
+                      <div className="career-condition satisfied">
+                        <CalendarClock size={18} />
+                        <strong>Programmable : ancienneté atteinte le {formatDate(proposal.possibleLe)}</strong>
+                      </div>
+                    ) : (
                     <div className={`career-condition ${proposal.eligible === true || proposal.resultCode === 'ALREADY_CLASSIFIED' ? 'satisfied' : 'not-satisfied'}`}>
                       {proposal.eligible === true || proposal.resultCode === 'ALREADY_CLASSIFIED' ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
                       <strong>{proposal.resultCode === 'ALREADY_CLASSIFIED'
@@ -1435,7 +1461,8 @@ export default function CareerAnalysisPage({ user }) {
                             : 'Conditions vérifiées par le backend'
                           : 'Confirmation bloquée'}</strong>
                     </div>
-                    {proposal.eligible !== true && proposal.resultCode !== 'ALREADY_CLASSIFIED' && (
+                    )}
+                    {proposal.eligible !== true && proposal.resultCode !== 'ALREADY_CLASSIFIED' && !avancementProgrammable(dialog, proposal) && (
                       <ul className="career-blocking-reasons">
                         {(proposal.motifs || []).length > 0
                           ? proposal.motifs.map((reason) => <li key={reason}>{reason}</li>)
@@ -1449,8 +1476,9 @@ export default function CareerAnalysisPage({ user }) {
                     )}
                     {hasRequiredProposalData(dialog, proposal) && proposal.eligible !== false && (
                       <>
-                        <label className="career-effect-date">Date d’effet (celle de la décision)
-                          <input type="date" max={todayInputValue()} min={dialog === 'avancement' ? nextDateInputValue(proposal.situationActuelle?.dateDebut) : dateInputValue(proposal.situationActuelle?.dateDebut) || undefined} required value={effectDate} onChange={(event) => setEffectDate(event.target.value)} />
+                        <label className="career-effect-date">Date d’effet
+                          <input type="date" min={premiereDateEffet(dialog, proposal)} required value={effectDate} onChange={(event) => setEffectDate(event.target.value)} />
+                          <small>Aujourd’hui : appliquée tout de suite. Date à venir : programmée, appliquée automatiquement ce jour-là, avec un rappel un mois puis une semaine avant.</small>
                         </label>
                         <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={saving} />
                       </>

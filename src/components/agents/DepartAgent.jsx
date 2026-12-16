@@ -18,6 +18,16 @@ const MOTIFS_DEPART = [
  * Enregistrer le départ d'un agent (hors retraite) : motif, date et signataire de
  * la décision. L'affectation et la carrière en cours se ferment à cette date.
  */
+/** Départs qui constatent un fait déjà survenu : leur date peut être passée (un décès ne peut pas être futur). */
+const DEPARTS_CONSTATES = ['DECES', 'DEMISSION', 'FIN_CONTRAT'];
+
+/** Bornes de la date selon le motif : un fait constaté peut être passé, une décision prend effet aujourd'hui ou plus tard. */
+function bornesDate(motif, embauche, today) {
+  if (motif === 'DECES') return { min: embauche || undefined, max: today };
+  if (DEPARTS_CONSTATES.includes(motif)) return { min: embauche || undefined, max: undefined };
+  return { min: today, max: undefined };
+}
+
 export default function DepartAgent({ agent, onDone, onClose }) {
   const [motif, setMotif] = useState('');
   const [date, setDate] = useState(isoToday());
@@ -25,13 +35,14 @@ export default function DepartAgent({ agent, onDone, onClose }) {
   const [observation, setObservation] = useState('');
   const [envoi, setEnvoi] = useState({ running: false, error: '' });
   const nom = [agent.prenom, agent.nom].filter(Boolean).join(' ');
+  const bornes = bornesDate(motif, agent.date_embauche, isoToday());
 
   async function confirmer(event) {
     event.preventDefault();
     setEnvoi({ running: true, error: '' });
     try {
-      await enregistrerDepart(agent.id, { motif, dateDepart: date, signataire, observation });
-      onDone(`Départ de ${nom} enregistré.`);
+      const resultat = await enregistrerDepart(agent.id, { motif, dateDepart: date, signataire, observation });
+      onDone(resultat?.programmee ? `${resultat.message} (${nom})` : `Départ de ${nom} enregistré.`);
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'Le départ n’a pas pu être enregistré.' });
     }
@@ -67,9 +78,18 @@ export default function DepartAgent({ agent, onDone, onClose }) {
           <span>Date du départ</span>
           <span className="depart-agent-date">
             <CalendarDays size={16} aria-hidden="true" />
-            <input type="date" value={date} required min={agent.date_embauche || undefined} max={isoToday()}
+            <input type="date" value={date} required min={bornes.min} max={bornes.max}
               onChange={(event) => setDate(event.target.value)} disabled={envoi.running} />
           </span>
+          {motif && (
+            <small>
+              {motif === 'DECES'
+                ? 'Un décès se constate : date du jour ou passée.'
+                : DEPARTS_CONSTATES.includes(motif)
+                  ? 'Date passée : le départ est constaté. Date à venir : il est programmé et appliqué automatiquement ce jour-là.'
+                  : 'Décision : aujourd’hui ou à venir. Une date à venir est programmée et appliquée automatiquement ce jour-là.'}
+            </small>
+          )}
         </label>
         <SignataireChamp value={signataire} onChange={setSignataire} disabled={envoi.running} />
         <label className="depart-agent-champ">

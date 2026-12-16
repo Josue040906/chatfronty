@@ -494,6 +494,12 @@
   font-size: 13px;
   font-weight: 700;
 }
+.career-effect-date small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
 .career-form label.wide,
 .career-form-grid > .wide { grid-column: 1 / -1; }
 

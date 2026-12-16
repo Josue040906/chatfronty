@@ -10,10 +10,11 @@ import SignataireChamp from '../documents/SignataireChamp';
  * même indice, sinon le premier au-dessus — il n'est pas au choix ; un humain
  * confirme la titularisation.
  */
-export default function TitularisationConfirmation({ employeId, analyse, onDone, onCancel }) {
-  const today = isoToday();
+export default function TitularisationConfirmation({ employeId, analyse, premierJour, onDone, onCancel }) {
+  // Première date d'effet : aujourd'hui, ou le jour où la durée du grade actuel sera accomplie.
+  const minimum = premierJour || isoToday();
   const grade = analyse.suggestion;
-  const [dateEffet, setDateEffet] = useState(today);
+  const [dateEffet, setDateEffet] = useState(minimum);
   const [acte, setActe] = useState({ signataire: '' });
   const [envoi, setEnvoi] = useState({ running: false, error: '' });
 
@@ -27,8 +28,8 @@ export default function TitularisationConfirmation({ employeId, analyse, onDone,
   async function confirmer() {
     setEnvoi({ running: true, error: '' });
     try {
-      await titulariser(employeId, dateEffet, acte);
-      onDone?.();
+      const resultat = await titulariser(employeId, dateEffet, acte);
+      onDone?.(resultat?.programmee ? resultat.message : undefined);
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'La titularisation n’a pas pu être enregistrée.' });
     }
@@ -57,11 +58,14 @@ export default function TitularisationConfirmation({ employeId, analyse, onDone,
       <div className="titularisation-choix">
         <label className="demande-carte-date">
           <CalendarDays size={16} />
-          <input type="date" value={dateEffet} max={today} onChange={(event) => setDateEffet(event.target.value)} />
+          <input type="date" value={dateEffet} min={minimum} onChange={(event) => setDateEffet(event.target.value)} />
         </label>
       </div>
       <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={envoi.running} />
-      <p className="titularisation-note">Il devient fonctionnaire à ce grade ; sa période actuelle se ferme la veille.</p>
+      <p className="titularisation-note">
+        Il devient fonctionnaire à ce grade à la date d’effet, aujourd’hui ou à venir ; sa période actuelle se ferme
+        la veille. Une date à venir est programmée et appliquée automatiquement ce jour-là.
+      </p>
       <div className="documents-aside-actions">
         <button
           type="button"

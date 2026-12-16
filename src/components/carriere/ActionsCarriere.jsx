@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BadgeCheck,
   BriefcaseBusiness,
+  CalendarClock,
   CalendarDays,
   FileCheck2,
   FilePlus2,
@@ -13,7 +14,14 @@ import {
   Palmtree,
   TrendingUp,
 } from 'lucide-react';
-import { getConges, getRetraiteAnalyse, getTitularisation, prendreRetraite } from '../../api/carrieres';
+import {
+  annulerDecisionProgrammee,
+  getConges,
+  getDecisionsProgrammees,
+  getRetraiteAnalyse,
+  getTitularisation,
+  prendreRetraite,
+} from '../../api/carrieres';
 import { appliquerDocument, getDemandesAgent } from '../../api/documents';
 import { formatJour, formatJours, isoToday, joursJusqua } from '../../utils/documentCycle';
 import AnnulerDemande from '../documents/AnnulerDemande';
@@ -31,6 +39,21 @@ function dateAvancementPossible(analysis) {
   if (!debut || annees == null) return null;
   const [a, m, j] = String(debut).slice(0, 10).split('-').map(Number);
   return new Date(Date.UTC(a + Number(annees), m - 1, j)).toISOString().slice(0, 10);
+}
+
+/** Libellé d'une opération programmée. */
+const OPERATIONS = {
+  AVANCEMENT: 'Avancement d’échelon',
+  TITULARISATION: 'Titularisation',
+  RECLASSEMENT: 'Reclassement',
+  MUTATION: 'Mutation',
+  RETRAITE: 'Départ à la retraite',
+  DEPART: 'Départ',
+};
+
+/** La date d'effet par défaut : aujourd'hui, ou le premier jour possible s'il est plus tard. */
+function premierJour(possible, today) {
+  return possible && String(possible).slice(0, 10) > today ? String(possible).slice(0, 10) : today;
 }
 
 function quand(date, today) {
@@ -65,6 +88,7 @@ export default function ActionsCarriere({
   const [dateDepart, setDateDepart] = useState(today);
   const [acte, setActe] = useState({ signataire: '' });
   const [ouvertes, setOuvertes] = useState([]);
+  const [programmees, setProgrammees] = useState([]);
   const [envoi, setEnvoi] = useState({ running: false, error: '', message: '' });
 
   useEffect(() => {
@@ -79,6 +103,11 @@ export default function ActionsCarriere({
         if (!cancelled) setOuvertes(lignes.filter((ligne) => ['CREE', 'ACCEPTE'].includes(ligne.statut)));
       })
       .catch(() => { if (!cancelled) setOuvertes([]); });
+    getDecisionsProgrammees(employeId)
+      .then((lignes) => {
+        if (!cancelled) setProgrammees(lignes.filter((ligne) => ligne.statut === 'PROGRAMMEE'));
+      })
+      .catch(() => { if (!cancelled) setProgrammees([]); });
     return () => { cancelled = true; };
   }, [employeId, version]);
 
@@ -88,6 +117,7 @@ export default function ActionsCarriere({
 
   function ouvrir(nom) {
     setOuvert((actuel) => (actuel === nom ? '' : nom));
+    if (nom === 'retraite') setDateDepart(premierJour(retraite?.datePossible, today));
     setActe({ signataire: '' });
     setEnvoi({ running: false, error: '', message: '' });
   }
@@ -124,11 +154,22 @@ export default function ActionsCarriere({
     onChanged?.();
   }
 
+  async function annulerProgrammee(decision) {
+    setEnvoi({ running: true, error: '', message: '' });
+    try {
+      await annulerDecisionProgrammee(decision.id);
+      termine(`Décision programmée annulée : ${(OPERATIONS[decision.type_code] || 'l’opération').toLowerCase()}`
+        + ` du ${formatJour(decision.date_effet)} ne s’appliquera pas.`);
+    } catch (err) {
+      setEnvoi({ running: false, error: err?.message || 'La décision n’a pas pu être annulée.', message: '' });
+    }
+  }
+
   async function confirmerRetraite() {
     setEnvoi({ running: true, error: '', message: '' });
     try {
-      await prendreRetraite(employeId, dateDepart, acte);
-      termine('Départ à la retraite enregistré.');
+      const resultat = await prendreRetraite(employeId, dateDepart, acte);
+      termine(resultat?.message || 'Départ à la retraite enregistré.');
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'Le départ n’a pas pu être enregistré.', message: '' });
     }
@@ -143,7 +184,7 @@ export default function ActionsCarriere({
     ? 'Pas d’échelon suivant dans ce parcours'
     : avancementPret
       ? 'Ancienneté atteinte'
-      : avancement ? `Possible ${quand(avancement, today)}` : 'Durée minimale non renseignée';
+      : avancement ? `Programmable, ancienneté atteinte le ${formatJour(avancement)}` : 'Durée minimale non renseignée';
   // Un agent parti (retraite, démission, décès…) n'a plus d'opération de carrière.
   const dejaRetraite = Boolean(retraite?.dateRetraite || dateDepartAgent);
   const retraiteDetail = retraite?.dateRetraite
@@ -152,7 +193,12 @@ export default function ActionsCarriere({
     : retraite?.datePossible
       ? `${retraite.anneesRequises} ans de service ${retraite.possible ? 'atteints' : `le ${formatJour(retraite.datePossible)}`}`
       : 'Durée de service non calculable';
-  const titularisable = Boolean(titularisation?.possible && titularisation?.suggestion);
+  // Titularisable aujourd'hui, ou programmable pour le jour où la durée du grade actuel sera accomplie.
+  const programmableDes = titularisation?.programmable?.des || null;
+  const titularisable = Boolean((titularisation?.possible && titularisation?.suggestion) || programmableDes);
+  const analyseTitularisation = titularisation && programmableDes && !titularisation.possible
+    ? { ...titularisation, suggestion: titularisation.programmable.suggestion }
+    : titularisation;
   const nonTitulaire = titularisation && titularisation.typeEmploi !== 'Fonctionnaire';
   const congeDetail = conges
     ? conges.enCongeJusquau
@@ -177,6 +223,21 @@ export default function ActionsCarriere({
     };
   };
 
+  // Une opération déjà programmée attend son jour : son bouton le dit, sans décision en double.
+  const decisionProgrammee = (code) => programmees.find((decision) => decision.type_code === code
+    || (code === 'RETRAITE' && decision.type_code === 'DEPART'));
+  const viaDecision = (code, action) => {
+    const decision = decisionProgrammee(code);
+    if (!decision) return action;
+    return {
+      ...action,
+      detail: `Décision programmée au ${formatJour(decision.date_effet)}`,
+      pret: false,
+      desactive: true,
+      aide: 'Une décision programmée attend sa date d’effet : annulez-la pour en enregistrer une autre.',
+    };
+  };
+
   const actions = [
     viaDemande('AVANCEMENT', {
       nom: 'avancement', titre: 'Avancement d’échelon', icone: TrendingUp, detail: avancementDetail,
@@ -192,21 +253,23 @@ export default function ActionsCarriere({
     },
     viaDemande('TITULARISATION', {
       nom: 'titularisation', titre: 'Titulariser', icone: BadgeCheck,
-      detail: titularisable
+      detail: titularisable && programmableDes && !titularisation.possible
+        ? `Programmable, effet à partir du ${formatJour(programmableDes)}`
+        : titularisable
         ? `Vers ${titularisation.suggestion.code}, indice ${titularisation.suggestion.indice}`
         : titularisation?.possibleLe
           ? `Possible ${quand(titularisation.possibleLe, today)}`
           : titularisation?.raison || 'Non disponible',
       aide: titularisable ? undefined : titularisation?.raison,
-      pret: titularisable, desactive: !titularisable, onClick: () => ouvrir('titularisation'),
+      pret: Boolean(titularisation?.possible), desactive: !titularisable, onClick: () => ouvrir('titularisation'),
       visible: nonTitulaire && !dejaRetraite, actif: ouvert === 'titularisation',
     }),
     viaDemande('RETRAITE', {
       nom: 'retraite', titre: 'Prendre sa retraite', icone: Hourglass, detail: retraiteDetail,
-      pret: retraite?.possible && !dejaRetraite, desactive: !retraite?.possible || dejaRetraite,
+      pret: retraite?.possible && !dejaRetraite, desactive: !retraite?.datePossible || dejaRetraite,
       onClick: () => ouvrir('retraite'), visible: true, actif: ouvert === 'retraite',
     }),
-  ].filter((action) => action.visible);
+  ].filter((action) => action.visible).map((action) => viaDecision(action.nom.toUpperCase(), action));
 
   const demandes = [
     { code: 'AVANCEMENT', titre: 'Demander un avancement', icone: TrendingUp, detail: 'Au grade suivant', visible: !dejaRetraite },
@@ -269,7 +332,7 @@ export default function ActionsCarriere({
                       disabled={!prete || envoi.running}
                       onClick={() => appliquer(demande)}
                     >
-                      {prete ? 'Appliquer' : `Applicable le ${formatJour(demande.date_effet)}`}
+                      {prete ? 'Appliquer' : `S’appliquera le ${formatJour(demande.date_effet)}`}
                     </button>
                   ) : (
                     <button
@@ -321,10 +384,54 @@ export default function ActionsCarriere({
         </div>
       )}
 
+      {canManageHr && programmees.length > 0 && (
+        <div className="actions-carriere-groupe">
+          <p className="actions-carriere-libelle">
+            <CalendarClock size={15} />Décisions programmées <span>· appliquées automatiquement à leur date d’effet</span>
+          </p>
+          <ul className="actions-carriere-acceptees">
+            {programmees.map((decision) => (
+              <li key={decision.id} className="is-acceptee">
+                <span>
+                  <strong>{OPERATIONS[decision.type_code] || decision.type_code} · effet le {formatJour(decision.date_effet)}</strong>
+                  <small>{decision.reference_acte} · rappels un mois puis une semaine avant</small>
+                </span>
+                <button
+                  type="button"
+                  className="rf-btn rf-btn-ghost"
+                  aria-expanded={ouvert === `annuler-decision-${decision.id}`}
+                  disabled={envoi.running}
+                  onClick={() => ouvrir(`annuler-decision-${decision.id}`)}
+                >
+                  Annuler
+                </button>
+                {ouvert === `annuler-decision-${decision.id}` && (
+                  <div className="demande-confirmation">
+                    <p>
+                      <strong>Annuler cette décision programmée ?</strong>
+                      Elle ne s’appliquera pas le {formatJour(decision.date_effet)}.
+                    </p>
+                    <div className="documents-aside-actions">
+                      <button type="button" className="rf-btn rf-btn-primary" disabled={envoi.running}
+                        onClick={() => annulerProgrammee(decision)}>
+                        {envoi.running ? 'Annulation…' : 'Annuler la décision'}
+                      </button>
+                      <button type="button" className="rf-btn" disabled={envoi.running} onClick={() => setOuvert('')}>
+                        Revenir
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {canManageHr && (
         <div className="actions-carriere-groupe">
           <p className="actions-carriere-libelle">
-            Décision déjà signée <span>· sans demande : indiquez qui l’a signée</span>
+            Décision déjà signée <span>· sans demande : indiquez qui l’a signée ; effet aujourd’hui ou à venir</span>
           </p>
           <div className="actions-carriere-directes">
             {actions.map((action) => {
@@ -355,8 +462,9 @@ export default function ActionsCarriere({
       {ouvert === 'titularisation' && titularisable && (
         <TitularisationConfirmation
           employeId={employeId}
-          analyse={titularisation}
-          onDone={() => termine('Titularisation enregistrée : l’agent est fonctionnaire.')}
+          analyse={analyseTitularisation}
+          premierJour={premierJour(programmableDes, today)}
+          onDone={(message) => termine(message || 'Titularisation enregistrée : l’agent est fonctionnaire.')}
           onCancel={() => setOuvert('')}
         />
       )}
@@ -365,15 +473,15 @@ export default function ActionsCarriere({
         <div className="demande-confirmation actions-carriere-confirmation">
           <p>
             <strong>Départ à la retraite</strong>
-            L’affectation et la période de carrière en cours se ferment à cette date.
+            Date d’effet aujourd’hui ou à venir : l’affectation et la période de carrière en cours se ferment
+            à cette date, automatiquement si elle est à venir.
           </p>
           <label className="demande-carte-date">
             <CalendarDays size={16} />
             <input
               type="date"
               value={dateDepart}
-              min={retraite?.datePossible || undefined}
-              max={today}
+              min={premierJour(retraite?.datePossible, today)}
               onChange={(event) => setDateDepart(event.target.value)}
             />
           </label>

@@ -71,7 +71,7 @@ export default function ReponseDemande({ document, typeCode, onDone, onCancel })
         {dateAccordee && (
           <label>
             <span>Date d’effet accordée</span>
-            <input type="date" name="dateEffet" value={form.dateEffet} onChange={changer} />
+            <input type="date" name="dateEffet" value={form.dateEffet} min={today} onChange={changer} />
           </label>
         )}
       </div>
