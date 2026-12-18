@@ -1,0 +1,409 @@
+/* =========================================================
+   FINITION — « Cèdre & or, version éditoriale »
+   Dernière couche, chargée après toutes les autres. Elle fait
+   mûrir l'apparence sans toucher à la structure des écrans ni
+   à leur comportement. Retirer son import dans index.css rend
+   l'apparence précédente.
+
+   Principes :
+   1. Formes : les contrôles (boutons, champs, filtres) sont des
+      rectangles adoucis de 8 px. La pilule reste aux petites
+      étiquettes de statut, aux compteurs et aux avatars.
+   2. Couleur : le vert porte l'action, l'or signale. L'or n'est
+      plus un fond décoratif ; il reste pour la navigation active,
+      l'assistant, le logo et ce qui demande l'attention
+      (échéance proche, retraite, poste qui se libère).
+   3. Profondeur : les cartes se dessinent par un filet, presque
+      sans ombre. Rien ne « saute » au survol.
+   4. Typographie : Fraunces pour le seul titre de page, tout le
+      reste en Public Sans ; les codes (matricules, références)
+      en chasse fixe, couleur discrète.
+   ========================================================= */
+
+/* ---------- 0. Jetons ---------- */
+:root {
+  --radius-control: 8px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  /* Plus de rebond : la même courbe douce partout. */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Une carte = un filet + une ombre à peine perceptible. */
+  --shadow-card: 0 0 0 1px var(--color-border), 0 1px 2px rgb(var(--shadow-ink) / 0.04);
+  --shadow-lift: 0 0 0 1px var(--color-border), 0 12px 32px -16px rgb(var(--shadow-ink) / 0.22);
+}
+
+:root[data-theme='dark'] {
+  --shadow-card: 0 0 0 1px var(--color-border), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 0 0 1px var(--color-border-strong), 0 20px 40px -20px rgb(0 0 0 / 0.7);
+}
+
+/* ---------- 1. Titres ---------- */
+.rf-title,
+.profil-heading h1,
+.activities-header h1,
+.administration-page.rf-page .administration-page-header h1 {
+  font-size: clamp(26px, 2.4vw, 32px);
+  letter-spacing: -0.01em;
+}
+
+.accueil-bienvenue h1 { font-size: 28px; }
+
+/* Nom de l'agent dans la carte de gauche de sa fiche : sur une ligne le plus souvent. */
+.rf-profile-id h1 { font-size: clamp(20px, 1.7vw, 24px); }
+
+.career-analysis-page .career-hero-nom h1 { font-size: clamp(26px, 2.6vw, 34px); }
+
+/* Titres de section : un cran plus bas, pour que le titre de page domine. */
+.rf-section-title { font-size: 20px; letter-spacing: -0.005em; }
+
+/* Les codes restent en chasse fixe, mais ne crient plus en or. */
+.rf-mono,
+.career-agent-identity > span { color: var(--color-text-muted); }
+
+/* Sur-titres : plus de capitales dorées en pastille. */
+.ui-eyebrow {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-muted);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.profil-page .page-eyebrow,
+.profil-section-eyebrow { display: none; }
+
+/* ---------- 2. Boutons et contrôles ---------- */
+.rf-btn,
+.ui-button,
+.rf-search,
+.rf-select,
+.rf-chip,
+.ui-segmented,
+.career-agent-link,
+.career-hero-profil,
+.career-hero-cv,
+.career-analysis-page .career-action-button,
+.conges-resume-bouton,
+.notification-email-button,
+.exigence-ajouter,
+.registration-action,
+.registration-bulk-actions button,
+.depart-action,
+.depart-horizon select,
+.message-lettre-modifier,
+.reponse-demande-option,
+.profil-save-button,
+.notification-read-all,
+.notification-error-state button,
+.assistant-suggestions button,
+.login-submit,
+.login-input-wrapper,
+.login-mode-switch,
+.administration-page.rf-page .administration-search,
+.administration-page.rf-page .administration-secondary-button,
+.administration-page.rf-page .adm-modal button.administration-primary-button,
+.administration-page.rf-page .adm-modal button[type='button']:not([aria-label]) {
+  border-radius: var(--radius-control);
+}
+
+.ui-segmented button,
+.login-mode-switch button { border-radius: var(--radius-sm); }
+
+/* Le bouton principal ne flotte plus : il fonce au survol. */
+.rf-btn-primary { box-shadow: none; }
+.rf-btn-primary:hover:not(:disabled) {
+  filter: none;
+  background: var(--color-brand-strong);
+}
+
+.rf-btn:active:not(:disabled) { transform: none; }
+
+/* Recherche : un champ blanc bordé, comme les autres champs. */
+.rf-search {
+  height: 42px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.rf-select { height: 42px; }
+
+.rf-search:focus-within {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 14%, transparent);
+}
+
+/* Filtres : plus compacts ; le compteur devient une petite étiquette carrée. */
+.rf-chip {
+  height: 34px;
+  padding: 0 12px;
+  font-size: var(--text-md);
+}
+
+.rf-chip span { border-radius: 5px; }
+
+.rf-chip:hover:not([aria-pressed='true']) {
+  border-color: var(--color-brand);
+}
+
+/* Rien ne saute ni ne tourne au survol. */
+.rf-icon-btn:hover,
+.rf-card-hover:hover { transform: none; }
+
+/* ---------- 3. Cartes ---------- */
+.rf-card-hover:hover { box-shadow: var(--shadow-lift); }
+
+/* ---------- 4. L'or réservé à ce qui signale ---------- */
+
+/* Carrés d'icônes décoratifs : neutres, l'icône en vert. */
+.rf-ico,
+.ui-stat-icon,
+.ui-empty-icon,
+.adm-row-icon,
+.action-directe-icone,
+.rf-upload .rf-upload-icon,
+.administration-page.rf-page .administration-card-icon {
+  background: var(--color-surface-sunken);
+  color: var(--color-brand);
+}
+
+/* Numéros d'étape : vert doux. */
+.rf-num {
+  background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface));
+  color: var(--color-brand-strong);
+}
+
+/* Avatars à initiales : vert doux plutôt que beige. */
+.rf-avatar,
+.ui-avatar,
+.agents-aside-avatar,
+.registration-request-avatar {
+  background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface));
+  color: var(--color-brand-strong);
+}
+
+/* Compteurs de page : une information, pas un badge. */
+.carrieres-total,
+.activities-count {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.carrieres-total strong { color: var(--color-text); }
+
+.org-current-pill {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+/* « Analyser la carrière » : un bouton secondaire, plus un gros bandeau beige. */
+.career-agent-link {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-brand-strong);
+}
+
+.career-agent-link:hover {
+  border-color: var(--color-brand);
+  background: var(--color-surface-sunken);
+}
+
+/* Compétences, faits de carrière : étiquettes neutres. */
+.pc-puces li,
+.rf-career-facts li {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+/* Lien vers un agent présenté en étiquette : neutre, avec la photo. */
+.agent-lien.is-puce {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+/* Journal des activités : jour et type en étiquettes sobres. */
+.activities-day-title span {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.activity-type-pill {
+  border-radius: 5px;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+/* ---------- 5. Navigation ---------- */
+/* La page active : un trait d'or à gauche, repère net et chaleureux. */
+.sidebar-link.is-active::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-menu-accent);
+}
+
+/* ---------- 6. Champs en lecture ---------- */
+/* Fiche agent : une étiquette, une valeur, un filet. */
+.profil-section-grille:has(.rf-info.is-sans-icone) { gap: 0 28px; }
+
+.profil-section-grille .rf-info.is-sans-icone {
+  min-height: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Mon profil : même présentation tant qu'on ne modifie pas. */
+.profil-info-item:not(:has(input)):not(:has(select)):not(:has(textarea)) {
+  min-height: 0;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ---------- 7. Actions de carrière ---------- */
+.action-directe,
+.action-demande {
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.action-demande > svg:first-child {
+  background: var(--color-surface-sunken);
+  color: var(--color-brand);
+}
+
+.action-directe:hover:not(:disabled),
+.action-demande:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-sunken);
+}
+
+/* Une décision possible maintenant garde un liseré d'or : c'est un signal. */
+.action-directe.is-pret { border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border)); }
+
+.actions-carriere-libelle { font-weight: 600; }
+
+/* ---------- 8. Pages d'administration (Postes, Services, Directions…) ---------- */
+.administration-page.rf-page .administration-eyebrow {
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.administration-page.rf-page .administration-search {
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.administration-page.rf-page .administration-search:focus-within {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 14%, transparent);
+}
+
+.administration-page.rf-page .administration-primary-button,
+.administration-page.rf-page .administration-secondary-button {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-control);
+}
+
+.administration-page.rf-page .administration-primary-button { box-shadow: none; }
+
+.administration-page.rf-page .administration-primary-button:hover {
+  filter: none;
+  background: var(--color-brand-strong);
+}
+
+.administration-page.rf-page .administration-list { gap: 10px; }
+
+.administration-page.rf-page .administration-list-card {
+  padding: 16px 20px;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.administration-page.rf-page .administration-list-card:hover {
+  box-shadow: 0 0 0 1px var(--color-border-strong), 0 1px 2px rgb(var(--shadow-ink) / 0.04);
+}
+
+.administration-page.rf-page .administration-list-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  color: var(--color-brand);
+}
+
+.administration-page.rf-page .administration-list-meta {
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.administration-page.rf-page .administration-list-id { color: var(--color-text-muted); }
+
+.administration-page.rf-page .administration-list-card button,
+.administration-page.rf-page .administration-icon-button {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: var(--radius-control) !important;
+}
+
+.administration-page.rf-page .administration-list-card button:hover:not(:disabled) {
+  background: var(--color-surface-sunken) !important;
+}
+
+/* ---------- 9. Journal des activités ---------- */
+/* Chaque entrée : une carte blanche bordée, plus un bloc gris plein. */
+.activity-main {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.activity-main:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+/* ---------- 10. Connexion ---------- */
+.login-input-wrapper {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.login-input-wrapper:focus-within {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 14%, transparent);
+}
+
+.login-submit,
+.login-submit:hover:not(:disabled) { box-shadow: none; }
+
+.login-submit:hover:not(:disabled) { background: var(--color-brand-strong); }

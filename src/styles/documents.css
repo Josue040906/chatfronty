@@ -100,7 +100,9 @@
     flex-direction: column;
   }
 
-  .carrieres-search {
+  /* En colonne, la base de 560 px deviendrait une hauteur : le champ garde la sienne. */
+  .rf-page .carrieres-search {
+    flex: 0 0 auto;
     max-width: none;
   }
 }

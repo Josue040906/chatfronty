@@ -431,7 +431,7 @@ export default function ActionsCarriere({
       {canManageHr && (
         <div className="actions-carriere-groupe">
           <p className="actions-carriere-libelle">
-            Décision déjà signée <span>· sans demande : indiquez qui l’a signée ; effet aujourd’hui ou à venir</span>
+            Enregistrer une décision déjà signée
           </p>
           <div className="actions-carriere-directes">
             {actions.map((action) => {
@@ -506,7 +506,7 @@ export default function ActionsCarriere({
       {demandes.length > 0 && (
         <div className="actions-carriere-groupe">
           <p className="actions-carriere-libelle">
-            <FilePlus2 size={15} />Préparer une demande <span>· la lettre à faire signer</span>
+            <FilePlus2 size={15} />Préparer une demande à faire signer
           </p>
           <div className="actions-carriere-demandes">
             {demandes.map((demande) => {

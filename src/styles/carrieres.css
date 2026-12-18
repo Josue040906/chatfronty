@@ -67,7 +67,7 @@
 
 .career-agent-identity { min-width: 0; }
 .career-agent-identity h2 { margin: 0; font: 600 15px / 1.25 var(--font-ui); overflow-wrap: anywhere; }
-.career-agent-identity span { color: var(--color-accent-strong); font: 500 12px var(--font-mono); }
+.career-agent-identity > span { color: var(--color-accent-strong); font: 500 12px var(--font-mono); }
 
 .career-agent-main { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .career-agent-main > div { min-width: 0; }

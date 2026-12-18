@@ -581,7 +581,10 @@ export default function DocumentsPage({ user }) {
       )}
 
       <div className="rf-chips" role="group" aria-label="Filtrer par statut">
-        {statusFilters.map((chip) => (
+        {/* Un statut sans document n'est pas proposé, sauf s'il est le filtre en cours. */}
+        {statusFilters.filter((chip) => chip.code === 'TOUS'
+          || chip.code === statusFilter
+          || statusCounts[chip.code] > 0).map((chip) => (
           <button
             key={chip.code}
             type="button"
