@@ -69,6 +69,8 @@ export default function Combobox({
       event.preventDefault();
       choisir(visibles[actif]);
     } else if (event.key === 'Escape' && ouvert) {
+      // Échap replie la liste, sans fermer la fenêtre qui la contient.
+      event.stopPropagation();
       event.preventDefault();
       setOuvert(false);
     } else if (event.key === 'Tab') {

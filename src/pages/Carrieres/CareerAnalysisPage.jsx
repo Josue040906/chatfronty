@@ -1,4 +1,3 @@
-import LienAgent from '../../components/agents/LienAgent';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { applyPrefill, prefillClass, readPrefill, readPrefillScan } from '../../utils/bandyPrefill';
@@ -8,17 +7,18 @@ import ActionsCarriere from '../../components/carriere/ActionsCarriere';
 import SignataireChamp from '../../components/documents/SignataireChamp';
 import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
-import { ageAgent, delaiJusqua, dureeService, finDeService, formatCin, libelleDuree } from '../../utils/agentFaits';
+import { delaiJusqua, dureeService, finDeService, formatCin, libelleDuree } from '../../utils/agentFaits';
 import TelechargerCv from '../../components/agents/TelechargerCv';
 import AncienneteAnneau from '../../components/carriere/AncienneteAnneau';
+import { nommerPage } from '../../utils/filAriane';
 import SimulationCarriere from '../../components/carriere/SimulationCarriere';
 import TypeEmploiBadge from '../../components/agents/TypeEmploiBadge';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
-import { gradeLabel, indiceLabel } from '../../utils/parcours';
+import { gradeCourt, gradeLabel, indiceLabel } from '../../utils/parcours';
 import {
   ArrowLeft,
   ArrowUpRight,
-  Cake,
+  ArrowUp,
   CalendarClock,
   Hourglass,
   Palmtree,
@@ -27,7 +27,6 @@ import {
   DoorOpen,
   History,
   Plus,
-  Save,
   X,
   XCircle,
 } from 'lucide-react';
@@ -266,6 +265,11 @@ export default function CareerAnalysisPage({ user }) {
   // La décision signée qui fonde l'action directe en cours (mutation, avancement, reclassement).
   const [acte, setActe] = useState({ signataire: '' });
   const [onglet, setOnglet] = useState('carriere');
+  const [simulation, setSimulation] = useState(null);
+  const nomAffiche = agent ? formatName(agent) : '';
+  useEffect(() => {
+    if (nomAffiche) nommerPage(location.pathname, nomAffiche);
+  }, [location.pathname, nomAffiche]);
   const savingRef = useRef(false);
   const dialogRef = useRef(null);
   const diplomaOptionsRequestRef = useRef(0);
@@ -874,25 +878,27 @@ export default function CareerAnalysisPage({ user }) {
   const latestDiploma = sortedDiplomas.find((item) => item.date_obtention);
   // L'historique de carrière et celui des reclassements se partagent un panneau.
   const ongletsHistorique = [
-    { cle: 'carriere', titre: 'Carrière', nombre: history.length },
+    { cle: 'carriere', titre: 'Carrière' },
     { cle: 'reclassements', titre: 'Reclassements', nombre: reclassementHistory.length },
     // La première affectation est la prise de poste : les suivantes sont des mutations.
     { cle: 'mutations', titre: 'Mutations', nombre: Math.max(affectations.length - 1, 0) },
+    { cle: 'diplomes', titre: 'Diplômes', nombre: diplomas.length || null },
   ];
   const titresHistorique = {
-    carriere: 'Historique de carrière', reclassements: 'Reclassements', mutations: 'Affectations et mutations',
+    carriere: 'Historique de carrière', diplomes: 'Diplômes', reclassements: 'Reclassements', mutations: 'Affectations et mutations',
   };
   const ongletActif = canManageHr ? onglet : 'carriere';
 
-  const age = ageAgent(agent.date_naissance);
+  const prochaine = (simulation?.etapes || []).find((etape) => etape.nature === 'PROJETE' && etape.evenement !== 'RETRAITE');
   // Un agent parti n'accumule plus de service après son départ.
   const ancienneteService = dureeService(agent.date_embauche, finDeService(agent));
   const retraitePossible = retraite?.dateRetraite ? null : retraite?.datePossible;
   const heroFaits = [
     {
-      Icone: Cake, label: 'Âge', valeur: age != null ? `${age} ans` : '—',
-      detail: [agent.date_naissance && `Né${agent.sexe === 'F' ? 'e' : ''} le ${formatDate(agent.date_naissance)}`,
-        agent.lieu_naissance && `à ${agent.lieu_naissance}`].filter(Boolean).join(' '),
+      Icone: ArrowUp, label: 'Prochaine étape', valeur: prochaine ? gradeCourt(prochaine.gradeLibelle) : '—',
+      detail: prochaine
+        ? `${delaiJusqua(prochaine.date) ? `Dans ${delaiJusqua(prochaine.date)}` : 'Condition remplie'} · ${formatDate(prochaine.date)}`
+        : 'Plus d’avancement prévu dans ce parcours',
     },
     {
       Icone: Hourglass, label: 'Années de service', valeur: ancienneteService ? libelleDuree(ancienneteService) : '—',
@@ -914,11 +920,6 @@ export default function CareerAnalysisPage({ user }) {
 
   return (
     <div className="career-analysis-page rf-page">
-      <button type="button" className="career-back-button" onClick={() => navigate(`/agents/${id}`)}>
-        <ArrowLeft size={17} />
-        Retour au profil
-      </button>
-
       <section className={`career-analysis-hero ${classeTypeEmploi(agent.type_emploi)}`}>
         <div className="career-analysis-identity">
           <div className="career-analysis-avatar">
@@ -930,29 +931,23 @@ export default function CareerAnalysisPage({ user }) {
           </div>
           <div className="career-hero-texte">
             <p className="rf-eyebrow career-hero-eyebrow">Analyse de carrière</p>
-            <div className="career-hero-nom">
-              <h1><LienAgent id={agent.id || id} nom={agentName} photo={agent.photo} variante="texte" /></h1>
-              <TypeEmploiBadge type={agent.type_emploi} grand />
-            </div>
+            <h1><span>{agent.prenom}</span> {agent.nom}</h1>
             <p className="career-hero-poste">
-              {[agent.poste || 'Poste non renseigné', agent.division || agent.service].filter(Boolean).join(' · ')}
+              {[agent.poste || 'Poste non renseigné', agent.division || agent.service, agent.lieu_travail].filter(Boolean).join(' · ')}
             </p>
-            {(agent.direction || agent.lieu_travail) && (
-              <p className="career-hero-direction">
-                {[agent.division ? agent.service : null, agent.direction, agent.lieu_travail].filter(Boolean).join(' · ')}
-              </p>
-            )}
           </div>
           <div className="career-hero-cote">
             <span className="career-hero-matricule">{agent.matricule || '—'}</span>
-            <button type="button" className="career-hero-profil" onClick={() => navigate(`/agents/${id}`)}>
-              Voir le profil <ArrowUpRight size={16} />
-            </button>
             {canManageHr && (
               <TelechargerCv employeId={id} matricule={agent.matricule} className="career-hero-cv" />
             )}
+            <button type="button" className="career-hero-profil" onClick={() => navigate(`/agents/${id}`)}>
+              <ArrowUpRight size={16} aria-hidden="true" /> Voir le profil
+            </button>
           </div>
         </div>
+
+        {analysis.situationActuelle && <SimulationCarriere employeId={id} onSimulation={setSimulation} />}
 
         <dl className="career-hero-faits">
           {heroFaits.map(({ Icone, label, valeur, detail, texte }) => (
@@ -966,8 +961,13 @@ export default function CareerAnalysisPage({ user }) {
         </dl>
       </section>
 
+      <div className="career-corps">
       {analysis.situationActuelle && (
-        <section className="career-situation-carte" aria-label="Situation de carrière">
+        <section className="career-situation-carte" aria-labelledby="situation-titre">
+          <div className="fiche-bloc-tete">
+            <h2 id="situation-titre">Situation actuelle</h2>
+            <TypeEmploiBadge type={agent.type_emploi} />
+          </div>
           <dl className="career-situation-ruban">
             <div><dt>Catégorie</dt><dd>{situation.categorieCode || agent.categorie || '—'}</dd></div>
             <div className="is-grade">
@@ -977,12 +977,12 @@ export default function CareerAnalysisPage({ user }) {
             <div><dt>Indice</dt><dd>{situation.indice ?? '—'}</dd></div>
             <div><dt>Corps</dt><dd>{agent.corps_libelle || agent.corps || '—'}</dd></div>
             <div><dt>Parcours</dt><dd>{situation.parcours || '—'}</dd></div>
-            <div><dt>Dans ce grade depuis</dt><dd>{formatDate(situation.dateDebut)}</dd></div>
           </dl>
           <AncienneteAnneau
             mois={seniority.moisTotal}
             requis={condition.dureeMinMois}
             eligible={analysis.eligible}
+            depuis={formatDate(situation.dateDebut)}
           />
         </section>
       )}
@@ -1009,6 +1009,7 @@ export default function CareerAnalysisPage({ user }) {
 
       <ActionsCarriere
         employeId={id}
+        agentNom={formatName(agent)}
         analysis={analysis}
         canManageHr={canManageHr}
         dateDepartAgent={agent.date_depart}
@@ -1018,29 +1019,15 @@ export default function CareerAnalysisPage({ user }) {
         onReclassement={() => openProposal('reclassement')}
       />
 
-      {analysis.situationActuelle && <SimulationCarriere employeId={id} />}
-
       <div className="career-historiques">
         <section className="career-panel career-historique-carriere" aria-labelledby="historique-carriere-titre">
-          <div className="career-historiques-tete">
-            <h2 id="historique-carriere-titre">{titresHistorique[ongletActif]}</h2>
-            {canManageHr && (
-              <div className="org-dialog-onglets" role="tablist" aria-label="Historique affiché">
-                {ongletsHistorique.map((item) => (
-                  <button
-                    key={item.cle}
-                    type="button"
-                    role="tab"
-                    className="rf-chip"
-                    aria-selected={ongletActif === item.cle}
-                    aria-pressed={ongletActif === item.cle}
-                    onClick={() => setOnglet(item.cle)}
-                  >
-                    {item.titre}<span>{item.nombre}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+          <h2 id="historique-carriere-titre" className="ui-visually-hidden">{titresHistorique[ongletActif]}</h2>
+          <div className="fiche-onglets" role="tablist" aria-label="Historique affiché">
+            {ongletsHistorique.filter((item) => canManageHr || item.cle === 'carriere').map((item) => (
+              <button key={item.cle} type="button" role="tab" aria-selected={ongletActif === item.cle} onClick={() => setOnglet(item.cle)}>
+                {item.titre}{item.nombre != null && <span>{item.nombre}</span>}
+              </button>
+            ))}
           </div>
 
           {ongletActif === 'carriere' && (history.length === 0 ? (
@@ -1056,7 +1043,7 @@ export default function CareerAnalysisPage({ user }) {
                     <div className="career-timeline-content">
                       <div className="career-timeline-top">
                         <strong>{gradeLabel(item.gradeLibelle, item.gradeCode)}</strong>
-                        <span>{formatDate(item.dateDebut)}{item.dateFin ? ` → ${formatDate(item.dateFin)}` : ' → aujourd’hui'}</span>
+                        <span title={`Du ${formatDate(item.dateDebut)} ${item.dateFin ? `au ${formatDate(item.dateFin)}` : 'à aujourd’hui'}`}>{formatDate(item.dateDebut)}</span>
                       </div>
                       <p>
                         {changement && <TypeEmploiBadge type={item.typeEmploi} />}
@@ -1109,7 +1096,7 @@ export default function CareerAnalysisPage({ user }) {
                     <div className="career-timeline-content">
                       <div className="career-timeline-top">
                         <strong>{item.poste || 'Poste non renseigné'}</strong>
-                        <span>{formatDate(item.date_debut)}{item.date_fin ? ` → ${formatDate(item.date_fin)}` : ' → aujourd’hui'}</span>
+                        <span title={`Du ${formatDate(item.date_debut)} ${item.date_fin ? `au ${formatDate(item.date_fin)}` : 'à aujourd’hui'}`}>{formatDate(item.date_debut)}</span>
                       </div>
                       <p>
                         <span className="career-affectation-nature">{nature}</span>
@@ -1130,17 +1117,11 @@ export default function CareerAnalysisPage({ user }) {
               })}
             </div>
           ))}
-        </section>
-
-        <section className="career-panel career-historique-diplomes" aria-labelledby="historique-diplomes-titre">
-          <div className="career-historiques-tete">
-            <h2 id="historique-diplomes-titre">Diplômes{canManageHr && diplomas.length > 0 && <span className="career-historiques-nombre">{diplomas.length}</span>}</h2>
-            {canManageHr && (
-              <button type="button" className="career-action-button secondary" onClick={() => openAddDiploma()}>
-                <Plus size={16} />Ajouter
+          {ongletActif === 'diplomes' && (
+            <>
+              <button type="button" className="rf-btn rf-btn-sm career-diplome-ajouter" onClick={() => openAddDiploma()}>
+                <Plus size={16} />Ajouter un diplôme
               </button>
-            )}
-          </div>
           {!canManageHr ? (
             <div className="career-history-empty">Consultation réservée au Service du Personnel.</div>
           ) : diplomasLoading ? (
@@ -1172,39 +1153,44 @@ export default function CareerAnalysisPage({ user }) {
               ))}
             </div>
           )}
+            </>
+          )}
         </section>
+      </div>
       </div>
 
       {dialog && (
-        <div className="career-dialog-backdrop" onMouseDown={(event) => {
+        <div className="fenetre-fond" onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeDialog();
         }}>
           <section
             ref={dialogRef}
-            className="career-dialog"
+            className="fenetre career-dialog is-moyenne"
             role="dialog"
             aria-modal="true"
             aria-labelledby="career-dialog-title"
             tabIndex="-1"
           >
-            <header className="career-dialog-header">
+            <header className="fenetre-tete">
               <div>
-                <span className="career-dialog-eyebrow">
+                <p className="rf-eyebrow">
                   {dialog === 'mutation' ? 'Mutation'
                       : dialog === 'diploma' ? 'Diplôme'
                         : dialog === 'reclassement' ? 'Reclassement'
                           : 'Avancement d’échelon'}
-                </span>
-                <h2 id="career-dialog-title">{dialog === 'mutation' ? `Muter ${formatName(agent) || 'cet agent'}`
+                </p>
+                <h2 id="career-dialog-title">{dialog === 'mutation' ? 'Muter l’agent'
                     : dialog === 'diploma' ? 'Ajouter un diplôme'
                     : dialog === 'reclassement' ? 'Préparer le reclassement'
                       : 'Vérifier l’avancement d’échelon'}</h2>
+                <div className="fenetre-detail">{[formatName(agent), agent.matricule].filter(Boolean).join(' · ')}</div>
               </div>
-              <button type="button" aria-label="Fermer" onClick={closeDialog}><X size={18} /></button>
+              <button type="button" className="fenetre-fermer" aria-label="Fermer" onClick={closeDialog}><X size={18} /></button>
             </header>
 
             {dialog === 'mutation' && (
               <form className="career-form" onSubmit={handleAssignmentSave}>
+                <div className="fenetre-corps">
                 <p className="career-form-note">
                   Choisissez le service et un poste qui lui appartient. Si le lieu de travail reste vide, celui de l’agent sera conservé.
                 </p>
@@ -1308,10 +1294,11 @@ export default function CareerAnalysisPage({ user }) {
                   )}
                 {formError && <p className="career-inline-error" role="alert">{formError}</p>}
                 <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={saving} />
-                <div className="career-dialog-actions">
-                  <button type="button" className="career-action-button secondary" onClick={closeDialog} disabled={saving}>Annuler</button>
-                  <button type="submit" className="career-action-button primary" disabled={saving || assignmentOptionsLoading || !assignmentServices.length}>
-                    <Save size={16} />{saving ? 'Mutation…' : 'Muter l’agent'}
+                </div>
+                <div className="fenetre-pied">
+                  <button type="button" className="rf-btn rf-btn-ghost" onClick={closeDialog} disabled={saving}>Annuler</button>
+                  <button type="submit" className="rf-btn rf-btn-primary" disabled={saving || assignmentOptionsLoading || !assignmentServices.length}>
+                    {saving ? 'Mutation…' : 'Muter l’agent'}
                   </button>
                 </div>
               </form>
@@ -1319,6 +1306,7 @@ export default function CareerAnalysisPage({ user }) {
 
             {dialog === 'diploma' && (
               <form className="career-form" onSubmit={handleDiplomaSave}>
+                <div className="fenetre-corps">
                 {diplomaPrefilled.length > 0 && (
                   <p className="bandy-prefill-notice" role="status">
                     Champs préremplis par Band’IAkam d’après la pièce : vérifiez-les avant d’enregistrer.
@@ -1386,7 +1374,7 @@ export default function CareerAnalysisPage({ user }) {
                           />
                         </label>
                       </div>
-                      <button type="button" className="career-action-button secondary" onClick={handleEstablishmentRequest} disabled={requestingEstablishment || !establishmentRequest.nom.trim() || !establishmentRequest.ville.trim()}>
+                      <button type="button" className="rf-btn rf-btn-ghost" onClick={handleEstablishmentRequest} disabled={requestingEstablishment || !establishmentRequest.nom.trim() || !establishmentRequest.ville.trim()}>
                         {requestingEstablishment ? 'Envoi…' : 'Proposer cet établissement'}
                       </button>
                       {establishmentRequestMessage && <p className="career-form-note" role="status">{establishmentRequestMessage}</p>}
@@ -1395,10 +1383,11 @@ export default function CareerAnalysisPage({ user }) {
                 )}
                 {formError && <p className="career-inline-error" role="alert">{formError}</p>}
                 <p className="career-form-note">L’ajout du diplôme n’entraîne aucun reclassement automatique.</p>
-                <div className="career-dialog-actions">
-                  <button type="button" className="career-action-button secondary" onClick={closeDialog} disabled={saving}>Annuler</button>
-                  <button type="submit" className="career-action-button primary" disabled={saving || catalogueLoading || !diplomaOptions.niveaux.length}>
-                    <Save size={16} />{saving ? 'Enregistrement…' : 'Enregistrer le diplôme'}
+                </div>
+                <div className="fenetre-pied">
+                  <button type="button" className="rf-btn rf-btn-ghost" onClick={closeDialog} disabled={saving}>Annuler</button>
+                  <button type="submit" className="rf-btn rf-btn-primary" disabled={saving || catalogueLoading || !diplomaOptions.niveaux.length}>
+                    {saving ? 'Enregistrement…' : 'Enregistrer le diplôme'}
                   </button>
                 </div>
               </form>
@@ -1406,6 +1395,7 @@ export default function CareerAnalysisPage({ user }) {
 
             {(dialog === 'reclassement' || dialog === 'avancement') && (
               <form className="career-form" onSubmit={handleCareerConfirmation}>
+                <div className="fenetre-corps">
                 {proposalLoading ? <p>Vérification des données de carrière et du diplôme de référence…</p> : proposal && (
                   <>
                     {dialog === 'reclassement' ? (
@@ -1457,8 +1447,8 @@ export default function CareerAnalysisPage({ user }) {
                         ? 'Aucun reclassement nécessaire'
                         : proposal.eligible === true
                           ? dialog === 'reclassement'
-                            ? 'Catégorie et corps déterminés par le backend'
-                            : 'Conditions vérifiées par le backend'
+                            ? 'Catégorie et corps déterminés'
+                            : 'Conditions remplies'
                           : 'Confirmation bloquée'}</strong>
                     </div>
                     )}
@@ -1466,7 +1456,7 @@ export default function CareerAnalysisPage({ user }) {
                       <ul className="career-blocking-reasons">
                         {(proposal.motifs || []).length > 0
                           ? proposal.motifs.map((reason) => <li key={reason}>{reason}</li>)
-                          : <li>Le backend n’a pas confirmé l’éligibilité.</li>}
+                          : <li>Les conditions ne sont pas toutes remplies.</li>}
                       </ul>
                     )}
                     {proposal.eligible === true && !hasRequiredProposalData(dialog, proposal) && (
@@ -1486,10 +1476,11 @@ export default function CareerAnalysisPage({ user }) {
                   </>
                 )}
                 {formError && <p className="career-inline-error" role="alert">{formError}</p>}
-                <div className="career-dialog-actions">
-                  <button type="button" className="career-action-button secondary" onClick={closeDialog} disabled={saving}>Fermer</button>
+                </div>
+                <div className="fenetre-pied">
+                  <button type="button" className="rf-btn rf-btn-ghost" onClick={closeDialog} disabled={saving}>Fermer</button>
                   {hasRequiredProposalData(dialog, proposal) && (
-                    <button type="submit" className="career-action-button primary" disabled={saving || proposalLoading}>
+                    <button type="submit" className="rf-btn rf-btn-primary" disabled={saving || proposalLoading}>
                       <CheckCircle2 size={16} />{saving ? 'Confirmation…' : 'Confirmer l’opération'}
                     </button>
                   )}

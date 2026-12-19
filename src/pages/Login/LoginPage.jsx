@@ -9,7 +9,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { MINISTERE } from '../../config/ministere';
-import LogoSygpers from '../../components/brand/LogoSygpers';
+import LogoSygpers, { LogoMarque } from '../../components/brand/LogoSygpers';
 import { inscrireUtilisateur } from '../../api/utilisateurs';
 
 function PasswordInput({ id, value, onChange, placeholder, autoComplete }) {
@@ -132,11 +132,22 @@ export default function LoginPage({ onLogin }) {
     <main className="login-page">
       <section className="login-brand-panel">
         <div className="login-brand-content">
-          <LogoSygpers taille={76} ligne className="login-logo" />
+          <LogoMarque taille={88} variante="sceau" />
+          <p className="login-marque">SYGPERS</p>
+          <p className="login-presentation">Système de gestion du personnel</p>
 
           <p className="login-eyebrow">
             {MINISTERE}
           </p>
+          <p className="login-devise">
+            Chaque carrière,
+            {' '}<span>marche après marche.</span>
+          </p>
+        </div>
+
+        {/* Le motif : une carrière en escalier, la marche du moment en or. */}
+        <div className="login-escalier" aria-hidden="true">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((marche) => <i key={marche} style={{ '--marche': marche }} />)}
         </div>
       </section>
 
@@ -147,7 +158,8 @@ export default function LoginPage({ onLogin }) {
           </div>
 
           <div className="login-heading">
-            <h2>Bienvenue</h2>
+            <h1>Bienvenue</h1>
+            <p>{isLogin ? 'Connectez-vous pour accéder à SYGPERS.' : 'Créez votre compte avec votre matricule.'}</p>
           </div>
 
           <div className="login-mode-switch">

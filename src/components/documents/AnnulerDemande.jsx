@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import Fenetre from '../ui/Fenetre';
 import { annulerDocument } from '../../api/documents';
 
 /**
@@ -24,12 +25,27 @@ export default function AnnulerDemande({ id, reference, acceptee, empechement, o
   }
 
   return (
-    <form className="annuler-demande" onSubmit={confirmer} aria-label={`Annuler la demande ${reference || ''}`}>
-      <p>
-        <strong>Annuler la demande {reference} ?</strong>
+    <Fenetre
+      titre="Annuler la demande"
+      detail={reference}
+      taille="petite"
+      occupee={envoi.running}
+      onClose={onCancel}
+      onSubmit={confirmer}
+      pied={(
+        <>
+          <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi.running} onClick={onCancel}>Revenir</button>
+          <button type="submit" className="rf-btn rf-btn-danger" disabled={envoi.running || (motifRequis && !motif.trim())}>
+            {envoi.running ? 'Annulation…' : 'Confirmer l’annulation'}
+          </button>
+        </>
+      )}
+    >
+      <p className="fenetre-texte">
         Elle ne prendra jamais effet{acceptee ? ', même si l’accord est signé' : ''}. Elle pourra ensuite être archivée.
       </p>
-      <label htmlFor={champ}>
+      <div className="rf-field">
+      <label htmlFor={champ} className="rf-label">
         Motif {motifRequis ? <b>*</b> : <span>(facultatif)</span>}
       </label>
       <textarea
@@ -42,19 +58,8 @@ export default function AnnulerDemande({ id, reference, acceptee, empechement, o
         disabled={envoi.running}
         placeholder="Par exemple : reclassement intervenu entre-temps"
       />
-      {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
-      <div className="documents-aside-actions">
-        <button
-          type="submit"
-          className="rf-btn rf-btn-danger"
-          disabled={envoi.running || (motifRequis && !motif.trim())}
-        >
-          {envoi.running ? 'Annulation…' : 'Confirmer l’annulation'}
-        </button>
-        <button type="button" className="rf-btn" disabled={envoi.running} onClick={onCancel}>
-          Revenir
-        </button>
       </div>
-    </form>
+      {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
+    </Fenetre>
   );
 }

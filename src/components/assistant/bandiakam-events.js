@@ -14,6 +14,11 @@ export function basculerBandiakam() {
   window.dispatchEvent(new CustomEvent(BASCULER));
 }
 
+/** Ouvre Band'IAkam avec une question déjà écrite : l'utilisateur la relit puis l'envoie. */
+export function demanderBandiakam(question) {
+  window.dispatchEvent(new CustomEvent(BASCULER, { detail: { question } }));
+}
+
 export function ecouterBasculementBandiakam(action) {
   window.addEventListener(BASCULER, action);
   return () => window.removeEventListener(BASCULER, action);

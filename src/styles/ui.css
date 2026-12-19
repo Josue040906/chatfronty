@@ -574,16 +574,12 @@
   gap: 10px;
 }
 
-.logo-marque,
-.logo-texte {
+.logo-marque {
   flex: none;
   display: block;
 }
 
 /* Sur un fond vert profond (panneau de connexion), « PERS » prend l'or clair. */
-.login-brand-panel {
-  --logo-or: var(--color-menu-accent);
-}
 
 .login-logo {
   margin-bottom: 28px;

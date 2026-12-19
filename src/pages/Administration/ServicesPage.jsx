@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
-  Building2,
   Check,
-  Pencil,
   Plus,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 import {
   getServices,
@@ -18,6 +14,7 @@ import {
   deleteService,
 } from '../../api/services';
 
+import { getStructure } from '../../api/organisation';
 import { getDirections } from '../../api/directions';
 import { canManageReferentiels } from '../../utils/roles';
 
@@ -31,10 +28,11 @@ const EMPTY_FORM = {
 export default function ServicesPage({ user }) {
   // Lecture pour tout compte SPERS actif ; écriture réservée au chef (API : 403 sinon).
   const canManage = canManageReferentiels(user);
-  const navigate = useNavigate();
 
   const [services, setServices] = useState([]);
   const [directions, setDirections] = useState([]);
+  // Par service : son chef en poste et son nombre de divisions (facultatif à l'affichage).
+  const [organisation, setOrganisation] = useState(new Map());
 
   const [search, setSearch] = useState('');
 
@@ -75,6 +73,12 @@ export default function ServicesPage({ user }) {
 
   useEffect(() => {
     void Promise.resolve().then(() => loadData());
+    getStructure().then((structure) => setOrganisation(new Map(structure
+      .flatMap((direction) => direction.services)
+      .map((service) => [String(service.id), {
+        divisions: service.divisions.length,
+        chef: [service.chef?.agent?.prenom, service.chef?.agent?.nom].filter(Boolean).join(' '),
+      }])))).catch(() => {});
   }, []);
 
   function openCreateModal() {
@@ -260,61 +264,31 @@ export default function ServicesPage({ user }) {
 
   return (
     <div className="administration-page rf-page">
-      <header className="administration-page-header">
+      <header className="rf-head">
         <div>
-          <button
-            type="button"
-            className="administration-back-button"
-            onClick={() => navigate('/administration')}
-          >
-            <ArrowLeft size={17} />
-            Administration
-          </button>
-
-          <span className="administration-eyebrow">
-            ORGANISATION
-          </span>
-
-          <h1>Services</h1>
-
-          <p>
-            Gérez les services qui composent
-            l'organisation du MEF.
-          </p>
+          <p className="rf-eyebrow">Paramétrage · Organisation</p>
+          <h1 className="rf-title">Services</h1>
         </div>
-
-        <div className="administration-header-icon">
-          <Building2 size={24} strokeWidth={1.7} />
-        </div>
-      </header>
-
-      <div className="administration-toolbar">
-        <div className="administration-search">
-          <Search size={17} />
-
-          <input
-            type="search"
-            placeholder="Rechercher un service..."
-            value={search}
-            onChange={(event) =>
-              setSearch(event.target.value)
-            }
-          />
-        </div>
-
         {canManage && (
-          <button
-            type="button"
-            className="administration-primary-button"
-            onClick={openCreateModal}
-          >
-            <Plus size={17} />
+          <button type="button" className="rf-btn rf-btn-primary" onClick={openCreateModal}>
+            <Plus size={16} aria-hidden="true" />
             Nouveau service
           </button>
         )}
-      </div>
+      </header>
 
-{success && (
+      <label className="rf-search referentiel-recherche">
+        <Search size={17} aria-hidden="true" />
+        <input
+          type="search"
+          placeholder="Rechercher un service…"
+          aria-label="Rechercher un service"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </label>
+
+      {success && (
   <div className="adm-succes"
   >
     <Check size={17} />
@@ -345,67 +319,28 @@ export default function ServicesPage({ user }) {
       {!loading &&
         !error &&
         filteredServices.length > 0 && (
-          <div className="administration-list">
-            {filteredServices.map((service) => (
-              <article
-                key={service.id}
-                className="administration-list-card"
-              >
-                <div className="administration-list-icon">
-                  <Building2
-                    size={20}
-                    strokeWidth={1.7}
-                  />
-                </div>
-
-                <div className="administration-list-content">
-                  <h2>
-                    {service.code ||
-                      service.code_service ||
-                      'Service'}
-                  </h2>
-
-                  <p>
-                    {service.nom ||
-                      service.description ||
-                      'Aucune description disponible.'}
-                  </p>
-
-                  <span className="administration-list-meta">
-                    {service.direction || 'Service non rattaché'}
-                  </span>
-                </div>
-
-                <div className="adm-actions"
+          <div className="rf-list tableau referentiel is-services">
+            <div className="tableau-tete" aria-hidden="true"><span>Code</span><span>Service</span><span>Divisions</span></div>
+            {filteredServices.map((service) => {
+              const details = organisation.get(String(service.id));
+              return (
+                <button
+                  type="button"
+                  key={service.id}
+                  className={`tableau-ligne${editingService?.id === service.id ? ' is-selected' : ''}`}
+                  disabled={!canManage || deletingId === service.id}
+                  onClick={() => openEditModal(service)}
+                  aria-label={`Modifier ${service.nom}`}
                 >
-                  {canManage && (
-                    <button className="adm-icon-btn"
-                      type="button"
-                      title="Modifier"
-                      onClick={() =>
-                        openEditModal(service)
-                      }
-                      disabled={deletingId === service.id}
-                    >
-                      <Pencil size={16} />
-                    </button>
-                  )}
-
-                  {canManage && (
-                    <button className="adm-icon-btn is-danger"
-                      type="button"
-                      title="Supprimer"
-                      onClick={() =>
-                        handleDelete(service)
-                      }
-                      disabled={deletingId === service.id}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
+                  <span className="rf-mono referentiel-code">{service.code || service.code_service || '—'}</span>
+                  <span className="tableau-textes">
+                    <strong>{service.nom || 'Service sans nom'}</strong>
+                    <small>{service.direction || 'Non rattaché'} · {details?.chef || 'Non désigné'}</small>
+                  </span>
+                  <span className="rf-mono">{details?.divisions ?? '—'}</span>
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -418,34 +353,14 @@ export default function ServicesPage({ user }) {
             }
           }}
         >
-          <div
-            className="adm-modal"
-          >
-            <div className="adm-modal-tete"
-            >
+          <div className="adm-modal" role="dialog" aria-modal="true" aria-labelledby="service-form-title">
+            <div className="adm-modal-head">
               <div>
-                <h2
-                >
-                  {editingService
-                    ? 'Modifier le service'
-                    : 'Nouveau service'}
-                </h2>
-
-                <p
-                >
-                  {editingService
-                    ? 'Modifiez les informations du service.'
-                    : 'Renseignez les informations du nouveau service.'}
-                </p>
+                <p className="rf-eyebrow">{editingService ? `Service · ${editingService.code || ''}` : 'Organisation'}</p>
+                <h2 id="service-form-title">{editingService ? 'Modifier le service' : 'Nouveau service'}</h2>
               </div>
-
-              <button className="rf-icon-btn"
-                type="button"
-                aria-label="Fermer"
-                onClick={closeModal}
-                disabled={saving}
-              >
-                <X size={20} />
+              <button type="button" className="rf-icon-btn" aria-label="Fermer" onClick={closeModal} disabled={saving}>
+                <X size={18} />
               </button>
             </div>
 
@@ -463,24 +378,7 @@ export default function ServicesPage({ user }) {
                 <label>
                   <span
                   >
-                    Code *
-                  </span>
-
-                  <input
-                    type="text"
-                    name="code"
-                    value={form.code}
-                    onChange={handleChange}
-                    maxLength={50}
-                    placeholder="Ex. DRH-SERV"
-                    disabled={saving}
-                  />
-                </label>
-
-                <label>
-                  <span
-                  >
-                    Nom *
+                    Nom du service
                   </span>
 
                   <input
@@ -497,7 +395,24 @@ export default function ServicesPage({ user }) {
                 <label>
                   <span
                   >
-                    Direction
+                    Code
+                  </span>
+
+                  <input
+                    type="text"
+                    name="code"
+                    value={form.code}
+                    onChange={handleChange}
+                    maxLength={50}
+                    placeholder="Ex. DRH-SERV"
+                    disabled={saving}
+                  />
+                </label>
+
+                <label>
+                  <span
+                  >
+                    Rattachement
                   </span>
 
                   <select
@@ -524,7 +439,7 @@ export default function ServicesPage({ user }) {
                 <label>
                   <span
                   >
-                    Description
+                    Missions
                   </span>
 
                   <textarea
@@ -538,8 +453,14 @@ export default function ServicesPage({ user }) {
                 </label>
               </div>
 
-              <div className="adm-modal-actions"
-              >
+              <div className="adm-modal-actions">
+                {editingService && (
+                  <button type="button" className="rf-btn tiroir-supprimer" disabled={saving || deletingId === editingService.id}
+                    onClick={() => { closeModal(); handleDelete(editingService); }}>
+                    <Trash2 size={15} aria-hidden="true" />
+                    Supprimer
+                  </button>
+                )}
                 <button className="rf-btn"
                   type="button"
                   onClick={closeModal}
@@ -556,7 +477,7 @@ export default function ServicesPage({ user }) {
                   {saving
                     ? 'Enregistrement...'
                     : editingService
-                      ? 'Enregistrer les modifications'
+                      ? 'Enregistrer'
                       : 'Créer le service'}
                 </button>
               </div>

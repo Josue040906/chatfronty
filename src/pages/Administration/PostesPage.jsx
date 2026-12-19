@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  BriefcaseBusiness,
   Check,
-  Pencil,
   Plus,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 import {
   createPoste,
@@ -36,7 +32,6 @@ const EMPTY_FORM = {
 export default function PostesPage({ user }) {
   // Lecture pour tout compte SPERS actif ; écriture réservée au chef (API : 403 sinon).
   const canManage = canManageReferentiels(user);
-  const navigate = useNavigate();
 
   const [postes, setPostes] = useState([]);
   const [services, setServices] = useState([]);
@@ -282,62 +277,29 @@ export default function PostesPage({ user }) {
 
   return (
     <div className="administration-page rf-page">
-      <header className="administration-page-header">
+      <header className="rf-head">
         <div>
-          <button
-            type="button"
-            className="administration-back-button"
-            onClick={() => navigate('/administration')}
-          >
-            <ArrowLeft size={17} />
-            Administration
-          </button>
-
-          <span className="administration-eyebrow">
-            ORGANISATION
-          </span>
-
-          <h1>Postes</h1>
-
-          <p>
-            Consultez et gérez les postes définis dans
-            l'organisation du MEF.
-          </p>
+          <p className="rf-eyebrow">Paramétrage · Organisation</p>
+          <h1 className="rf-title">Postes</h1>
         </div>
-
-        <div className="administration-header-icon">
-          <BriefcaseBusiness
-            size={24}
-            strokeWidth={1.7}
-          />
-        </div>
-      </header>
-
-      <div className="administration-toolbar">
-        <div className="administration-search">
-          <Search size={17} />
-
-          <input
-            type="search"
-            placeholder="Rechercher un poste..."
-            value={search}
-            onChange={(event) =>
-              setSearch(event.target.value)
-            }
-          />
-        </div>
-
         {canManage && (
-          <button
-            type="button"
-            className="administration-primary-button"
-            onClick={openCreateForm}
-          >
-            <Plus size={17} />
+          <button type="button" className="rf-btn rf-btn-primary" onClick={openCreateForm}>
+            <Plus size={16} aria-hidden="true" />
             Nouveau poste
           </button>
         )}
-      </div>
+      </header>
+
+      <label className="rf-search referentiel-recherche">
+        <Search size={17} aria-hidden="true" />
+        <input
+          type="search"
+          placeholder="Rechercher un poste…"
+          aria-label="Rechercher un poste"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </label>
 
       {success && (
         <div className="adm-succes"
@@ -373,80 +335,27 @@ export default function PostesPage({ user }) {
 
       {!loading &&
         filteredPostes.length > 0 && (
-          <div className="administration-list">
+          <div className="rf-list tableau referentiel is-postes">
+            <div className="tableau-tete" aria-hidden="true"><span>Poste</span><span>Rattachement</span><span>Places</span></div>
             {pagination.visibles.map((poste) => (
-              <article
+              <button
+                type="button"
                 key={poste.id}
-                className="administration-list-card"
+                className={`tableau-ligne${editingPoste?.id === poste.id ? ' is-selected' : ''}`}
+                disabled={!canManage || deletingId === poste.id}
+                onClick={() => openEditForm(poste)}
+                aria-label={`Modifier le poste ${poste.intitule || ''}`}
               >
-                <div className="administration-list-icon">
-                  <BriefcaseBusiness
-                    size={20}
-                    strokeWidth={1.7}
-                  />
-                </div>
-
-                <div className="administration-list-content">
-                  <h2>
-                    {poste.intitule ||
-                      'Poste sans intitulé'}
-                  </h2>
-
-                  <p>
-                    {poste.description ||
-                      'Aucune description disponible.'}
-                  </p>
-
-                  <span className="administration-list-meta">
-                    {poste.nombre_places ?? 1} place{(poste.nombre_places ?? 1) > 1 ? 's' : ''}
-                  </span>
-
-                  {poste.division && (
-                    <span className="administration-list-meta">{poste.division}</span>
-                  )}
-                  {poste.service && (
-                    <span className="administration-list-meta">
-                      {poste.code_service
-                        ? `${poste.code_service} — ${poste.service}`
-                        : poste.service}
-                    </span>
-                  )}
-
-                  {poste.direction && (
-                    <span className="administration-list-meta">
-                      {poste.direction}
-                    </span>
-                  )}
-                </div>
-
-                <div className="adm-actions"
-                >
-                  {canManage && (
-                    <button className="adm-icon-btn"
-                      type="button"
-                      title="Modifier"
-                      onClick={() =>
-                        openEditForm(poste)
-                      }
-                    >
-                      <Pencil size={16} />
-                    </button>
-                  )}
-
-                  {canManage && (
-                    <button className="adm-icon-btn is-danger"
-                      type="button"
-                      title="Supprimer"
-                      disabled={deletingId === poste.id}
-                      onClick={() =>
-                        handleDelete(poste)
-                      }
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
-              </article>
+                <span className="tableau-textes">
+                  <strong>{poste.intitule || 'Poste sans intitulé'}</strong>
+                  <small>{poste.description || 'Aucune description.'}</small>
+                </span>
+                <span className="tableau-textes">
+                  <strong>{poste.division || poste.service || 'Non rattaché'}</strong>
+                  <small>{[poste.division && poste.service, poste.direction].filter(Boolean).join(' · ') || '—'}</small>
+                </span>
+                <span className="rf-mono">{poste.nombre_places ?? 1}</span>
+              </button>
             ))}
           </div>
         )}
@@ -469,36 +378,12 @@ export default function PostesPage({ user }) {
           <div
             className="adm-modal"
           >
-            <div className="adm-modal-tete"
-            >
+            <div className="adm-modal-head">
               <div>
-                <span className="administration-eyebrow">
-                  ORGANISATION
-                </span>
-
-                <h2
-                  id="poste-form-title"
-                >
-                  {editingPoste
-                    ? 'Modifier le poste'
-                    : 'Nouveau poste'}
-                </h2>
-
-                <p
-                >
-                  {editingPoste
-                    ? 'Modifiez les informations du poste.'
-                    : 'Ajoutez un nouveau poste à l’organisation.'}
-                </p>
+                <p className="rf-eyebrow">Organisation</p>
+                <h2 id="poste-form-title">{editingPoste ? 'Modifier le poste' : 'Nouveau poste'}</h2>
               </div>
-
-              <button className="rf-icon-btn"
-                type="button"
-                aria-label="Fermer"
-                onClick={closeForm}
-                disabled={saving}
-                aria-label="Fermer"
-              >
+              <button type="button" className="rf-icon-btn" aria-label="Fermer" onClick={closeForm} disabled={saving}>
                 <X size={18} />
               </button>
             </div>
@@ -608,8 +493,14 @@ export default function PostesPage({ user }) {
                 )}
               </div>
 
-              <div className="adm-modal-actions"
-              >
+              <div className="adm-modal-actions">
+                {editingPoste && (
+                  <button type="button" className="rf-btn tiroir-supprimer" disabled={saving || deletingId === editingPoste.id}
+                    onClick={() => { closeForm(); handleDelete(editingPoste); }}>
+                    <Trash2 size={15} aria-hidden="true" />
+                    Supprimer
+                  </button>
+                )}
                 <button className="rf-btn"
                   type="button"
                   onClick={closeForm}
@@ -628,7 +519,7 @@ export default function PostesPage({ user }) {
                   {saving
                     ? 'Enregistrement...'
                     : editingPoste
-                      ? 'Enregistrer les modifications'
+                      ? 'Enregistrer'
                       : 'Créer le poste'}
                 </button>
               </div>

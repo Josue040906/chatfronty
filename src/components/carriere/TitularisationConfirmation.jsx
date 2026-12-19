@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import Fenetre from '../ui/Fenetre';
 import { titulariser } from '../../api/carrieres';
 import { isoToday } from '../../utils/documentCycle';
 import SignataireChamp from '../documents/SignataireChamp';
@@ -10,7 +10,7 @@ import SignataireChamp from '../documents/SignataireChamp';
  * même indice, sinon le premier au-dessus — il n'est pas au choix ; un humain
  * confirme la titularisation.
  */
-export default function TitularisationConfirmation({ employeId, analyse, premierJour, onDone, onCancel }) {
+export default function TitularisationConfirmation({ employeId, agentNom, analyse, premierJour, onDone, onCancel }) {
   // Première date d'effet : aujourd'hui, ou le jour où la durée du grade actuel sera accomplie.
   const minimum = premierJour || isoToday();
   const grade = analyse.suggestion;
@@ -36,7 +36,22 @@ export default function TitularisationConfirmation({ employeId, analyse, premier
   }
 
   return (
-    <div className="titularisation-carte">
+    <Fenetre
+      titre="Titularisation"
+      detail={agentNom}
+      occupee={envoi.running}
+      onClose={onCancel}
+      className="titularisation-carte"
+      pied={(
+        <>
+          <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi.running} onClick={onCancel}>Revenir</button>
+          <button type="button" className="rf-btn rf-btn-primary"
+            disabled={envoi.running || !dateEffet || !acte.signataire.trim()} onClick={confirmer}>
+            {envoi.running ? 'Enregistrement…' : 'Confirmer la titularisation'}
+          </button>
+        </>
+      )}
+    >
       <p className="titularisation-explication">
         {analyse.typeEmploi} · indice actuel <strong>{actuelle.indice}</strong> → <strong>{grade.code}</strong> ({grade.libelle}),
         indice <strong>{grade.indice}</strong>
@@ -55,29 +70,16 @@ export default function TitularisationConfirmation({ employeId, analyse, premier
           );
         })}
       </ol>
-      <div className="titularisation-choix">
-        <label className="demande-carte-date">
-          <CalendarDays size={16} />
-          <input type="date" value={dateEffet} min={minimum} onChange={(event) => setDateEffet(event.target.value)} />
-        </label>
-      </div>
+      <label className="rf-field">
+        <span className="rf-label">Date d’effet</span>
+        <input type="date" value={dateEffet} min={minimum} onChange={(event) => setDateEffet(event.target.value)} />
+      </label>
       <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={envoi.running} />
       <p className="titularisation-note">
         Il devient fonctionnaire à ce grade à la date d’effet, aujourd’hui ou à venir ; sa période actuelle se ferme
         la veille. Une date à venir est programmée et appliquée automatiquement ce jour-là.
       </p>
-      <div className="documents-aside-actions">
-        <button
-          type="button"
-          className="rf-btn rf-btn-primary"
-          disabled={envoi.running || !dateEffet || !acte.signataire.trim()}
-          onClick={confirmer}
-        >
-          {envoi.running ? 'Enregistrement…' : 'Confirmer la titularisation'}
-        </button>
-        <button type="button" className="rf-btn" disabled={envoi.running} onClick={onCancel}>Revenir</button>
-      </div>
       {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
-    </div>
+    </Fenetre>
   );
 }

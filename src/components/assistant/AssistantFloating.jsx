@@ -15,6 +15,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -38,7 +39,6 @@ import {
 } from './assistant-conversation-storage';
 import { toUiMessages } from './assistant-history';
 import AssistantTodo from './AssistantTodo';
-import ThemeToggle from '../layout/ThemeToggle';
 import { getAFaire } from '../../api/aFaire';
 import { getTodoItems } from './assistant-actions';
 import { isoToday } from '../../utils/documentCycle';
@@ -131,9 +131,9 @@ function withBandyResponse(item, response) {
   return { ...item, content: response.message, ...buildBandyReply(response) };
 }
 
-// La marque de Band’IAkam : un « B » sur la couleur de l’application.
+// La marque de Band’IAkam : l’étincelle dorée, la même que sur son bouton.
 function BandyMark({ small = false }) {
-  return <span className={`assistant-mark${small ? ' assistant-mark-small' : ''}`} aria-hidden="true">B</span>;
+  return <span className={`assistant-mark${small ? ' assistant-mark-small' : ''}`} aria-hidden="true"><Sparkles size={small ? 13 : 17} /></span>;
 }
 
 /** Le texte de la question, sans la mention d'une pièce jointe (« [Pièce jointe : …] »). */
@@ -391,7 +391,9 @@ export default function AssistantFloating({ user }) {
   pointsRef.current = pointsNonVus;
   const openRef = useRef(open);
   openRef.current = open;
-  useEffect(() => ecouterBasculementBandiakam(() => {
+  useEffect(() => ecouterBasculementBandiakam((event) => {
+    const question = event?.detail?.question;
+    if (question) setMessage(question);
     if (!openRef.current && pointsRef.current > 0) {
       setPointDuJour(true);
       setPointsNonVus(0);
@@ -400,14 +402,14 @@ export default function AssistantFloating({ user }) {
       } catch { /* préférence locale facultative */ }
     }
     if (onAssistantPage) {
-      navigate('/dashboard');
+      if (!question) navigate('/dashboard');
       return;
     }
-    setOpen((value) => !value);
+    setOpen((value) => (question ? true : !value));
   }), [userId, onAssistantPage, navigate]);
   useEffect(() => {
-    publierEtatBandiakam({ ouvert: open, points: pointsNonVus });
-  }, [open, pointsNonVus]);
+    publierEtatBandiakam({ ouvert: open || onAssistantPage, points: pointsNonVus });
+  }, [open, onAssistantPage, pointsNonVus]);
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [message, setMessage] = useState('');
@@ -1320,9 +1322,6 @@ export default function AssistantFloating({ user }) {
                   <Clock3 size={17} />
                 </button>
 
-                {/* En plein écran, la barre du haut est cachée : le thème se choisit ici. */}
-                {expanded && <ThemeToggle className="assistant-theme-toggle" />}
-
                 {!onAssistantPage && (
                   <button
                     type="button"
@@ -1436,7 +1435,7 @@ export default function AssistantFloating({ user }) {
                 <div className="assistant-welcome">
                   {/* Comme les assistants connus : le prénom et le nom de l'assistant, en grand ; le reste discret. */}
                   <div className="assistant-welcome-heading">
-                    <h1>{userName ? `Bonjour ${userName}` : 'Bonjour'}</h1>
+                    <h1>Bonjour{userName && <> <span>{userName}</span></>}</h1>
                     <p>
                       {archivedConversation
                         ? 'Cette conversation est archivée. Démarrez-en une nouvelle pour continuer.'
@@ -1452,6 +1451,7 @@ export default function AssistantFloating({ user }) {
                           disabled={disabledInput}
                           onClick={() => void handleSend(undefined, texte)}
                         >
+                          <Sparkles size={15} aria-hidden="true" />
                           {texte}
                         </button>
                       ))}

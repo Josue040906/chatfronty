@@ -1,4 +1,4 @@
-import { ArrowRight, Check, CircleSlash, Clock3, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, CircleSlash, Clock3 } from 'lucide-react';
 import { delaiLabel, documentEffect, documentPhase, formatJour as formatDate, isoToday } from '../../utils/documentCycle';
 
 /**
@@ -55,8 +55,7 @@ export function DemandeFrise({ document, today = isoToday() }) {
         <li key={etape.cle} className={`demande-frise-etape is-${etape.etat}`}>
           <span className="demande-frise-point" aria-hidden="true">
             {etape.etat === 'fait' && <Check size={13} />}
-            {etape.etat === 'actif' && <Sparkles size={13} />}
-            {etape.etat === 'attente' && <Clock3 size={13} />}
+            {etape.etat === 'actif' && <Clock3 size={13} />}
             {etape.etat === 'stop' && <CircleSlash size={13} />}
           </span>
           <span className="demande-frise-texte">

@@ -2,21 +2,19 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowUpRight,
+  ArrowLeftRight,
+  ArrowUp,
   BadgeCheck,
-  BriefcaseBusiness,
-  CalendarClock,
   CalendarDays,
-  FileCheck2,
-  FilePlus2,
+  ChevronRight,
+  Clock3,
   GraduationCap,
-  Hourglass,
   Palmtree,
-  TrendingUp,
 } from 'lucide-react';
 import {
   annulerDecisionProgrammee,
   getConges,
+  getPremierJourConge,
   getDecisionsProgrammees,
   getRetraiteAnalyse,
   getTitularisation,
@@ -25,9 +23,9 @@ import {
 import { appliquerDocument, getDemandesAgent } from '../../api/documents';
 import { formatJour, formatJours, isoToday, joursJusqua } from '../../utils/documentCycle';
 import AnnulerDemande from '../documents/AnnulerDemande';
+import Fenetre from '../ui/Fenetre';
 import ReponseDemande from '../documents/ReponseDemande';
 import SignataireChamp from '../documents/SignataireChamp';
-import CongesResume from './CongesResume';
 import { useToast } from '../ui/toastContext';
 import { useMessageAgent } from '../messages/messageAgentContext';
 import TitularisationConfirmation from './TitularisationConfirmation';
@@ -74,7 +72,7 @@ function quand(date, today) {
  * Chaque bouton dit où en est l'agent.
  */
 export default function ActionsCarriere({
-  employeId, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement, dateDepartAgent,
+  employeId, agentNom, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement, dateDepartAgent,
 }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -82,6 +80,7 @@ export default function ActionsCarriere({
   const today = isoToday();
   const [retraite, setRetraite] = useState(null);
   const [conges, setConges] = useState(null);
+  const [premierConge, setPremierConge] = useState(null);
   const [titularisation, setTitularisation] = useState(null);
   const [version, setVersion] = useState(0);
   const [ouvert, setOuvert] = useState('');
@@ -89,6 +88,8 @@ export default function ActionsCarriere({
   const [acte, setActe] = useState({ signataire: '' });
   const [ouvertes, setOuvertes] = useState([]);
   const [programmees, setProgrammees] = useState([]);
+  // Deux façons d'agir : la lettre à faire signer, ou la décision déjà signée à enregistrer.
+  const [mode, setMode] = useState('demande');
   const [envoi, setEnvoi] = useState({ running: false, error: '', message: '' });
 
   useEffect(() => {
@@ -96,7 +97,12 @@ export default function ActionsCarriere({
     const garder = (setter) => (result) => { if (!cancelled) setter(result); };
     const vider = (setter) => () => { if (!cancelled) setter(null); };
     getRetraiteAnalyse(employeId).then(garder(setRetraite)).catch(vider(setRetraite));
-    getConges(employeId).then(garder(setConges)).catch(vider(setConges));
+    getConges(employeId).then((resultat) => {
+      if (cancelled) return;
+      setConges(resultat);
+      // Sans jour disponible aujourd'hui : le premier jour où un congé redevient possible.
+      if (Number(resultat?.solde) < 1) getPremierJourConge(employeId, 1).then(garder(setPremierConge)).catch(vider(setPremierConge));
+    }).catch(vider(setConges));
     getTitularisation(employeId).then(garder(setTitularisation)).catch(vider(setTitularisation));
     getDemandesAgent(employeId)
       .then((lignes) => {
@@ -184,14 +190,14 @@ export default function ActionsCarriere({
     ? 'Pas d’échelon suivant dans ce parcours'
     : avancementPret
       ? 'Ancienneté atteinte'
-      : avancement ? `Programmable, ancienneté atteinte le ${formatJour(avancement)}` : 'Durée minimale non renseignée';
+      : avancement ? `Programmable à partir du ${formatJour(avancement)}` : 'Durée minimale non renseignée';
   // Un agent parti (retraite, démission, décès…) n'a plus d'opération de carrière.
   const dejaRetraite = Boolean(retraite?.dateRetraite || dateDepartAgent);
   const retraiteDetail = retraite?.dateRetraite
     ? `Partie le ${formatJour(retraite.dateRetraite)}`
     : dateDepartAgent ? `A quitté le service le ${formatJour(dateDepartAgent)}`
     : retraite?.datePossible
-      ? `${retraite.anneesRequises} ans de service ${retraite.possible ? 'atteints' : `le ${formatJour(retraite.datePossible)}`}`
+      ? retraite.possible ? `${retraite.anneesRequises ?? ''} ans de service atteints`.trim() : `Programmable à partir du ${formatJour(retraite.datePossible)}`
       : 'Durée de service non calculable';
   // Titularisable aujourd'hui, ou programmable pour le jour où la durée du grade actuel sera accomplie.
   const programmableDes = titularisation?.programmable?.des || null;
@@ -203,7 +209,9 @@ export default function ActionsCarriere({
   const congeDetail = conges
     ? conges.enCongeJusquau
       ? `En congé jusqu’au ${formatJour(conges.enCongeJusquau)}`
-      : `${formatJours(conges.solde)} jours disponibles`
+      : Number(conges.solde) >= 1
+        ? `${formatJours(conges.solde)} jours disponibles`
+        : premierConge ? `Programmable à partir du ${formatJour(premierConge)}` : 'Aucun jour disponible d’ici la fin de l’année prochaine'
     : 'Solde indisponible';
 
   // L'opération d'un bouton direct qui a déjà une demande en cours passe par elle.
@@ -240,11 +248,11 @@ export default function ActionsCarriere({
 
   const actions = [
     viaDemande('AVANCEMENT', {
-      nom: 'avancement', titre: 'Avancement d’échelon', icone: TrendingUp, detail: avancementDetail,
+      nom: 'avancement', titre: 'Avancement d’échelon', icone: ArrowUp, detail: avancementDetail,
       pret: avancementPret, desactive: sansSuite, onClick: onAvancement, visible: !dejaRetraite,
     }),
     viaDemande('MUTATION', {
-      nom: 'mutation', titre: 'Mutation', icone: BriefcaseBusiness, detail: 'Service, poste ou lieu',
+      nom: 'mutation', titre: 'Mutation', icone: ArrowLeftRight, detail: 'Service, poste ou lieu',
       onClick: onMutation, visible: !dejaRetraite,
     }),
     {
@@ -265,37 +273,138 @@ export default function ActionsCarriere({
       visible: nonTitulaire && !dejaRetraite, actif: ouvert === 'titularisation',
     }),
     viaDemande('RETRAITE', {
-      nom: 'retraite', titre: 'Prendre sa retraite', icone: Hourglass, detail: retraiteDetail,
+      nom: 'retraite', titre: 'Départ à la retraite', icone: Palmtree, detail: retraiteDetail,
       pret: retraite?.possible && !dejaRetraite, desactive: !retraite?.datePossible || dejaRetraite,
       onClick: () => ouvrir('retraite'), visible: true, actif: ouvert === 'retraite',
     }),
-  ].filter((action) => action.visible).map((action) => viaDecision(action.nom.toUpperCase(), action));
+  ].filter((action) => action.visible).map((action) => ({
+    ...viaDecision(action.nom.toUpperCase(), action),
+    maintenant: Boolean(action.pret) || ['mutation', 'reclassement'].includes(action.nom),
+  }));
 
   const demandes = [
-    { code: 'AVANCEMENT', titre: 'Demander un avancement', icone: TrendingUp, detail: 'Au grade suivant', visible: !dejaRetraite },
-    { code: 'MUTATION', titre: 'Demander une mutation', icone: BriefcaseBusiness, detail: 'À la date d’effet choisie', visible: !dejaRetraite },
-    { code: 'CONGE', titre: 'Demander un congé', icone: Palmtree, detail: congeDetail, visible: !dejaRetraite },
-    { code: 'TITULARISATION', titre: 'Demander la titularisation', icone: BadgeCheck, detail: 'Vers fonctionnaire', visible: titularisable },
-    { code: 'RETRAITE', titre: 'Demander le départ à la retraite', icone: Hourglass, detail: 'À la date choisie', visible: !dejaRetraite },
+    { code: 'CONGE', titre: 'Demander un congé', icone: CalendarDays, detail: congeDetail, visible: !dejaRetraite, maintenant: Number(conges?.solde) >= 1 },
+    { code: 'MUTATION', titre: 'Demander une mutation', icone: ArrowLeftRight, detail: 'Vers un autre service ou une autre division', visible: !dejaRetraite, maintenant: true },
+    { code: 'AVANCEMENT', titre: 'Avancement d’échelon', icone: ArrowUp, detail: avancementDetail, visible: !dejaRetraite, desactive: sansSuite, maintenant: avancementPret },
+    { code: 'TITULARISATION', titre: 'Demander la titularisation', icone: BadgeCheck,
+      detail: programmableDes && !titularisation?.possible ? `Programmable à partir du ${formatJour(programmableDes)}` : 'Vers fonctionnaire',
+      visible: titularisable && !dejaRetraite, maintenant: Boolean(titularisation?.possible) },
+    { code: 'RETRAITE', titre: 'Départ à la retraite', icone: Palmtree, detail: retraiteDetail, visible: !dejaRetraite,
+      desactive: !retraite?.datePossible, maintenant: Boolean(retraite?.possible) },
   ].filter((demande) => demande.visible).map((demande) => {
     const enCours = demandeEnCours(demande.code);
-    return enCours ? { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true } : demande;
+    // Plusieurs congés peuvent se préparer, sur des dates différentes.
+    if (enCours && demande.code !== 'CONGE') return { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true };
+    return { ...demande, onClick: () => preparer(demande.code) };
   });
+
+  const lignes = canManageHr && mode === 'decision' ? actions : demandes;
+  const groupes = [
+    { titre: 'Possible maintenant', lignes: lignes.filter((ligne) => ligne.maintenant) },
+    { titre: 'Bientôt', venir: true, lignes: lignes.filter((ligne) => !ligne.maintenant) },
+  ];
 
   // Un agent parti (retraite comprise) n'a plus d'opération ni de demande de carrière.
   if (dateDepartAgent) return null;
 
   return (
+    <div className="career-cote">
     <section className="career-section actions-carriere" aria-labelledby="actions-carriere-titre">
-      <h2 id="actions-carriere-titre" className="ui-visually-hidden">Actions sur la carrière</h2>
+      <div className="actions-carriere-entete">
+        <div className="fiche-bloc-tete">
+          <div>
+            <h2 id="actions-carriere-titre">Actions sur la carrière</h2>
+            <p>Une date à venir suffit : l’opération s’appliquera seule ce jour-là.</p>
+          </div>
+        </div>
+        {canManageHr && (
+          <div className="actions-carriere-mode" role="group" aria-label="Façon d’agir">
+            <button type="button" aria-pressed={mode === 'demande'} onClick={() => { setMode('demande'); setOuvert(''); }}>Demande à faire signer</button>
+            <button type="button" aria-pressed={mode === 'decision'} onClick={() => { setMode('decision'); setOuvert(''); }}>Décision déjà signée</button>
+          </div>
+        )}
+      </div>
 
-      <CongesResume conges={conges} />
+      {groupes.map((groupe) => groupe.lignes.length > 0 && (
+        <div className="actions-carriere-groupe" key={groupe.titre}>
+          <p className={`actions-carriere-libelle${groupe.venir ? ' is-venir' : ''}`}>{groupe.titre}</p>
+          <div className="actions-carriere-grille">
+            {groupe.lignes.map((action) => {
+              const Icone = action.icone;
+              return (
+                <button
+                  key={action.nom || action.code}
+                  type="button"
+                  className={`action-carte${groupe.venir ? ' is-venir' : ''}${action.actif ? ' is-actif' : ''}`}
+                  onClick={action.onClick}
+                  disabled={action.desactive}
+                  aria-expanded={action.actif === undefined ? undefined : action.actif}
+                >
+                  <span className="action-carte-tete">
+                    <span className="action-carte-icone"><Icone size={18} aria-hidden="true" /></span>
+                    <ChevronRight size={16} aria-hidden="true" className="action-carte-fleche" />
+                  </span>
+                  <strong>{action.titre}</strong>
+                  <small>{action.detail}</small>
+                  {action.desactive && action.aide && <small className="action-carte-raison">{action.aide}</small>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
 
+      {ouvert === 'titularisation' && titularisable && (
+        <TitularisationConfirmation
+          agentNom={agentNom}
+          employeId={employeId}
+          analyse={analyseTitularisation}
+          premierJour={premierJour(programmableDes, today)}
+          onDone={(message) => termine(message || 'Titularisation enregistrée : l’agent est fonctionnaire.')}
+          onCancel={() => setOuvert('')}
+        />
+      )}
+
+      {ouvert === 'retraite' && (
+        <Fenetre
+          titre="Départ à la retraite"
+          detail={agentNom}
+          taille="petite"
+          occupee={envoi.running}
+          onClose={() => setOuvert('')}
+          pied={(
+            <>
+              <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi.running} onClick={() => setOuvert('')}>Revenir</button>
+              <button type="button" className="rf-btn rf-btn-primary"
+                disabled={envoi.running || !dateDepart || !acte.signataire.trim()} onClick={confirmerRetraite}>
+                {envoi.running ? 'Enregistrement…' : 'Confirmer le départ'}
+              </button>
+            </>
+          )}
+        >
+          <p className="fenetre-texte">
+            L’affectation et la période de carrière en cours se ferment à la date d’effet. Une date à venir est
+            programmée et s’applique seule ce jour-là.
+          </p>
+          <label className="rf-field">
+            <span className="rf-label">Date d’effet</span>
+            <input type="date" value={dateDepart} min={premierJour(retraite?.datePossible, today)}
+              onChange={(event) => setDateDepart(event.target.value)} />
+          </label>
+          <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={envoi.running} />
+          {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
+        </Fenetre>
+      )}
+      {envoi.error && ouvert !== 'retraite' && <p className="rf-error" role="alert">{envoi.error}</p>}
+
+    </section>
+
+    {canManageHr && (
+      <section className="career-section actions-carriere" aria-labelledby="demandes-en-cours-titre">
+        <div className="fiche-bloc-tete"><h2 id="demandes-en-cours-titre">Demandes en cours</h2></div>
       {canManageHr && ouvertes.length > 0 && (
         <div className="actions-carriere-groupe">
-          <p className="actions-carriere-libelle">
-            <FileCheck2 size={15} />Demandes en cours <span>· une opération en cours se traite par sa demande</span>
-          </p>
+
           <ul className="actions-carriere-acceptees">
             {ouvertes.map((demande) => {
               const acceptee = demande.statut === 'ACCEPTE';
@@ -347,6 +456,7 @@ export default function ActionsCarriere({
                   )}
                   {deplie && !acceptee && (
                     <ReponseDemande
+                      intitule={[demande.type_document, agentNom, demande.reference_document].filter(Boolean).join(' · ')}
                       document={{ id: demande.id, dateEffet: demande.date_effet, dateDocument: demande.date_document }}
                       typeCode={demande.type_document_code}
                       onDone={(decision, dateEffet) => reponseSaisie(demande, decision, dateEffet)}
@@ -386,9 +496,7 @@ export default function ActionsCarriere({
 
       {canManageHr && programmees.length > 0 && (
         <div className="actions-carriere-groupe">
-          <p className="actions-carriere-libelle">
-            <CalendarClock size={15} />Décisions programmées <span>· appliquées automatiquement à leur date d’effet</span>
-          </p>
+          <p className="actions-carriere-libelle">Décisions programmées</p>
           <ul className="actions-carriere-acceptees">
             {programmees.map((decision) => (
               <li key={decision.id} className="is-acceptee">
@@ -406,126 +514,39 @@ export default function ActionsCarriere({
                   Annuler
                 </button>
                 {ouvert === `annuler-decision-${decision.id}` && (
-                  <div className="demande-confirmation">
-                    <p>
-                      <strong>Annuler cette décision programmée ?</strong>
-                      Elle ne s’appliquera pas le {formatJour(decision.date_effet)}.
+                  <Fenetre
+                    titre="Annuler la décision"
+                    detail={decision.reference_acte}
+                    taille="petite"
+                    occupee={envoi.running}
+                    onClose={() => setOuvert('')}
+                    pied={(
+                      <>
+                        <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi.running} onClick={() => setOuvert('')}>Revenir</button>
+                        <button type="button" className="rf-btn rf-btn-danger" disabled={envoi.running} onClick={() => annulerProgrammee(decision)}>
+                          {envoi.running ? 'Annulation…' : 'Annuler la décision'}
+                        </button>
+                      </>
+                    )}
+                  >
+                    <p className="fenetre-texte">
+                      {OPERATIONS[decision.type_code] || decision.type_code} : elle ne s’appliquera pas le {formatJour(decision.date_effet)}.
                     </p>
-                    <div className="documents-aside-actions">
-                      <button type="button" className="rf-btn rf-btn-primary" disabled={envoi.running}
-                        onClick={() => annulerProgrammee(decision)}>
-                        {envoi.running ? 'Annulation…' : 'Annuler la décision'}
-                      </button>
-                      <button type="button" className="rf-btn" disabled={envoi.running} onClick={() => setOuvert('')}>
-                        Revenir
-                      </button>
-                    </div>
-                  </div>
+                  </Fenetre>
                 )}
               </li>
             ))}
           </ul>
         </div>
       )}
-
-      {canManageHr && (
-        <div className="actions-carriere-groupe">
-          <p className="actions-carriere-libelle">
-            Enregistrer une décision déjà signée
+        {programmees.length === 0 && (
+          <p className="actions-carriere-vide">
+            <Clock3 size={16} aria-hidden="true" />
+            {ouvertes.length === 0 ? 'Aucune demande en cours, aucune décision programmée.' : 'Aucune décision programmée : elles s’appliquent seules à leur date d’effet.'}
           </p>
-          <div className="actions-carriere-directes">
-            {actions.map((action) => {
-              const Icone = action.icone;
-              return (
-                <button
-                  key={action.nom}
-                  type="button"
-                  className={`action-directe${action.pret ? ' is-pret' : ''}${action.actif ? ' is-actif' : ''}`}
-                  onClick={action.onClick}
-                  disabled={action.desactive}
-                  title={action.aide}
-                  aria-expanded={action.actif === undefined ? undefined : action.actif}
-                >
-                  <span className="action-directe-icone"><Icone size={20} /></span>
-                  <span className="action-directe-texte">
-                    <strong>{action.titre}</strong>
-                    <small>{action.detail}</small>
-                  </span>
-                  {action.pret && <span className="action-directe-pastille" aria-label="Possible maintenant" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {ouvert === 'titularisation' && titularisable && (
-        <TitularisationConfirmation
-          employeId={employeId}
-          analyse={analyseTitularisation}
-          premierJour={premierJour(programmableDes, today)}
-          onDone={(message) => termine(message || 'Titularisation enregistrée : l’agent est fonctionnaire.')}
-          onCancel={() => setOuvert('')}
-        />
-      )}
-
-      {ouvert === 'retraite' && (
-        <div className="demande-confirmation actions-carriere-confirmation">
-          <p>
-            <strong>Départ à la retraite</strong>
-            Date d’effet aujourd’hui ou à venir : l’affectation et la période de carrière en cours se ferment
-            à cette date, automatiquement si elle est à venir.
-          </p>
-          <label className="demande-carte-date">
-            <CalendarDays size={16} />
-            <input
-              type="date"
-              value={dateDepart}
-              min={premierJour(retraite?.datePossible, today)}
-              onChange={(event) => setDateDepart(event.target.value)}
-            />
-          </label>
-          <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={envoi.running} />
-          <div className="documents-aside-actions">
-            <button
-              type="button"
-              className="rf-btn rf-btn-primary"
-              disabled={envoi.running || !dateDepart || !acte.signataire.trim()}
-              onClick={confirmerRetraite}
-            >
-              {envoi.running ? 'Enregistrement…' : 'Confirmer le départ'}
-            </button>
-            <button type="button" className="rf-btn" disabled={envoi.running} onClick={() => setOuvert('')}>
-              Revenir
-            </button>
-          </div>
-        </div>
-      )}
-      {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
-
-      {demandes.length > 0 && (
-        <div className="actions-carriere-groupe">
-          <p className="actions-carriere-libelle">
-            <FilePlus2 size={15} />Préparer une demande à faire signer
-          </p>
-          <div className="actions-carriere-demandes">
-            {demandes.map((demande) => {
-              const Icone = demande.icone;
-              return (
-                <button key={demande.code} type="button" className="action-demande" disabled={demande.desactive}
-                  onClick={() => preparer(demande.code)}>
-                  <Icone size={18} />
-                  <span>
-                    <strong>{demande.titre}</strong>
-                    <small>{demande.detail}</small>
-                  </span>
-                  <ArrowUpRight size={16} className="action-demande-fleche" />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </section>
+        )}
+      </section>
+    )}
+    </div>
   );
 }

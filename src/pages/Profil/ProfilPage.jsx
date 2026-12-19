@@ -2,14 +2,10 @@ import PosteMission from '../../components/agents/PosteMission';
 import ChefsAgent from '../../components/agents/ChefsAgent';
 import { useEffect, useState } from 'react';
 import {
-  BriefcaseBusiness,
-  Building2,
   CalendarDays,
-  Camera,
+  ImagePlus,
   Lock,
   Mail,
-  MapPin,
-  Phone,
   ShieldCheck,
   Upload,
   UserRound,
@@ -52,12 +48,6 @@ function formatName(profil) {
   return `${profil?.prenom || ''} ${profil?.nom || ''}`.trim();
 }
 
-function formatSex(value) {
-  if (value === 'F') return 'Féminin';
-  if (value === 'M') return 'Masculin';
-  return value;
-}
-
 function toDateInput(value) {
   return value ? String(value).slice(0, 10) : '';
 }
@@ -79,64 +69,15 @@ function toPersonalForm(profil = {}) {
   };
 }
 
-function InfoItem({
-  label,
-  value,
-  locked = false,
-  icon: Icon,
-  editing = false,
-  name,
-  editValue = '',
-  type = 'text',
-  maxLength,
-  onChange,
-  editControl,
-  disabled = false,
-}) {
+/** Un champ modifiable : libellé au-dessus, icône facultative dans la case. */
+function Champ({ label, icon: Icon, large = false, children }) {
   return (
-    <div className="profil-info-item">
-      <div className="profil-info-label">
-        {Icon && <Icon size={15} />}
+    <div className={`rf-field${large ? ' rf-field-full' : ''}${Icon ? ' champ-icone' : ''}`}>
+      <label>
         <span>{label}</span>
-
-        {locked && (
-          <Lock
-            size={13}
-            className="profil-locked-icon"
-            aria-label="Information en lecture seule"
-          />
-        )}
-      </div>
-
-      <div className="profil-info-value">
-        {editing ? (
-          editControl || (type === 'select' ? (
-            <select
-              className="profil-edit-input"
-              name={name}
-              value={editValue}
-              onChange={onChange}
-              disabled={disabled}
-            >
-              <option value="">Sélectionner</option>
-              <option value="F">Féminin</option>
-              <option value="M">Masculin</option>
-            </select>
-          ) : (
-            <input
-              className="profil-edit-input"
-              name={name}
-              type={type}
-              value={editValue}
-              maxLength={maxLength}
-              onChange={onChange}
-              disabled={disabled}
-            />
-          ))
-        ) : (
-          value || '—'
-        )}
-      </div>
+        {Icon && <Icon size={16} aria-hidden="true" />}
+        {children}
+      </label>
     </div>
   );
 }
@@ -148,7 +89,7 @@ export default function ProfilPage({ user, onUserUpdated }) {
     user?.userId ? '' : 'Utilisateur non identifié.'
   );
 
-  const [editing, setEditing] = useState(false);
+  const [motDePasseOuvert, setMotDePasseOuvert] = useState(false);
   const [form, setForm] = useState(toPersonalForm);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
@@ -271,7 +212,6 @@ export default function ProfilPage({ user, onUserUpdated }) {
 
       setProfil(refreshedProfil);
       setForm(toPersonalForm(refreshedProfil));
-      setEditing(false);
       setSaveMessage('Vos informations personnelles ont été mises à jour.');
     } catch (err) {
       console.error(err);
@@ -368,7 +308,6 @@ export default function ProfilPage({ user, onUserUpdated }) {
 }
   function handleCancelEdit() {
     setForm(toPersonalForm(profil));
-    setEditing(false);
     setSaveMessage('');
     setSaveError('');
   }
@@ -407,27 +346,7 @@ export default function ProfilPage({ user, onUserUpdated }) {
 
   return (
     <div className="profil-page rf-page">
-
-      <section className="profil-heading">
-        <div>
-          <p className="page-eyebrow">
-            MON COMPTE
-          </p>
-
-          <h1>Mon profil</h1>
-
-          <p>
-            Consultez vos informations personnelles et
-            professionnelles.
-          </p>
-        </div>
-        {profil.id && <TelechargerCv employeId={profil.id} matricule={profil.matricule} className="rf-btn" />}
-      </section>
-
-      <div className="profil-layout">
-      <div className="profil-side">
-      <section className="profil-identity-card">
-
+      <section className="rf-card profil-entete">
         <div className="profil-avatar-wrapper">
           <div className="profil-avatar">
             {displayedPhoto ? (
@@ -448,7 +367,7 @@ export default function ProfilPage({ user, onUserUpdated }) {
             aria-label="Choisir une photo de profil"
             title="Choisir une photo de profil"
           >
-            <Camera size={15} />
+            <ImagePlus size={15} />
           </label>
 
           <input
@@ -461,29 +380,15 @@ export default function ProfilPage({ user, onUserUpdated }) {
           />
         </div>
 
-        <div className="profil-identity-content">
-          <h2>{nomComplet || 'Agent'}</h2>
-
-          <p className="profil-poste">
-            {profil.poste || 'Poste non renseigné'}
+        <div className="profil-entete-texte">
+          <p className="rf-eyebrow">Mon profil</p>
+          <h1>{nomComplet || 'Agent'}</h1>
+          <p>
+            <span className="rf-tag">{profil.poste || 'Poste non renseigné'}</span>
+            Compte lié au matricule <code>{profil.matricule || 'non renseigné'}</code>
           </p>
-
-          <div className="profil-identity-meta">
-            <span>
-              {profil.matricule || 'Matricule non renseigné'}
-            </span>
-
-            <span>
-              {profil.code_division || profil.code_service || 'Service non renseigné'}
-            </span>
-          </div>
         </div>
-
-        <div className="profil-account-status">
-          <ShieldCheck size={17} />
-          <span>Compte lié</span>
-        </div>
-
+        {profil.id && <TelechargerCv employeId={profil.id} matricule={profil.matricule} className="rf-btn" />}
       </section>
 
       {photoFile && (
@@ -514,207 +419,103 @@ export default function ProfilPage({ user, onUserUpdated }) {
           </div>
         </div>
       )}
-      </div>
 
-      <div className="profil-main">
-      <section className="profil-section">
-
-        <div className="profil-section-heading">
-        <div>
-            <p className="profil-section-eyebrow">
-            INFORMATIONS PERSONNELLES
-            </p>
-
-            <h2>Identité et coordonnées</h2>
-        </div>
-
-        <div className="profil-section-actions">
-            {!editing ? (
-            <button
-                type="button"
-                className="profil-edit-button"
-                onClick={() => {
-                setEditing(true);
-                setSaveMessage('');
-                setSaveError('');
-                }}
-            >
-                Modifier mes informations
-            </button>
-            ) : (
-            <>
-                <button
-                type="button"
-                className="profil-cancel-button"
-                onClick={handleCancelEdit}
-                disabled={saving}
-                >
-                Annuler
-                </button>
-
-                <button
-                type="button"
-                className="profil-save-button"
-                onClick={handleSaveProfil}
-                disabled={saving}
-                >
-                {saving ? 'Enregistrement...' : 'Enregistrer'}
-                </button>
-            </>
-            )}
-        </div>
-        </div>
-
-        <div className="profil-grid">
-            {saveMessage && (
-            <div className="profil-save-message">
-                {saveMessage}
+      <div className="profil-colonnes">
+        <div className="profil-colonne">
+          <form className="rf-card profil-bloc" onSubmit={(event) => { event.preventDefault(); handleSaveProfil(); }}>
+            <div className="profil-bloc-tete">
+              <div>
+                <h2>Identité et coordonnées</h2>
+                <p>Ce que vous pouvez modifier vous-même</p>
+              </div>
             </div>
-            )}
-
-            {saveError && (
-            <div className="profil-save-error">
-                {saveError}
+            <div className="rf-grid">
+              <Champ label="Nom"><input name="nom" value={form.nom} maxLength={100} onChange={handlePersonalChange} disabled={saving} /></Champ>
+              <Champ label="Prénom"><input name="prenom" value={form.prenom} maxLength={100} onChange={handlePersonalChange} disabled={saving} /></Champ>
+              <Champ label="Date de naissance" icon={CalendarDays}>
+                <input name="dateNaissance" type="date" value={form.dateNaissance} onChange={handlePersonalChange} disabled={saving} />
+              </Champ>
+              <div className="rf-field">
+                <label htmlFor="profil-lieu-naissance">Lieu de naissance</label>
+                <VilleField id="profil-lieu-naissance" name="lieuNaissance" value={form.lieuNaissance}
+                  onChange={handlePersonalChange} disabled={saving} />
+              </div>
+              <Champ label="Sexe">
+                <select name="sexe" value={form.sexe} onChange={handlePersonalChange} disabled={saving}>
+                  <option value="">Sélectionner</option>
+                  <option value="F">Féminin</option>
+                  <option value="M">Masculin</option>
+                </select>
+              </Champ>
+              <Champ label="CIN"><input name="cin" value={form.cin} maxLength={30} onChange={handlePersonalChange} disabled={saving} /></Champ>
+              <div className="rf-field" role="group" aria-label="Téléphone">
+                <span className="champ-libelle">Téléphone</span>
+                <PhoneField value={form.telephone} disabled={saving}
+                  onChange={(telephone) => setForm((current) => ({ ...current, telephone }))} />
+              </div>
+              <Champ label="Adresse e-mail" icon={Mail}>
+                <input name="email" type="email" value={form.email} maxLength={150} onChange={handlePersonalChange} disabled={saving} />
+              </Champ>
+              <div className="rf-field rf-field-full" role="group" aria-label="Adresse">
+                <span className="champ-libelle">Adresse</span>
+                <LocaliteField
+                  selectedId={form.localiteResidenceId}
+                  currentAddress={form.adresse}
+                  onChange={(localiteResidenceId, adresse) =>
+                    setForm((current) => ({
+                      ...current,
+                      localiteResidenceId: localiteResidenceId || '',
+                      effacerLocaliteResidence: !localiteResidenceId,
+                      adresse,
+                    }))
+                  }
+                  disabled={saving}
+                />
+              </div>
             </div>
-            )}
-          <InfoItem
-            label="Nom"
-            value={profil.nom}
-            icon={UserRound}
-            editing={editing}
-            name="nom"
-            editValue={form.nom}
-            maxLength={100}
-            onChange={handlePersonalChange}
-            disabled={saving}
-          />
+            {saveMessage && <p className="profil-save-message" role="status">{saveMessage}</p>}
+            {saveError && <p className="profil-save-error" role="alert">{saveError}</p>}
+            <div className="profil-bloc-pied">
+              <button type="button" className="rf-btn rf-btn-ghost" onClick={handleCancelEdit} disabled={saving}>Annuler</button>
+              <button type="submit" className="rf-btn rf-btn-primary" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+            </div>
+          </form>
 
-          <InfoItem
-            label="Prénom"
-            value={profil.prenom}
-            icon={UserRound}
-            editing={editing}
-            name="prenom"
-            editValue={form.prenom}
-            maxLength={100}
-            onChange={handlePersonalChange}
-            disabled={saving}
-          />
-
-          <InfoItem
-            label="Sexe"
-            value={formatSex(profil.sexe)}
-            editing={editing}
-            name="sexe"
-            editValue={form.sexe}
-            type="select"
-            onChange={handlePersonalChange}
-            disabled={saving}
-          />
-
-          <InfoItem
-            label="CIN"
-            value={profil.cin}
-            editing={editing}
-            name="cin"
-            editValue={form.cin}
-            maxLength={30}
-            onChange={handlePersonalChange}
-            disabled={saving}
-          />
-
-          <InfoItem
-            label="Date de naissance"
-            value={formatDate(profil.date_naissance)}
-            icon={CalendarDays}
-            editing={editing}
-            name="dateNaissance"
-            editValue={form.dateNaissance}
-            type="date"
-            onChange={handlePersonalChange}
-            disabled={saving}
-          />
-
-          <InfoItem
-            label="Lieu de naissance"
-            value={profil.lieu_naissance}
-            icon={MapPin}
-            editing={editing}
-            name="lieuNaissance"
-            editValue={form.lieuNaissance}
-            editControl={
-              <VilleField
-                id="profil-lieu-naissance"
-                name="lieuNaissance"
-                value={form.lieuNaissance}
-                onChange={handlePersonalChange}
-                disabled={saving}
-              />
-            }
-            onChange={handlePersonalChange}
-            disabled={saving}
-          />
-
-          <InfoItem
-            label="Adresse"
-            value={profil.adresse}
-            icon={MapPin}
-            editing={editing}
-            name="adresse"
-            editValue={form.adresse}
-            editControl={
-              <LocaliteField
-                selectedId={form.localiteResidenceId}
-                currentAddress={form.adresse}
-                onChange={(localiteResidenceId, adresse) =>
-                  setForm((current) => ({
-                    ...current,
-                    localiteResidenceId: localiteResidenceId || '',
-                    effacerLocaliteResidence: !localiteResidenceId,
-                    adresse,
-                  }))
-                }
-                disabled={saving}
-              />
-            }
-            disabled={saving}
-          />
-
-          <InfoItem
-            label="Téléphone"
-            value={profil.telephone}
-            icon={Phone}
-            editing={editing}
-            name="telephone"
-            editValue={form.telephone}
-            editControl={
-              <PhoneField
-                value={form.telephone}
-                onChange={(telephone) =>
-                  setForm((current) => ({ ...current, telephone }))
-                }
-                disabled={saving}
-              />
-            }
-            disabled={saving}
-          />
-
-          <InfoItem
-            label="E-mail professionnel"
-            value={profil.email_agent}
-            icon={Mail}
-            editing={editing}
-            name="email"
-            type="email"
-            maxLength={150}
-            editValue={form.email}
-            onChange={handlePersonalChange}
-            disabled={saving}
-          />
-
-        </div>
-
-      </section>
+          <section className="rf-card profil-bloc">
+            <div className="profil-bloc-tete">
+              <h2>Informations administratives</h2>
+              <span className="profil-lecture"><Lock size={14} aria-hidden="true" /> Lecture seule</span>
+            </div>
+            <dl className="rf-dl">
+              {[
+                ['Matricule', profil.matricule, true],
+                ['Type d’emploi', profil.type_emploi],
+                ['Catégorie', profil.categorie],
+                ['Corps', profil.corps],
+                ['Grade', gradeLabel(profil.grade_libelle, profil.grade_code)],
+                ['Classe', profil.classe],
+                ['Échelon', profil.echelon],
+                ['Indice', profil.indice, true],
+                ['Date d’embauche', formatDate(profil.date_embauche), true],
+                ['Direction', profil.direction],
+                ['Service', profil.service],
+                ['Division', profil.division],
+                ['Poste', profil.poste],
+                ['Lieu de travail', profil.lieu_travail],
+              ].map(([label, valeur, code]) => (
+                <div key={label}><dt>{label}</dt><dd className={code ? 'is-code' : undefined}>{valeur ?? '—'}</dd></div>
+              ))}
+            </dl>
+            <PosteMission
+              poste={profil.poste}
+              service={profil.service}
+              direction={profil.direction}
+              division={profil.division}
+              descriptionPoste={profil.description_poste}
+              descriptionService={profil.description_service}
+              descriptionDivision={profil.description_division}
+            />
+          </section>
 
       <ProfilComplementaireSection
         cle="moi"
@@ -723,170 +524,25 @@ export default function ProfilPage({ user, onUserUpdated }) {
         peutModifier
       />
 
-      <section className="profil-section">
+        </div>
 
-        <div className="profil-section-heading">
-          <div>
-            <p className="profil-section-eyebrow">
-              SITUATION PROFESSIONNELLE
-            </p>
-
-            <h2>Informations administratives</h2>
+        <div className="profil-colonne">
+          <div className="rf-card profil-superieurs">
+            <ChefsAgent chefs={profil.chefs} dirige={profil.dirige} titre="Mes supérieurs" />
           </div>
 
-          <span className="profil-readonly-badge">
-            <Lock size={13} />
-            Lecture seule
-          </span>
-        </div>
-
-        <PosteMission
-          poste={profil.poste}
-          service={profil.service}
-          direction={profil.direction}
-          division={profil.division}
-          descriptionPoste={profil.description_poste}
-          descriptionService={profil.description_service}
-          descriptionDivision={profil.description_division}
-        />
-
-        <ChefsAgent chefs={profil.chefs} dirige={profil.dirige} titre="Mes supérieurs" />
-
-        <div className="profil-grid">
-
-          <InfoItem
-            label="Matricule"
-            value={profil.matricule}
-            locked
-            icon={ShieldCheck}
-          />
-
-          <InfoItem
-            label="Poste"
-            value={profil.poste}
-            locked
-            icon={BriefcaseBusiness}
-          />
-
-          <InfoItem
-            label="Division"
-            value={profil.division}
-            locked
-            icon={Building2}
-          />
-
-          <InfoItem
-            label="Service"
-            value={profil.service}
-            locked
-            icon={Building2}
-          />
-
-          <InfoItem
-            label="Direction"
-            value={profil.direction}
-            locked
-            icon={Building2}
-          />
-
-          <InfoItem
-            label="Type d'emploi"
-            value={profil.type_emploi}
-            locked
-          />
-
-          <InfoItem
-            label="Catégorie"
-            value={profil.categorie}
-            locked
-          />
-
-          <InfoItem
-            label="Grade"
-            value={gradeLabel(profil.grade_libelle, profil.grade_code)}
-            locked
-          />
-
-          <InfoItem
-            label="Indice"
-            value={profil.indice ?? 'Non renseigné'}
-            locked
-          />
-
-          <InfoItem
-            label="Corps"
-            value={profil.corps}
-            locked
-          />
-
-          <InfoItem
-            label="Classe"
-            value={profil.classe}
-            locked
-          />
-
-          <InfoItem
-            label="Échelon"
-            value={profil.echelon}
-            locked
-          />
-
-          <InfoItem
-            label="Date d'embauche"
-            value={formatDate(profil.date_embauche)}
-            locked
-            icon={CalendarDays}
-          />
-
-          <InfoItem
-            label="Lieu de travail"
-            value={profil.lieu_travail}
-            locked
-            icon={MapPin}
-          />
-
-        </div>
-
-      </section>
-
-      <section className="profil-section">
-
-        <div className="profil-section-heading">
-          <div>
-            <p className="profil-section-eyebrow">
-              COMPTE
-            </p>
-
-            <h2>Informations de connexion</h2>
-          </div>
-        </div>
-
-        <div className="profil-grid">
-
-          <InfoItem
-            label="Adresse e-mail"
-            value={profil.email}
-            icon={Mail}
-          />
-
-        </div>
-
-<div className="profil-password-section">
-
-  <div className="profil-password-heading">
-    <span className="profil-password-icon" aria-hidden="true">
-      <Lock size={18} />
-    </span>
-    <div>
-      <strong>Modifier mon mot de passe</strong>
-
-      <p>
-        Utilisez votre mot de passe actuel pour définir
-        un nouveau mot de passe.
-      </p>
-    </div>
-  </div>
-
+          <section className="rf-card profil-bloc">
+            <div className="profil-bloc-tete"><h2>Informations de connexion</h2></div>
+            <dl className="rf-dl is-colonne">
+              <div><dt>Adresse de connexion</dt><dd>{profil.email || '—'}</dd></div>
+              <div><dt>Compte lié</dt><dd>{nomComplet} · {profil.matricule}</dd></div>
+            </dl>
+            <button type="button" className="rf-btn profil-mot-de-passe" aria-expanded={motDePasseOuvert}
+              onClick={() => setMotDePasseOuvert((ouvert) => !ouvert)}>
+              <Lock size={16} aria-hidden="true" /> Modifier mon mot de passe
+            </button>
+            {motDePasseOuvert && (
+              <form onSubmit={(event) => { event.preventDefault(); handleChangePassword(); }}>
   <div className="profil-password-form">
 
     <div className="profil-password-field">
@@ -948,25 +604,14 @@ export default function ProfilPage({ user, onUserUpdated }) {
     </div>
   )}
 
-  <div className="profil-password-actions">
-    <button
-      type="button"
-      className="profil-save-button"
-      onClick={handleChangePassword}
-      disabled={passwordSaving}
-    >
-      {passwordSaving
-        ? 'Modification...'
-        : 'Modifier le mot de passe'}
-    </button>
-  </div>
-
-</div>
-
-      </section>
+                <button type="submit" className="rf-btn rf-btn-primary" disabled={passwordSaving}>
+                  {passwordSaving ? 'Modification…' : 'Enregistrer le mot de passe'}
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
       </div>
-      </div>
-
     </div>
   );
 }

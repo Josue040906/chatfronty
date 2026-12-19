@@ -140,3 +140,9 @@ export async function getAffectationsHistory(employeId) {
   const response = await apiGet(`/api/employes/${encodeURIComponent(employeId)}/affectations`);
   return Array.isArray(response) ? response : response?.value || [];
 }
+
+/** Le premier jour où un congé de cette durée peut commencer (null s'il n'y en a pas d'ici la fin de l'année prochaine). */
+export async function getPremierJourConge(employeId, jours) {
+  const reponse = await apiGet(`/api/carrieres/employes/${employeId}/conges/premier-jour?jours=${jours}`);
+  return reponse?.jour || null;
+}

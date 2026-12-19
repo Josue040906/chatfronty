@@ -2,9 +2,8 @@ import LienAgent from '../../components/agents/LienAgent';
 import { useEffect, useState } from 'react';
 import {
   AlertCircle,
-  CalendarDays,
   Check,
-  Clock3,
+  ChevronRight,
   FileOutput,
   History,
   Pencil,
@@ -13,6 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import AfficherPlus, { useAfficherPlus } from '../../components/ui/AfficherPlus';
 import { getActivites } from '../../api/activite';
 
@@ -36,26 +36,24 @@ const TYPE_ICONS = {
   TELEVERSEMENT: Upload,
 };
 
+const JOUR = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const JOUR_ANNEE = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** « Aujourd’hui », « Hier », sinon le jour écrit en toutes lettres. */
+function nommerJour(date) {
+  const maintenant = new Date();
+  const hier = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() - 1);
+  if (date.toDateString() === maintenant.toDateString()) return 'Aujourd’hui';
+  if (date.toDateString() === hier.toDateString()) return 'Hier';
+  return (date.getFullYear() === maintenant.getFullYear() ? JOUR : JOUR_ANNEE).format(date);
+}
+
 function formaterDateHeure(valeur) {
-  if (!valeur) {
-    return { date: '—', heure: '—' };
-  }
-
-  const date = new Date(valeur);
-  if (Number.isNaN(date.getTime())) {
-    return { date: '—', heure: '—' };
-  }
-
+  const date = new Date(valeur || NaN);
+  if (Number.isNaN(date.getTime())) return { date: 'Date inconnue', heure: '—' };
   return {
-    date: date.toLocaleDateString('fr-FR', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }),
-    heure: date.toLocaleTimeString('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
+    date: nommerJour(date),
+    heure: date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
   };
 }
 
@@ -108,24 +106,13 @@ export default function MesActivitesPage() {
     <section className="activities-page rf-page">
       <header className="rf-head">
         <div>
+          <p className="rf-eyebrow">Votre espace</p>
           <h1 className="rf-title">Mes activités</h1>
+          <p className="rf-lead">Ce que vous avez fait dans SYGPERS, jour par jour.</p>
         </div>
       </header>
 
-      <div className="activities-content">
-        <div className="activities-section-header">
-          <div className="activities-section-title">
-            <span className="activities-section-label">Votre espace</span>
-            <h2>Historique des activités</h2>
-          </div>
-
-          {!loading && !error && (
-            <span className="activities-count" aria-live="polite">
-              {activites.length} activité{activites.length === 1 ? '' : 's'}
-            </span>
-          )}
-        </div>
-
+      <div className="journal">
         {loading ? (
           <div
             className="activities-list activities-loading-list"
@@ -161,50 +148,31 @@ export default function MesActivitesPage() {
             </p>
           </div>
         ) : (
-          <div className="activities-list" aria-live="polite">
+          <div aria-live="polite">
             {jours.map((jour) => (
-              <section className="activities-day" key={jour.date}>
-                <h3 className="activities-day-title">
-                  <span>
-                    <CalendarDays size={14} />
-                    {jour.date}
-                  </span>
-                </h3>
-
+              <section className="journal-jour" key={jour.date}>
+                <h2 className="rf-eyebrow">{jour.date}</h2>
                 {jour.items.map((activite) => {
                   const { heure } = formaterDateHeure(activite.dateHeure);
                   const type = activite.typeAction || '';
                   const Icon = TYPE_ICONS[type] || History;
-
+                  const agent = [activite.employePrenom, activite.employeNom].filter(Boolean).join(' ');
                   return (
-                    <article className="activity-item" key={activite.id}>
-                      <div className={`activity-timeline activity-timeline-${type.toLowerCase()}`}>
-                        <span className="activity-timeline-icon">
-                          <Icon size={17} />
-                        </span>
+                    <article className="journal-ligne" key={activite.id}>
+                      <time dateTime={activite.dateHeure || undefined}>{heure}</time>
+                      <span className="tableau-icone" title={TYPE_ACTIONS[type] || 'Activité'}><Icon size={17} aria-hidden="true" /></span>
+                      <div>
+                        <h3>{activite.description || 'Aucune description disponible.'}</h3>
+                        <p>
+                          {TYPE_ACTIONS[type] || type || 'Activité'}
+                          {activite.employeId && agent && <> · <LienAgent id={activite.employeId} nom={agent} variante="texte" /></>}
+                        </p>
                       </div>
-
-                      <div className="activity-main">
-                        <div className="activity-top">
-                          <div className="activity-heading">
-                            <span className={`activity-type-pill activity-type-${type.toLowerCase()}`}>
-                              {TYPE_ACTIONS[type] || type || 'Activité'}
-                            </span>
-                            <h4>{activite.description || 'Aucune description disponible.'}</h4>
-                            {activite.employeId && (activite.employeNom || activite.employePrenom) && (
-                              <p className="activity-agent">
-                                Agent :{' '}
-                                <LienAgent id={activite.employeId} nom={[activite.employePrenom, activite.employeNom].filter(Boolean).join(' ')} />
-                              </p>
-                            )}
-                          </div>
-
-                          <time className="activity-time" dateTime={activite.dateHeure || undefined}>
-                            <Clock3 size={14} />
-                            {heure}
-                          </time>
-                        </div>
-                      </div>
+                      {activite.employeId && (
+                        <Link to={`/agents/${activite.employeId}`} aria-label={`Ouvrir le dossier de ${agent || 'cet agent'}`}>
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </Link>
+                      )}
                     </article>
                   );
                 })}

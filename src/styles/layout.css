@@ -44,7 +44,6 @@
   color: var(--color-menu-text-strong);
   text-decoration: none;
   /* Sur le vert du menu, « PERS » prend l'or clair du menu. */
-  --logo-or: var(--color-menu-accent);
 }
 
 .sidebar-close {
@@ -61,58 +60,6 @@
 }
 
 /* Band'IAkam : l'outil le plus en vue du menu, avec son nom. */
-.sidebar-assistant {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 10px;
-  box-sizing: border-box;
-  border: 1px solid rgb(224 189 99 / 0.28);
-  border-radius: var(--radius-md);
-  background: rgb(224 189 99 / 0.08);
-  color: var(--color-menu-text-strong);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--duration-fast), border-color var(--duration-fast);
-}
-
-.sidebar-assistant:hover,
-.sidebar-assistant.is-open {
-  background: rgb(224 189 99 / 0.16);
-  border-color: rgb(224 189 99 / 0.45);
-}
-
-.sidebar-assistant-icon {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  background: var(--color-menu-accent);
-  color: var(--color-menu);
-}
-
-.sidebar-assistant-text {
-  min-width: 0;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.sidebar-assistant-text strong {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.sidebar-assistant-text span {
-  color: var(--color-menu-label);
-  font-size: 12px;
-}
 
 /* « Nouveau » : les créations, dans un petit menu. */
 .sidebar-create {
@@ -138,11 +85,6 @@
 
 .sidebar-create-button:hover {
   background: var(--color-menu-hover);
-}
-
-.sidebar-create-chevron {
-  margin-left: auto;
-  color: var(--color-menu-label);
 }
 
 .sidebar-create-menu {
@@ -254,7 +196,6 @@
 }
 
 .sidebar-link:focus-visible,
-.sidebar-assistant:focus-visible,
 .sidebar-create-button:focus-visible,
 .sidebar-brand:focus-visible {
   outline: 2px solid var(--color-menu-accent);
@@ -415,18 +356,6 @@
 
 /* Band'IAkam : l'étincelle s'anime au survol ; s'il a des points du jour,
    un halo doux le signale trois fois, puis s'arrête. */
-.sidebar-assistant-icon svg {
-  transition: transform 260ms var(--ease-out);
-}
-
-.sidebar-assistant:hover .sidebar-assistant-icon svg,
-.sidebar-assistant.is-open .sidebar-assistant-icon svg {
-  transform: rotate(-12deg) scale(1.08);
-}
-
-.sidebar-assistant:has(.sidebar-count) .sidebar-assistant-icon {
-  animation: assistant-halo 2.4s ease-out 3;
-}
 
 @keyframes assistant-halo {
   0% { box-shadow: 0 0 0 0 rgb(224 189 99 / 0.45); }
@@ -434,13 +363,6 @@
 }
 
 /* « Nouveau » : le menu descend, la flèche se retourne. */
-.sidebar-create-chevron {
-  transition: transform 200ms var(--ease-out);
-}
-
-.sidebar-create-button[aria-expanded='true'] .sidebar-create-chevron {
-  transform: rotate(180deg);
-}
 
 .sidebar-create-menu {
   transform-origin: top;
@@ -460,7 +382,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar,
-  .sidebar-assistant-icon,
   .sidebar-create-menu,
   .app-content > * {
     animation: none;

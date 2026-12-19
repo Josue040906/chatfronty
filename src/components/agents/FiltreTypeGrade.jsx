@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { getParcoursGrades } from '../../api/parcours';
-import TypeEmploiBadge from './TypeEmploiBadge';
 import { TYPES_EMPLOI } from '../../utils/typeEmploi';
 
 /**
@@ -15,6 +14,8 @@ const TOUS = {
   'Agent contractuel': 'Tous les agents contractuels',
   Stagiaire: 'Tous les stagiaires',
 };
+
+const PLURIEL = { Fonctionnaire: 'Fonctionnaires', 'Agent contractuel': 'Contractuels', Stagiaire: 'Stagiaires' };
 
 export default function FiltreTypeGrade({ agents, type, grade, onChange }) {
   const [grades, setGrades] = useState([]);
@@ -80,7 +81,7 @@ export default function FiltreTypeGrade({ agents, type, grade, onChange }) {
               aria-haspopup="listbox"
               onClick={() => setOuvert(ouvert === nom ? '' : nom)}
             >
-              <TypeEmploiBadge type={nom} />
+              {PLURIEL[nom]}
               {actif && grade && <strong className="filtre-grade-choisi">{grade}</strong>}
               <span>{actif && grade ? liste.find((ligne) => ligne.code === grade)?.nombre ?? 0 : total}</span>
               <ChevronDown size={14} aria-hidden="true" className="filtre-grade-chevron" />

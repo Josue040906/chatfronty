@@ -419,7 +419,6 @@
   padding: 24px;
   overflow-y: auto;
   background: rgb(var(--shadow-ink) / 0.5);
-  backdrop-filter: blur(3px);
   animation: rf-fade 0.3s backwards;
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, DoorOpen, X } from 'lucide-react';
+import Fenetre from '../ui/Fenetre';
 import { enregistrerDepart } from '../../api/agents';
 import SignataireChamp from '../documents/SignataireChamp';
 import { isoToday } from '../../utils/documentCycle';
@@ -49,38 +49,34 @@ export default function DepartAgent({ agent, onDone, onClose }) {
   }
 
   return (
-    <div
-      className="rf-overlay"
-      role="presentation"
-      onMouseDown={(event) => { if (event.target === event.currentTarget && !envoi.running) onClose(); }}
-    >
-      <form className="rf-card depart-agent" role="dialog" aria-modal="true" aria-labelledby="depart-agent-titre"
-        onSubmit={confirmer}>
-        <header className="depart-agent-tete">
-          <span className="rf-ico"><DoorOpen size={20} /></span>
-          <div>
-            <h2 id="depart-agent-titre">Départ de {nom}</h2>
-            <p>L’affectation et la période de carrière en cours se ferment à cette date. Pour une retraite, passez par la Carrière.</p>
-          </div>
-          <button type="button" className="rf-icon-btn" aria-label="Fermer" onClick={onClose} disabled={envoi.running}>
-            <X size={18} />
+    <Fenetre
+      titre="Enregistrer un départ"
+      detail={`${nom} quitte les agents en activité : son affectation et sa période de carrière se ferment à cette date. Pour une retraite, passez par sa carrière.`}
+      taille="petite"
+      occupee={envoi.running}
+      onClose={onClose}
+      onSubmit={confirmer}
+      pied={(
+        <>
+          <button type="button" className="rf-btn rf-btn-ghost" onClick={onClose} disabled={envoi.running}>Annuler</button>
+          <button type="submit" className="rf-btn rf-btn-primary"
+            disabled={envoi.running || !motif || !date || !signataire.trim()}>
+            {envoi.running ? 'Enregistrement…' : 'Enregistrer le départ'}
           </button>
-        </header>
-
-        <label className="depart-agent-champ">
-          <span>Motif</span>
+        </>
+      )}
+    >
+        <label className="rf-field">
+          <span className="rf-label">Motif</span>
           <select value={motif} required onChange={(event) => setMotif(event.target.value)} disabled={envoi.running}>
             <option value="">Choisir le motif</option>
             {MOTIFS_DEPART.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </label>
-        <label className="depart-agent-champ">
-          <span>Date du départ</span>
-          <span className="depart-agent-date">
-            <CalendarDays size={16} aria-hidden="true" />
-            <input type="date" value={date} required min={bornes.min} max={bornes.max}
-              onChange={(event) => setDate(event.target.value)} disabled={envoi.running} />
-          </span>
+        <label className="rf-field">
+          <span className="rf-label">Date du départ</span>
+          <input type="date" value={date} required min={bornes.min} max={bornes.max}
+            onChange={(event) => setDate(event.target.value)} disabled={envoi.running} />
           {motif && (
             <small>
               {motif === 'DECES'
@@ -92,21 +88,13 @@ export default function DepartAgent({ agent, onDone, onClose }) {
           )}
         </label>
         <SignataireChamp value={signataire} onChange={setSignataire} disabled={envoi.running} />
-        <label className="depart-agent-champ">
-          <span>Observation (facultatif)</span>
+        <label className="rf-field">
+          <span className="rf-label">Observation (facultatif)</span>
           <textarea rows={2} maxLength={1000} value={observation} disabled={envoi.running}
             onChange={(event) => setObservation(event.target.value)} />
         </label>
 
         {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
-        <div className="depart-agent-actions">
-          <button type="button" className="rf-btn" onClick={onClose} disabled={envoi.running}>Annuler</button>
-          <button type="submit" className="rf-btn rf-btn-primary"
-            disabled={envoi.running || !motif || !date || !signataire.trim()}>
-            {envoi.running ? 'Enregistrement…' : 'Confirmer le départ'}
-          </button>
-        </div>
-      </form>
-    </div>
+    </Fenetre>
   );
 }

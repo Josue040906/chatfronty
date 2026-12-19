@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Check,
-  RefreshCw,
-  ShieldCheck,
-  X,
-} from 'lucide-react';
+import { Check, Minus, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   listerComptesEnAttente,
   validerCompte,
@@ -21,6 +16,8 @@ function getInitials(request) {
 function getRequestId(request) {
   return request.user_id ?? request.userId;
 }
+
+const EN_LETTRES = { 2: 'Deux', 3: 'Trois', 4: 'Quatre', 5: 'Cinq', 6: 'Six', 7: 'Sept', 8: 'Huit', 9: 'Neuf' };
 
 export default function DemandesInscriptionPage() {
   const [requests, setRequests] = useState([]);
@@ -122,8 +119,8 @@ export default function DemandesInscriptionPage() {
       }
       toast.succes(
         decision === 'approuver'
-          ? `${done.length} compte(s) accepté(s).`
-          : `${done.length} demande(s) refusée(s).`
+          ? `${done.length} compte${done.length > 1 ? 's acceptés' : ' accepté'}.`
+          : `${done.length} demande${done.length > 1 ? 's refusées' : ' refusée'}.`
       );
     } catch (actionError) {
       setError(actionError.message || 'La décision n’a pas pu être enregistrée.');
@@ -138,7 +135,13 @@ export default function DemandesInscriptionPage() {
     <section className="registration-requests-page rf-page">
       <header className="rf-head">
         <div>
+          <p className="rf-eyebrow">Administration · accès</p>
           <h1 className="rf-title">Demandes d’inscription</h1>
+          <p className="rf-lead">
+            {requests.length === 0
+              ? (loading ? 'Chargement des demandes…' : 'Aucune demande en attente.')
+              : `${requests.length === 1 ? 'Une personne demande' : `${EN_LETTRES[requests.length] || requests.length} personnes demandent`} un compte. Validez celles qui correspondent à un agent du ministère.`}
+          </p>
         </div>
         <button
           type="button"
@@ -154,52 +157,6 @@ export default function DemandesInscriptionPage() {
 
       {error && <div className="registration-message is-error" role="alert">{error}</div>}
 
-      {!loading && requests.length > 0 && (
-        <section className="registration-bulk" aria-live="polite">
-          <div className="registration-bulk-main">
-            <button
-              type="button"
-              className={`registration-check ${allSelected ? 'is-checked' : ''}`}
-              onClick={toggleAll}
-              aria-pressed={allSelected}
-              aria-label="Tout sélectionner"
-            >
-              {allSelected && <Check size={14} />}
-            </button>
-            <div>
-              <strong>
-                {selected.length > 0
-                  ? `${selected.length} ${selected.length === 1 ? 'demande sélectionnée' : 'demandes sélectionnées'}`
-                  : `${requests.length} ${requests.length === 1 ? 'demande en attente' : 'demandes en attente'}`}
-              </strong>
-              <span>
-                {selected.length > 0
-                  ? 'Appliquez une action à toute la sélection.'
-                  : 'Cochez des demandes pour les traiter en une fois.'}
-              </span>
-            </div>
-            <div className="registration-bulk-actions">
-              <button
-                type="button"
-                className="registration-bulk-refuse"
-                onClick={() => handleBulkDecision('refuser')}
-                disabled={selected.length === 0 || busyId !== null}
-              >
-                Refuser la sélection
-              </button>
-              <button
-                type="button"
-                className="registration-bulk-accept"
-                onClick={() => handleBulkDecision('approuver')}
-                disabled={selected.length === 0 || busyId !== null}
-              >
-                Accepter la sélection
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
       {loading ? (
         <div className="registration-empty-state" role="status">
           <RefreshCw size={20} className="is-spinning" />
@@ -212,7 +169,32 @@ export default function DemandesInscriptionPage() {
           <span>Les nouvelles inscriptions apparaîtront ici.</span>
         </div>
       ) : (
-        <div className="registration-request-list">
+        <div className="rf-card inscriptions">
+          <div className="inscriptions-barre" aria-live="polite">
+            <button
+              type="button"
+              className={`registration-check ${allSelected ? 'is-checked' : ''}${selected.length > 0 && !allSelected ? ' is-partielle' : ''}`}
+              onClick={toggleAll}
+              aria-pressed={allSelected}
+              aria-label="Tout sélectionner"
+            >
+              {allSelected ? <Check size={14} /> : selected.length > 0 && <Minus size={14} />}
+            </button>
+            <strong>
+              {selected.length > 0
+                ? `${selected.length} ${selected.length === 1 ? 'demande sélectionnée' : 'demandes sélectionnées'}`
+                : `${requests.length} ${requests.length === 1 ? 'demande en attente' : 'demandes en attente'}`}
+            </strong>
+            <button type="button" className="inscriptions-refuser" onClick={() => handleBulkDecision('refuser')}
+              disabled={selected.length === 0 || busyId !== null}>
+              Refuser la sélection
+            </button>
+            <button type="button" className="inscriptions-valider" onClick={() => handleBulkDecision('approuver')}
+              disabled={selected.length === 0 || busyId !== null}>
+              <Check size={15} aria-hidden="true" />
+              Valider la sélection
+            </button>
+          </div>
           {requests.map((request) => {
             const id = getRequestId(request);
             const fullName = [request.prenom, request.nom]
@@ -222,7 +204,7 @@ export default function DemandesInscriptionPage() {
             const isChecked = selected.includes(id);
 
             return (
-              <article className={`rf-row registration-request ${isChecked ? 'is-selected' : ''}`} key={id}>
+              <article className={`inscriptions-ligne${isChecked ? ' is-selected' : ''}`} key={id}>
                 <button
                   type="button"
                   className={`registration-check ${isChecked ? 'is-checked' : ''}`}
@@ -232,43 +214,27 @@ export default function DemandesInscriptionPage() {
                 >
                   {isChecked && <Check size={14} />}
                 </button>
-                <span className="registration-request-avatar" aria-hidden="true">
-                  {getInitials(request)}
+                <span className="rf-avatar avatar-type type-fonctionnaire" aria-hidden="true">{getInitials(request)}</span>
+                <div className="tableau-textes">
+                  <strong>{fullName}</strong>
+                  <small>{request.email || 'E-mail non renseigné'}</small>
+                </div>
+                <div className="tableau-textes inscriptions-matricule">
+                  <small>Matricule</small>
+                  <strong className="rf-mono">{request.matricule || 'Non renseigné'}</strong>
+                </div>
+                <span className="inscriptions-affectation">
+                  {[request.poste, request.service].filter(Boolean).join(' · ') || 'Affectation non renseignée'}
                 </span>
-                <div className="registration-request-body">
-                  <h2>{fullName}</h2>
-                  <p className="registration-request-contact">
-                    <span>Matricule {request.matricule || 'non renseigné'}</span>
-                    {' · '}
-                    {request.email || 'E-mail non renseigné'}
-                  </p>
-                  <p>
-                    {[request.poste, request.service, request.direction]
-                      .filter(Boolean)
-                      .join(' · ') || 'Affectation non renseignée'}
-                  </p>
-                </div>
-
-                <div className="registration-request-actions">
-                  <button
-                    type="button"
-                    className="registration-action registration-action-reject"
-                    onClick={() => handleDecision(request, 'refuser')}
-                    disabled={isBusy || busyId !== null}
-                  >
-                    <X size={15} />
-                    Refuser
-                  </button>
-                  <button
-                    type="button"
-                    className="registration-action registration-action-accept"
-                    onClick={() => handleDecision(request, 'approuver')}
-                    disabled={isBusy || busyId !== null}
-                  >
-                    <Check size={15} />
-                    Accepter
-                  </button>
-                </div>
+                <button type="button" className="inscriptions-refus" onClick={() => handleDecision(request, 'refuser')}
+                  disabled={isBusy || busyId !== null}>
+                  Refuser
+                </button>
+                <button type="button" className="rf-btn rf-btn-sm" onClick={() => handleDecision(request, 'approuver')}
+                  disabled={isBusy || busyId !== null}>
+                  <Check size={15} aria-hidden="true" />
+                  Valider
+                </button>
               </article>
             );
           })}

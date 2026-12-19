@@ -1,17 +1,12 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
-  Building2,
   Check,
-  UserRound,
-  Pencil,
   Plus,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 import { getAgents } from '../../api/agents';
 import {
@@ -31,7 +26,6 @@ const EMPTY_FORM = {
 export default function DirectionsPage({ user }) {
   // Lecture pour tout compte SPERS actif ; écriture réservée au chef (API : 403 sinon).
   const canManage = canManageReferentiels(user);
-  const navigate = useNavigate();
 
   const [directions, setDirections] = useState([]);
   const [search, setSearch] = useState('');
@@ -259,48 +253,35 @@ export default function DirectionsPage({ user }) {
 
   return (
     <div className="administration-page rf-page">
-      <button
-        type="button"
-        className="rf-back"
-        onClick={() => navigate('/administration')}
-      >
-        <ArrowLeft size={17} />
-        Administration
-      </button>
-
       <header className="rf-head">
         <div>
+          <p className="rf-eyebrow">Paramétrage · Organisation</p>
           <h1 className="rf-title">Directions</h1>
         </div>
         {canManage && (
-          <button
-            type="button"
-            className="rf-btn rf-btn-primary"
-            onClick={openCreateForm}
-          >
-            <Plus size={17} />
+          <button type="button" className="rf-btn rf-btn-primary" onClick={openCreateForm}>
+            <Plus size={16} aria-hidden="true" />
             Nouvelle direction
           </button>
         )}
       </header>
 
+      <label className="rf-search referentiel-recherche">
+        <Search size={17} aria-hidden="true" />
+        <input
+          type="search"
+          placeholder="Rechercher une direction…"
+          aria-label="Rechercher une direction"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </label>
 
       {!loading && error && (
         <div className="adm-notice adm-notice-error" role="alert">
           {error}
         </div>
       )}
-
-      <label className="rf-search adm-search">
-        <Search size={17} aria-hidden="true" />
-        <input
-          type="search"
-          placeholder="Rechercher une direction..."
-          aria-label="Rechercher une direction"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </label>
 
       {loading && <div className="adm-state">Chargement des directions...</div>}
 
@@ -313,48 +294,24 @@ export default function DirectionsPage({ user }) {
       )}
 
       {!loading && !error && filteredDirections.length > 0 && (
-        <div className="adm-list">
-          {filteredDirections.map((direction) => {
-            const count = agentCounts[String(direction.nom || '').trim().toLowerCase()];
-            return (
-              <article key={direction.id} className="rf-row adm-row">
-                <span className="adm-row-icon"><Building2 size={22} strokeWidth={1.6} /></span>
-                <div className="adm-row-body">
-                  <h2>{direction.nom}</h2>
-                  <p>{direction.description || 'Aucune description disponible.'}</p>
-                </div>
-                {count !== undefined && (
-                  <span className="adm-pill">
-                    <UserRound size={14} />
-                    {count} {count > 1 ? 'agents' : 'agent'}
-                  </span>
-                )}
-                {canManage && (
-                <div className="adm-actions">
-                  <button
-                    type="button"
-                    className="adm-icon-btn"
-                    title="Modifier"
-                    aria-label={`Modifier ${direction.nom}`}
-                    onClick={() => openEditForm(direction)}
-                  >
-                    <Pencil size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="adm-icon-btn adm-icon-btn-danger"
-                    title="Supprimer"
-                    aria-label={`Supprimer ${direction.nom}`}
-                    disabled={deletingId === direction.id}
-                    onClick={() => handleDelete(direction)}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-                )}
-              </article>
-            );
-          })}
+        <div className="rf-list tableau referentiel is-directions">
+          <div className="tableau-tete" aria-hidden="true"><span>Direction</span><span>Agents</span></div>
+          {filteredDirections.map((direction) => (
+            <button
+              type="button"
+              key={direction.id}
+              className={`tableau-ligne${editingDirection?.id === direction.id ? ' is-selected' : ''}`}
+              disabled={!canManage || deletingId === direction.id}
+              onClick={() => openEditForm(direction)}
+              aria-label={`Modifier ${direction.nom}`}
+            >
+              <span className="tableau-textes">
+                <strong>{direction.nom}</strong>
+                <small>{direction.description || 'Aucune description.'}</small>
+              </span>
+              <span className="rf-mono">{agentCounts[String(direction.nom || '').trim().toLowerCase()] ?? '—'}</span>
+            </button>
+          ))}
         </div>
       )}
 
@@ -375,11 +332,6 @@ export default function DirectionsPage({ user }) {
                 <h2 id="direction-form-title">
                   {editingDirection ? 'Modifier la direction' : 'Nouvelle direction'}
                 </h2>
-                <p>
-                  {editingDirection
-                    ? 'Modifiez les informations de la direction.'
-                    : 'Ajoutez une nouvelle direction à l’organisation.'}
-                </p>
               </div>
               <button
                 type="button"
@@ -393,10 +345,11 @@ export default function DirectionsPage({ user }) {
             </div>
 
             <form onSubmit={handleSubmit}>
-              {formError && <div className="adm-notice adm-notice-error" role="alert">{formError}</div>}
+              <div className="adm-champs">
+              {formError && <div className="adm-erreur" role="alert">{formError}</div>}
 
-              <div className="rf-field adm-field">
-                <label htmlFor="direction-nom">Nom de la direction</label>
+              <label className="adm-champ">
+                <span>Nom de la direction</span>
                 <input
                   id="direction-nom"
                   type="text"
@@ -408,22 +361,30 @@ export default function DirectionsPage({ user }) {
                   required
                   autoFocus
                 />
-                <small className="adm-counter">{form.nom.length}/200</small>
-              </div>
+                <span className="adm-champ-compteur">{form.nom.length}/200</span>
+              </label>
 
-              <div className="rf-field adm-field">
-                <label htmlFor="direction-description">Description</label>
+              <label className="adm-champ">
+                <span>Description</span>
                 <textarea
                   id="direction-description"
                   name="description"
                   value={form.description}
                   onChange={handleChange}
                   rows={4}
-                  placeholder="Description de la direction..."
+                  placeholder="Description de la direction…"
                 />
+              </label>
               </div>
 
-              <div className="adm-modal-foot">
+              <div className="adm-modal-actions">
+                {editingDirection && (
+                  <button type="button" className="rf-btn tiroir-supprimer" disabled={saving || deletingId === editingDirection.id}
+                    onClick={() => { closeForm(); handleDelete(editingDirection); }}>
+                    <Trash2 size={15} aria-hidden="true" />
+                    Supprimer
+                  </button>
+                )}
                 <button type="button" className="rf-btn" onClick={closeForm} disabled={saving}>
                   Annuler
                 </button>
@@ -432,7 +393,7 @@ export default function DirectionsPage({ user }) {
                   {saving
                     ? 'Enregistrement...'
                     : editingDirection
-                      ? 'Enregistrer les modifications'
+                      ? 'Enregistrer'
                       : 'Créer la direction'}
                 </button>
               </div>

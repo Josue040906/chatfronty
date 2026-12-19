@@ -3,8 +3,6 @@ import {
   ArrowRight,
   Check,
   FileImage,
-  Plus,
-  X,
 } from 'lucide-react';
 import { createAgent, uploadAgentPhoto, getAgentReferenceData } from '../../api/agents';
 import { getPostesByService } from '../../api/postes';
@@ -21,11 +19,16 @@ import { getCompetencesConnues, saveProfilComplementaire } from '../../api/profi
 import { PROFIL_VIDE, estVide, fusionnerProposition, lirePropositionComplement, versApi } from '../../utils/profilComplementaire';
 import { applyPrefill, prefillClass } from '../../utils/bandyPrefill';
 import { erreurCin, erreurDatePassee, erreurEmail, erreurMatricule, erreurNom } from '../../utils/validationAgent';
-import AgentDialogCard from '../../components/agents/AgentDialogCard';
+import Fenetre from '../../components/ui/Fenetre';
 import TypeEmploiBadge from '../../components/agents/TypeEmploiBadge';
 import { getGrilleIndiciaire, getParcoursGrades } from '../../api/parcours';
 
-const STEPS = ['Identité', 'Coordonnées', 'Affectation', 'Compétences'];
+const STEPS = [
+  ['Identité', 'Matricule et nom'],
+  ['Coordonnées', 'Contact et naissance'],
+  ['Affectation', 'Poste et statut'],
+  ['Compétences', 'Facultatif'],
+];
 // Les champs vérifiés dès qu'on les quitte, étape par étape.
 const CHAMPS_ETAPE = [['matricule', 'nom', 'prenom'], ['cin', 'telephone', 'email', 'dateNaissance'], ['dateEmbauche', 'typeEmploiId']];
 
@@ -353,63 +356,73 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
   const aide = (champ) => (erreur(champ)
     ? <small id={`${champ}-erreur`} className="rf-field-error">{erreur(champ)}</small>
     : null);
-  const serviceName = services.find((service) => String(service.id) === String(form.serviceId))?.nom;
-  const posteChoisi = postes.find((poste) => String(poste.id) === String(form.posteId));
-  const posteName = posteChoisi?.intitule;
-  const trackedFields = [
-    form.matricule, form.nom, form.prenom, form.sexe, form.cin, form.telephone,
-    form.dateNaissance, form.lieuNaissance, form.adresse, form.serviceId,
-    form.posteId, form.dateEmbauche, form.lieuTravail, form.typeEmploiId,
-    form.categorieId, form.echelonId, photoFile,
-  ];
-  const percent =
-    (trackedFields.filter((value) => Boolean(value)).length / trackedFields.length) * 100;
 
   return (
-    <div
-      className="rf-overlay"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) {
-          onClose();
-        }
-      }}
-    >
-      <section
-        className="rf-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="agent-create-title"
-      >
-        <AgentDialogCard
-          kicker="Aperçu de la carte agent"
-          name={`${form.prenom} ${form.nom}`.trim()}
-          subtitle={posteName}
-          tags={[form.matricule, posteChoisi?.division, serviceName]}
-          initials={`${(form.prenom || '').charAt(0)}${(form.nom || '').charAt(0)}`.toUpperCase()}
-          percent={percent}
-        />
-
-        <form ref={formRef} onSubmit={handleSubmit} className="rf-dialog-main">
-          <header className="rf-dialog-head">
-            <div>
-              <span className="rf-ico"><Plus size={20} /></span>
-              <div>
-                <h2 id="agent-create-title">Ajouter un agent</h2>
-                <p>Renseignez les informations personnelles et professionnelles.</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="rf-icon-btn"
-              onClick={onClose}
-              disabled={saving}
-              aria-label="Fermer le formulaire"
-            >
-              <X size={16} />
+    <Fenetre
+      titre="Ajouter un agent"
+      detail="Renseignez les informations personnelles et professionnelles."
+      taille="grande"
+      occupee={saving}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formRef={formRef}
+      cote={(
+        <ol className="fenetre-etapes" aria-label="Étapes de création">
+          {STEPS.map(([label, aideEtape], index) => (
+            <li key={label} className={index < step ? 'is-faite' : index === step ? 'is-active' : ''}
+              aria-current={index === step ? 'step' : undefined}>
+              <span>{index < step ? <Check size={14} strokeWidth={3} /> : index + 1}</span>
+              <div><strong>{label}</strong><small>{aideEtape}</small></div>
+            </li>
+          ))}
+        </ol>
+      )}
+      pied={(
+        <>
+          <p className="fenetre-pied-note">Les champs marqués d’un astérisque sont obligatoires.</p>
+            <button type="button" className="rf-btn rf-btn-ghost" onClick={onClose} disabled={saving}>
+              Annuler
             </button>
-          </header>
-
+            <div>
+              {loadingOptions && (
+                <span className="rf-dialog-loading">Chargement des référentiels...</span>
+              )}
+              {step > 0 && (
+                <button
+                  key="previous"
+                  type="button"
+                  className="rf-btn"
+                  onClick={() => setStep((current) => current - 1)}
+                  disabled={saving}
+                >
+                  Précédent
+                </button>
+              )}
+              {step < STEPS.length - 1 ? (
+                <button
+                  key="next"
+                  type="button"
+                  className="rf-btn rf-btn-primary"
+                  onClick={goToNextStep}
+                  disabled={loadingOptions || Boolean(optionsError)}
+                >
+                  Continuer
+                  <ArrowRight size={16} />
+                </button>
+              ) : (
+                <button
+                  key="submit"
+                  type="submit"
+                  className="rf-btn rf-btn-primary"
+                  disabled={saving || loadingOptions || Boolean(optionsError) || Boolean(posteError)}
+                >
+                  {saving ? 'Création...' : 'Créer l’agent'}
+                </button>
+              )}
+            </div>
+        </>
+      )}
+    >
           {(prefilled.length > 0 || complementPropose) && (
             <p className="bandy-prefill-notice" role="status">
               Band’IAkam a prérempli les champs surlignés en vert{complementPropose ? ', ainsi que les langues, compétences ou formations de la dernière étape' : ''}.
@@ -418,26 +431,6 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
           )}
           {formError && <p className="rf-error" role="alert">{formError}</p>}
           {optionsError && <p className="rf-error" role="alert">{optionsError}</p>}
-
-          <ol className="rf-steps" aria-label="Étapes de création">
-            {STEPS.map((label, index) => (
-              <li
-                key={label}
-                className={index < step ? 'is-done' : index === step ? 'is-current' : ''}
-                aria-current={index === step ? 'step' : undefined}
-              >
-                <span className="rf-step-dot">
-                  {index < step ? <Check size={16} strokeWidth={3} /> : index + 1}
-                </span>
-                <span>{label}</span>
-                {index < STEPS.length - 1 && <span className="rf-step-line" />}
-              </li>
-            ))}
-          </ol>
-
-          <p className="rf-dialog-note">
-            Les champs marqués d’un astérisque sont obligatoires.
-          </p>
 
           <fieldset
             className="rf-fieldset"
@@ -780,50 +773,6 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
             />
           </fieldset>
 
-          <footer className="rf-dialog-foot">
-            <button type="button" className="rf-btn rf-btn-ghost" onClick={onClose} disabled={saving}>
-              Annuler
-            </button>
-            <div>
-              {loadingOptions && (
-                <span className="rf-dialog-loading">Chargement des référentiels...</span>
-              )}
-              {step > 0 && (
-                <button
-                  key="previous"
-                  type="button"
-                  className="rf-btn"
-                  onClick={() => setStep((current) => current - 1)}
-                  disabled={saving}
-                >
-                  Précédent
-                </button>
-              )}
-              {step < STEPS.length - 1 ? (
-                <button
-                  key="next"
-                  type="button"
-                  className="rf-btn rf-btn-primary"
-                  onClick={goToNextStep}
-                  disabled={loadingOptions || Boolean(optionsError)}
-                >
-                  Suivant
-                  <ArrowRight size={16} />
-                </button>
-              ) : (
-                <button
-                  key="submit"
-                  type="submit"
-                  className="rf-btn rf-btn-primary"
-                  disabled={saving || loadingOptions || Boolean(optionsError) || Boolean(posteError)}
-                >
-                  {saving ? 'Création...' : 'Créer l’agent'}
-                </button>
-              )}
-            </div>
-          </footer>
-        </form>
-      </section>
-    </div>
+    </Fenetre>
   );
 }

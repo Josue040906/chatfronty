@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Check, Stamp } from 'lucide-react';
+import Fenetre from '../ui/Fenetre';
 import { deciderDocument } from '../../api/documents';
 import { isoToday } from '../../utils/documentCycle';
 import SignataireChamp from './SignataireChamp';
@@ -7,7 +9,7 @@ import SignataireChamp from './SignataireChamp';
  * La réponse reçue sur papier à une demande : acceptée (signataire, acte, date
  * d'effet accordée) ou refusée (signataire, motif). L'API garde qui l'a saisie.
  */
-export default function ReponseDemande({ document, typeCode, onDone, onCancel }) {
+export default function ReponseDemande({ document, intitule, typeCode, onDone, onCancel }) {
   const today = isoToday();
   const [form, setForm] = useState({
     decision: 'ACCEPTE',
@@ -44,50 +46,59 @@ export default function ReponseDemande({ document, typeCode, onDone, onCancel })
   }
 
   return (
-    <form className="reponse-demande" onSubmit={enregistrer} aria-label="Saisir la réponse reçue">
-      <p className="reponse-demande-intro">
-        <strong>Réponse reçue sur papier</strong>
-        Saisissez la décision signée : elle fera foi pour appliquer la demande.
-      </p>
-      <div className="reponse-demande-choix" role="radiogroup" aria-label="Décision">
-        {[['ACCEPTE', 'Acceptée'], ['REFUSE', 'Refusée']].map(([code, libelle]) => (
-          <label key={code} className={`reponse-demande-option is-${code.toLowerCase()}${form.decision === code ? ' is-choisi' : ''}`}>
-            <input type="radio" name="decision" value={code} checked={form.decision === code} onChange={changer} />
-            {libelle}
-          </label>
-        ))}
+    <Fenetre
+      titre="Saisir la réponse reçue"
+      detail={intitule}
+      taille="petite"
+      className="reponse-demande"
+      occupee={envoi.running}
+      onClose={onCancel}
+      onSubmit={enregistrer}
+      pied={(
+        <>
+          <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi.running} onClick={onCancel}>Revenir</button>
+          <button type="submit" className="rf-btn rf-btn-primary" disabled={envoi.running}>
+            <Check size={16} aria-hidden="true" />
+            {envoi.running ? 'Enregistrement…' : acceptee ? 'Enregistrer l’accord' : 'Enregistrer le refus'}
+          </button>
+        </>
+      )}
+    >
+      <p className="fenetre-note"><Stamp size={16} aria-hidden="true" />Réponse reçue sur papier, signée : elle fera foi pour appliquer la demande.</p>
+      <div className="rf-field">
+        <span className="rf-label">Décision</span>
+        <div className="segment" role="group" aria-label="Décision">
+          {[['ACCEPTE', 'Acceptée'], ['REFUSE', 'Refusée']].map(([code, libelle]) => (
+            <button key={code} type="button" aria-pressed={form.decision === code} disabled={envoi.running}
+              onClick={() => setForm((current) => ({ ...current, decision: code }))}>{libelle}</button>
+          ))}
+        </div>
       </div>
-      <SignataireChamp
-        value={form.signataire}
-        onChange={(signataire) => setForm((current) => ({ ...current, signataire }))}
-      />
       <div className="reponse-demande-dates">
-        <label>
-          <span>Date de la réponse <b>*</b></span>
+        <label className="rf-field">
+          <span className="rf-label">Date de la réponse <b>*</b></span>
           <input type="date" name="dateDecision" value={form.dateDecision}
             min={document.dateDocument ? String(document.dateDocument).slice(0, 10) : undefined}
             max={today} onChange={changer} required />
         </label>
         {dateAccordee && (
-          <label>
-            <span>Date d’effet accordée</span>
+          <label className="rf-field">
+            <span className="rf-label">Date d’effet accordée</span>
             <input type="date" name="dateEffet" value={form.dateEffet} min={today} onChange={changer} />
           </label>
         )}
       </div>
+      <SignataireChamp
+        value={form.signataire}
+        onChange={(signataire) => setForm((current) => ({ ...current, signataire }))}
+      />
       {!acceptee && (
-        <label>
-          <span>Motif du refus</span>
+        <label className="rf-field">
+          <span className="rf-label">Motif du refus</span>
           <textarea name="motif" value={form.motif} onChange={changer} rows={2} maxLength={2000} />
         </label>
       )}
       {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
-      <div className="documents-aside-actions">
-        <button type="submit" className="rf-btn rf-btn-primary" disabled={envoi.running}>
-          {envoi.running ? 'Enregistrement…' : acceptee ? 'Enregistrer l’accord' : 'Enregistrer le refus'}
-        </button>
-        <button type="button" className="rf-btn" disabled={envoi.running} onClick={onCancel}>Revenir</button>
-      </div>
-    </form>
+    </Fenetre>
   );
 }

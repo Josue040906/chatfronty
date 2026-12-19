@@ -22,6 +22,19 @@ const LIBELLES = {
   postes_se_liberent: (n) => pluriel(n, 'poste libéré dans l’année', 'postes libérés dans l’année'),
 };
 
+// Ce que le sujet demande, en une phrase.
+const DETAILS = {
+  comptes_en_attente: 'Inscriptions à relier à un agent du ministère.',
+  demandes_sans_reponse: 'Demandes revenues signées sur papier : enregistrez la décision reçue.',
+  demandes_applicables: 'Demandes acceptées dont la date d’effet est atteinte.',
+  dossiers_incomplets: 'Une information obligatoire manque dans le dossier de l’agent.',
+  demandes_impossibles: 'Ne peut plus produire son effet : à annuler ou corriger.',
+  releve_a_organiser: 'Titulaires qui partent bientôt, sans successeur choisi.',
+  anciennetes_du_mois: 'Agents qui atteignent la durée exigée dans leur échelon.',
+  retraites_de_l_annee: 'Agents qui atteignent la durée de service exigée.',
+  postes_se_liberent: 'Places libérées par un départ à la retraite.',
+};
+
 export const GROUPES = [
   { id: 'traiter', titre: 'À traiter', codes: ['comptes_en_attente', 'demandes_sans_reponse', 'demandes_applicables', 'dossiers_incomplets'] },
   { id: 'surveiller', titre: 'À surveiller', codes: ['demandes_impossibles', 'releve_a_organiser'] },
@@ -34,6 +47,11 @@ const RAPPELS = ['conges_a_poser'];
 /** Le libellé court d'un sujet, ou la phrase de l'API pour un sujet inconnu. */
 export function libelleCourt(item) {
   return LIBELLES[item.code]?.(item.count) || item.label;
+}
+
+/** La phrase d'explication d'un sujet (vide pour un sujet inconnu). */
+export function detailCourt(item) {
+  return DETAILS[item.code] || '';
 }
 
 /**

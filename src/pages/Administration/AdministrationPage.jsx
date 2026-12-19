@@ -1,128 +1,82 @@
-import {
-  Building2,
-  BriefcaseBusiness,
-  GraduationCap,
-  Landmark,
-  Network,
-  Send,
-  ArrowRight,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { ArrowRight, BriefcaseBusiness, Building2, Landmark, Mail, Network, TrendingUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
-const administrationSections = [
+import { getDocumentTypes } from '../../api/documents';
+import { getOrganisationData } from '../../api/organisation';
+import { getPostes } from '../../api/postes';
+import { TYPES_EMPLOI } from '../../utils/typeEmploi';
+
+const GROUPES = [
   {
-    id: 'organisation',
-    title: 'Organisation',
-    description:
-      "Configurez la structure administrative de l'organisation.",
-    items: [
-      {
-        label: 'Directions',
-        description: 'Gérer les directions du MEF',
-        icon: Landmark,
-      },
-      {
-        label: 'Services',
-        description: 'Gérer les services et leur rattachement',
-        icon: Building2,
-      },
-      {
-        label: 'Divisions et chefs',
-        description: 'Découper les services en divisions et désigner les chefs',
-        icon: Network,
-      },
-      {
-        label: 'Postes',
-        description: 'Gérer les postes occupés par les agents',
-        icon: BriefcaseBusiness,
-      },
+    titre: 'Organisation',
+    detail: 'Directions, services, divisions et postes',
+    entrees: [
+      { cle: 'directions', titre: 'Directions', detail: 'Gérer les directions du ministère', Icone: Landmark },
+      { cle: 'services', titre: 'Services', detail: 'Gérer les services et leur rattachement', Icone: Building2 },
+      { cle: 'divisions', titre: 'Divisions et chefs', detail: 'Découper les services en divisions et désigner les chefs', Icone: Network },
+      { cle: 'postes', titre: 'Postes', detail: 'Gérer les postes occupés par les agents', Icone: BriefcaseBusiness },
     ],
   },
   {
-    id: 'referentiels',
-    title: 'Référentiels',
-    description:
-      'Gérez les informations de référence utilisées par SYGPERS.',
-    items: [
-      {
-        label: 'Parcours et grades',
-        description: 'Consulter les parcours de chaque type d’emploi et leurs grades',
-        icon: GraduationCap,
-      },
-      {
-        label: 'Destinataires des demandes',
-        description: 'À qui chaque type de demande s’adresse par défaut',
-        icon: Send,
-      },
+    titre: 'Référentiels',
+    detail: 'Carrières et circuits des demandes',
+    entrees: [
+      { cle: 'parcours', titre: 'Parcours et grades', detail: 'Consulter les parcours de chaque type d’emploi et leurs grades', Icone: TrendingUp },
+      { cle: 'destinataires', titre: 'Destinataires des demandes', detail: 'À qui chaque type de demande s’adresse par défaut', Icone: Mail },
     ],
   },
 ];
+
 export default function AdministrationPage() {
-    const navigate = useNavigate();
+  // Les effectifs de chaque référentiel ; un nombre indisponible n'est pas affiché.
+  const [nombres, setNombres] = useState({ parcours: TYPES_EMPLOI.length });
 
-    function handleSectionClick(item) {
-        if (item.label === 'Directions') {
-            navigate('/administration/directions');
-        }
-          if (item.label === 'Services') {
-            navigate('/administration/services');
-        }
-        if (item.label === 'Divisions et chefs') {
-             navigate('/administration/divisions');
-        }
-        if (item.label === 'Postes') {
-             navigate('/administration/postes');
-        }
-        if (item.label === 'Parcours et grades') {
-             navigate('/administration/parcours');
-        }
-        if (item.label === 'Destinataires des demandes') {
-             navigate('/administration/destinataires');
-        }
-
-    }
+  useEffect(() => {
+    let actif = true;
+    const noter = (valeurs) => { if (actif) setNombres((etat) => ({ ...etat, ...valeurs })); };
+    getOrganisationData().then(({ structure }) => {
+      const services = structure.flatMap((direction) => direction.services);
+      noter({
+        directions: structure.filter((direction) => !direction.non_rattache).length,
+        services: services.length,
+        divisions: services.reduce((total, service) => total + service.divisions.length, 0),
+      });
+    }).catch(() => {});
+    getPostes().then((postes) => noter({ postes: postes.length })).catch(() => {});
+    getDocumentTypes().then((types) => noter({ destinataires: types.length })).catch(() => {});
+    return () => { actif = false; };
+  }, []);
 
   return (
     <div className="administration-page rf-page">
       <header className="rf-head">
         <div>
-          <h1 className="rf-title">Administration</h1>
+          <p className="rf-eyebrow">Administration</p>
+          <h1 className="rf-title">Paramétrage</h1>
+          <p className="rf-lead">
+            Les référentiels qui structurent SYGPERS : l’organisation du ministère, les parcours
+            de carrière et les circuits des demandes.
+          </p>
         </div>
       </header>
 
-      <div className="administration-sections">
-        {administrationSections.map((section) => (
-          <section key={section.id} className="administration-section">
-            <div className="administration-section-header">
-              <h2>{section.title}</h2>
-              <p>{section.description}</p>
-            </div>
-
-            <div className={`administration-card-grid administration-card-grid-${section.items.length}`}>
-              {section.items.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    className="rf-card administration-card"
-                    onClick={() => handleSectionClick(item)}
-                  >
-                    <span className="administration-card-icon">
-                      <Icon size={26} strokeWidth={1.6} />
-                    </span>
-                    <span className="administration-card-content">
-                      <strong>{item.label}</strong>
-                      <span>{item.description}</span>
-                    </span>
-                    <span className="administration-card-arrow" aria-hidden="true">
-                      <ArrowRight size={16} strokeWidth={1.8} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+      <div className="parametrage-groupes">
+        {GROUPES.map((groupe, rang) => (
+          <section key={groupe.titre} className="rf-card parametrage-groupe" aria-label={groupe.titre}>
+            <header>
+              <h2>{groupe.titre}</h2>
+              <p>{groupe.detail}</p>
+            </header>
+            {groupe.entrees.map(({ cle, titre, detail, Icone }, index) => (
+              <Link key={cle} to={`/administration/${cle}`} className="parametrage-entree">
+                <span className="parametrage-numero">{String((rang ? GROUPES[0].entrees.length : 0) + index + 1).padStart(2, '0')}</span>
+                <span className="tableau-icone"><Icone size={18} aria-hidden="true" /></span>
+                <span className="parametrage-textes"><strong>{titre}</strong><small>{detail}</small></span>
+                <span className="parametrage-nombre">{nombres[cle] ?? ''}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
           </section>
         ))}
       </div>

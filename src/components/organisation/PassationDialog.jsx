@@ -8,6 +8,7 @@ import { formatJour } from '../../utils/documentCycle';
 import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
 import PersonPhoto from '../agents/PersonPhoto';
 import SelecteurAgent from './SelecteurAgent';
+import Fenetre from '../ui/Fenetre';
 import { useToast } from '../ui/toastContext';
 
 const PREPARATIONS = [
@@ -150,12 +151,6 @@ export default function PassationDialog({ poste, onClose, onChange }) {
     return () => { actif = false; };
   }, [poste.poste_id, plan]);
 
-  useEffect(() => {
-    function echap(event) { if (event.key === 'Escape' && !envoi) onClose(); }
-    document.addEventListener('keydown', echap);
-    return () => document.removeEventListener('keydown', echap);
-  }, [envoi, onClose]);
-
   async function enregistrer(event) {
     event.preventDefault();
     if (!choix) return;
@@ -231,24 +226,24 @@ export default function PassationDialog({ poste, onClose, onChange }) {
   }
 
   return (
-    <div
-      className="rf-overlay"
-      role="presentation"
-      onMouseDown={(event) => { if (event.target === event.currentTarget && !envoi) onClose(); }}
-    >
-      <form className="rf-card passation" role="dialog" aria-modal="true" aria-labelledby={`${id}-titre`} onSubmit={enregistrer}>
-        <header className="passation-tete">
-          <div>
-            <p className="rf-eyebrow">{libre ? 'Poste libre' : 'Poste qui se libère'}</p>
-            <h2 id={`${id}-titre`}>{poste.poste}</h2>
-            <p className="passation-depart">{[poste.division, poste.service, poste.direction].filter(Boolean).join(' · ')}</p>
+    <Fenetre
+      panneau
+      className="passation"
+      surtitre={libre ? 'Poste libre' : 'Successeur'}
+      titre={etape === 1 ? 'Choisir un agent' : 'Confirmer et suivre'}
+      occupee={envoi}
+      onClose={onClose}
+      onSubmit={enregistrer}
+      detail={(
+        <>
+            <p className="passation-depart"><strong>{poste.poste}</strong> · {[poste.division, poste.service, poste.direction].filter(Boolean).join(' · ')}</p>
             <p className="passation-contexte">
               {libre
                 ? `${poste.libres} place${poste.libres > 1 ? 's' : ''} libre${poste.libres > 1 ? 's' : ''} sur ${poste.places}, dès maintenant.`
                 : partant && (
                   <>
                     <LienAgent id={partant.id} nom={partant.nom} photo={partant.photo} /> part le {formatJour(partant.depart_prevu)}, {delai(partant.depart_prevu)}.
-                    {poste.titulaires_partants.length > 1 ? ` ${poste.titulaires_partants.length - 1} autre(s) titulaire(s) partent aussi.` : ''}
+                    {poste.titulaires_partants.length > 1 ? (poste.titulaires_partants.length > 2 ? ` ${poste.titulaires_partants.length - 1} autres titulaires partent aussi.` : ' Un autre titulaire part aussi.') : ''}
                   </>
                 )}
             </p>
@@ -261,12 +256,34 @@ export default function PassationDialog({ poste, onClose, onChange }) {
                 {description && <p id={`${id}-description`} className="passation-description">{poste.description}</p>}
               </>
             )}
-          </div>
-          <button type="button" className="rf-icon-btn" aria-label="Fermer" disabled={envoi} onClick={onClose}>
-            <X size={16} />
-          </button>
-        </header>
-
+        </>
+      )}
+      pied={etape === 1 ? (
+            <>
+              <button key="plus-tard" type="button" className="rf-btn rf-btn-ghost" onClick={onClose}>Plus tard</button>
+              {/* Clés distinctes : sinon React réutilise ce bouton comme « Désigner » et le même clic envoie le formulaire. */}
+              <button key="continuer" type="button" className="rf-btn rf-btn-primary" disabled={!choix} onClick={() => setEtape(2)}>
+                {choix ? `Continuer avec ${choix.prenom}` : 'Continuer'}
+              </button>
+            </>
+          ) : (
+            <>
+              <span key="gauche" className="passation-pied-gauche">
+                <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi} onClick={() => setEtape(1)}>
+                  <ArrowLeft size={15} /> Changer
+                </button>
+                {plan && (
+                  <button type="button" className="rf-btn rf-btn-ghost passation-retirer" disabled={envoi} onClick={retirer}>
+                    Retirer
+                  </button>
+                )}
+              </span>
+              <button key="enregistrer" type="submit" className="rf-btn rf-btn-primary" disabled={envoi}>
+                {plan ? 'Enregistrer' : `Choisir ${choix?.prenom || ''}`.trim()}
+              </button>
+            </>
+          )}
+    >
         <ol className="passation-etapes" aria-label="Étapes">
           <li className="is-faite" aria-current={etape === 1 ? 'step' : undefined}>
             <span />1 · Choisir l’agent
@@ -375,34 +392,6 @@ export default function PassationDialog({ poste, onClose, onChange }) {
           </div>
         )}
 
-        <footer className="passation-pied">
-          {etape === 1 ? (
-            <>
-              <button key="plus-tard" type="button" className="rf-btn rf-btn-ghost" onClick={onClose}>Plus tard</button>
-              {/* Clés distinctes : sinon React réutilise ce bouton comme « Désigner » et le même clic envoie le formulaire. */}
-              <button key="continuer" type="button" className="rf-btn rf-btn-primary" disabled={!choix} onClick={() => setEtape(2)}>
-                {choix ? `Continuer avec ${choix.prenom}` : 'Continuer'}
-              </button>
-            </>
-          ) : (
-            <>
-              <span key="gauche" className="passation-pied-gauche">
-                <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi} onClick={() => setEtape(1)}>
-                  <ArrowLeft size={15} /> Changer
-                </button>
-                {plan && (
-                  <button type="button" className="rf-btn rf-btn-ghost passation-retirer" disabled={envoi} onClick={retirer}>
-                    Retirer
-                  </button>
-                )}
-              </span>
-              <button key="enregistrer" type="submit" className="rf-btn rf-btn-primary" disabled={envoi}>
-                {plan ? 'Enregistrer' : `Choisir ${choix?.prenom || ''}`.trim()}
-              </button>
-            </>
-          )}
-        </footer>
-      </form>
-    </div>
+    </Fenetre>
   );
 }

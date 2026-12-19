@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarClock, Check, Save } from 'lucide-react';
+import PersonPhoto from '../../components/agents/PersonPhoto';
+import { classeTypeEmploi } from '../../utils/typeEmploi';
+import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { applyPrefill, prefillClass, readPrefill } from '../../utils/bandyPrefill';
 import DocumentPdfPreview from './DocumentPdfPreview';
@@ -19,7 +22,7 @@ import { getPostesByService } from '../../api/postes';
 import { libelleDivision, libellePoste, posteReserve, trierPostes } from '../../utils/postes';
 import useDivisionPoste from '../../hooks/useDivisionPoste';
 import { getServices } from '../../api/services';
-import { getConges, getRetraiteAnalyse, getTitularisation } from '../../api/carrieres';
+import { getAvancementProposal, getConges, getPremierJourConge, getRetraiteAnalyse, getTitularisation } from '../../api/carrieres';
 import { formatJour, formatJours, joursConge } from '../../utils/documentCycle';
 
 /** La fonction à laquelle ce type de demande s'adresse par défaut (réglée dans l'administration). */
@@ -68,6 +71,13 @@ function documentRequest(formData, type) {
   };
 }
 
+/** « Demande de mutation » : le dernier mot en vert, comme les autres titres. */
+function titreDemande(libelle) {
+  const mots = String(libelle || 'Nouveau document').split(' ');
+  const dernier = mots.pop();
+  return <>{mots.join(' ')} <span>{dernier}</span></>;
+}
+
 /** Une demande ouverte depuis l'analyse de carrière d'un agent : type et agent fixés. */
 function readDemandeCarriere(locationState) {
   const demande = locationState?.demandeCarriere;
@@ -90,8 +100,14 @@ export default function NewDocumentPage() {
   const [retraite, setRetraite] = useState(null);
   const [soldeConge, setSoldeConge] = useState(null);
   const [titularisation, setTitularisation] = useState(null);
+  // Le premier jour où l'avancement est possible : { employeId, jour }.
+  const [avancement, setAvancement] = useState(null);
+  // Le premier jour où le solde couvre la durée demandée : { cle, jour }.
+  const [congePossible, setCongePossible] = useState(null);
   const location = useLocation();
   const [demandeCarriere] = useState(() => readDemandeCarriere(location.state));
+  // 1 : type et agent, 2 : saisie, 3 : récapitulatif. Une demande préparée ailleurs commence à la saisie.
+  const [etape, setEtape] = useState(demandeCarriere ? 2 : 1);
   // Tâche préparée par Bandy : les champs proposés remplissent le formulaire
   // vide dès son ouverture et restent surlignés ; rien n'est créé avant
   // « Enregistrer ».
@@ -186,6 +202,9 @@ export default function NewDocumentPage() {
     && String(formData.serviceSouhaiteId) !== String(selectedAgent?.service_id ?? '');
   const aVenir = isAdvancementRequest || isMutationRequest || isTitularisationRequest;
   // Chaque champ est vérifié dès qu'on le quitte ; les mêmes messages bloquent l'enregistrement.
+  const premierJour = isAdvancementRequest
+    ? (String(avancement?.employeId) === formData.employeId ? avancement?.jour : null)
+    : isTitularisationRequest && titularisation && !titularisation.possible ? titularisation.programmable?.des || null : null;
   const regles = {
     destinataire: (v) => (v.destinataire.trim() ? '' : 'Le destinataire du document est obligatoire.'),
     dateDebut: (v) => (isLeaveRequest && !v.dateDebut ? 'La date de début du congé est obligatoire.' : ''),
@@ -197,8 +216,11 @@ export default function NewDocumentPage() {
     dateEffetSouhaitee: (v) => {
       if (!aVenir) return '';
       if (!v.dateEffetSouhaitee) return 'La date d’effet est obligatoire : la demande prendra effet ce jour-là.';
-      return v.dateEffetSouhaitee < todayInputValue()
-        ? 'La date d’effet ne peut pas être passée : une demande vise l’avenir.' : '';
+      if (v.dateEffetSouhaitee < todayInputValue()) {
+        return 'La date d’effet ne peut pas être passée : une demande vise l’avenir.';
+      }
+      return premierJour && v.dateEffetSouhaitee < premierJour
+        ? `Les conditions seront remplies le ${formatJour(premierJour)} : choisissez ce jour ou un jour suivant.` : '';
     },
     dateDepartSouhaitee: (v) => (isRetirementRequest
       && (!v.dateDepartSouhaitee || v.dateDepartSouhaitee < todayInputValue())
@@ -272,11 +294,23 @@ export default function NewDocumentPage() {
     };
   }, [formData.serviceSouhaiteId, isMutationRequest]);
 
+  /** Remplit une date encore vide avec le premier jour possible (aujourd'hui au plus tôt). */
+  function proposerDate(champ, date) {
+    if (!date) return;
+    const jour = String(date).slice(0, 10);
+    const premier = jour < todayInputValue() ? todayInputValue() : jour;
+    setFormData((current) => (current[champ] ? current : { ...current, [champ]: premier }));
+  }
+
   useEffect(() => {
     if (!isRetirementRequest || !formData.employeId) return undefined;
     let cancelled = false;
     getRetraiteAnalyse(formData.employeId)
-      .then((result) => { if (!cancelled) setRetraite(result); })
+      .then((result) => {
+        if (cancelled) return;
+        setRetraite(result);
+        if (result?.datePossible && !result.dateRetraite) proposerDate('dateDepartSouhaitee', result.datePossible);
+      })
       .catch(() => { if (!cancelled) setRetraite(null); });
     return () => { cancelled = true; };
   }, [formData.employeId, isRetirementRequest]);
@@ -289,10 +323,48 @@ export default function NewDocumentPage() {
       .then((result) => {
         if (cancelled) return;
         setTitularisation(result);
+        proposerDate('dateEffetSouhaitee', result?.possible ? todayInputValue() : result?.programmable?.des);
       })
       .catch(() => { if (!cancelled) setTitularisation(null); });
     return () => { cancelled = true; };
   }, [formData.employeId, isTitularisationRequest]);
+
+  // Avancement : la date d'effet proposée est le premier jour où l'ancienneté est atteinte.
+  useEffect(() => {
+    if (!isAdvancementRequest || !formData.employeId) return undefined;
+    let cancelled = false;
+    const { employeId } = formData;
+    getAvancementProposal(employeId)
+      .then((result) => {
+        if (cancelled || !result?.possibleLe) return;
+        const jour = String(result.possibleLe).slice(0, 10);
+        setAvancement({ employeId, jour });
+        proposerDate('dateEffetSouhaitee', jour);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.employeId, isAdvancementRequest]);
+
+  // Congé trop long pour le solde : le premier jour où la même durée devient possible.
+  const joursDemandes = isLeaveRequest ? joursConge(formData.dateDebut, formData.dateFin) : null;
+  const congeRefuse = Boolean(joursDemandes && soldeConge
+    && (Number(soldeConge.solde) < joursDemandes || formData.dateDebut.slice(0, 4) !== formData.dateFin.slice(0, 4)));
+  const cleConge = `${formData.employeId}:${joursDemandes}`;
+  useEffect(() => {
+    if (!congeRefuse || !formData.employeId) return undefined;
+    let cancelled = false;
+    getPremierJourConge(formData.employeId, joursDemandes)
+      .then((jour) => { if (!cancelled) setCongePossible({ cle: cleConge, jour }); })
+      .catch(() => { if (!cancelled) setCongePossible(null); });
+    return () => { cancelled = true; };
+  }, [congeRefuse, cleConge, formData.employeId, joursDemandes]);
+
+  function choisirPremierConge(jour) {
+    const fin = new Date(`${jour}T00:00:00Z`);
+    fin.setUTCDate(fin.getUTCDate() + joursDemandes - 1);
+    setFormData((current) => ({ ...current, dateDebut: jour, dateFin: fin.toISOString().slice(0, 10) }));
+  }
 
   // Congé : le solde au premier jour demandé, recalculé à chaque changement.
   useEffect(() => {
@@ -308,6 +380,11 @@ export default function NewDocumentPage() {
     const { name, value } = event.target;
     setFormData((current) => {
       const suivant = { ...current, [name]: value };
+      // Un autre agent ou un autre type a son propre premier jour possible.
+      if (name === 'employeId' || name === 'typeDocumentId') {
+        suivant.dateEffetSouhaitee = '';
+        suivant.dateDepartSouhaitee = '';
+      }
       // Changer de type change le destinataire proposé, sauf s'il a été choisi à la main.
       if (name === 'typeDocumentId'
         && (!current.destinataire || current.destinataire === destinataireParDefaut(types, current.typeDocumentId))) {
@@ -355,9 +432,19 @@ export default function NewDocumentPage() {
     setMutationOptionsError('');
   }
 
+  function changerEtape(suivante) {
+    setError('');
+    setEtape(suivante);
+    window.scrollTo({ top: 0 });
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    if (etape === 1 && formData.typeDocumentId && formData.employeId) {
+      changerEtape(2);
+      return;
+    }
 
     if (!formData.typeDocumentId || !formData.employeId) {
       setError('Sélectionnez un type de document et un agent.');
@@ -385,6 +472,11 @@ export default function NewDocumentPage() {
         setError('Précisez le service et le poste souhaités : une direction seule ne suffit pas.');
         return;
       }
+    }
+
+    if (etape < 3) {
+      changerEtape(3);
+      return;
     }
 
     try {
@@ -435,8 +527,8 @@ export default function NewDocumentPage() {
     ['Destinataire', formData.destinataire || notFilled],
     ...(isLeaveRequest
       ? [
-          ['Date de début', formData.dateDebut || notFilled],
-          ['Date de fin', formData.dateFin || notFilled],
+          ['Date de début', formData.dateDebut ? formatJour(formData.dateDebut) : notFilled],
+          ['Date de fin', formData.dateFin ? formatJour(formData.dateFin) : notFilled],
         ]
       : []),
     ...(isMutationRequest
@@ -518,25 +610,25 @@ export default function NewDocumentPage() {
 
   return (
     <div className="rf-page new-document-screen">
-      <button type="button" className="rf-back" onClick={() => navigate('/documents')}>
-        <ArrowLeft size={18} />
-        Retour aux documents
-      </button>
-
       <header className="rf-head">
         <div>
-          <h1 className="rf-title">
-            {demandeCarriere ? 'Nouvelle demande' : 'Nouveau document'}
-          </h1>
-          <p className="rf-lead">
-            {demandeCarriere?.origine === 'postes'
-              ? 'Préparée depuis la Gestion des postes : l’agent choisi et le poste visé sont déjà remplis.'
-              : demandeCarriere
-                ? 'Préparée depuis l’analyse de carrière : le type et l’agent sont déjà choisis.'
-                : 'Choisissez un type, un agent et complétez les informations.'}
-          </p>
+          <p className="rf-eyebrow">Nouveau document</p>
+          <h1 className="rf-title">{titreDemande(selectedType?.libelle)}</h1>
         </div>
       </header>
+
+      <ol className="etapes" aria-label="Étapes">
+        {['Type et agent', 'Votre saisie', 'Récapitulatif'].map((titre, index) => {
+          const numero = index + 1;
+          const etat = numero < etape ? 'is-faite' : numero === etape ? 'is-active' : '';
+          return (
+            <li key={titre} className={etat} aria-current={numero === etape ? 'step' : undefined}>
+              <span aria-hidden="true">{numero < etape ? <Check size={14} /> : numero}</span>
+              <div><small>Étape {numero}</small><strong>{titre}</strong></div>
+            </li>
+          );
+        })}
+      </ol>
 
       {error && <p className="rf-error" role="alert">{error}</p>}
       {isMutationRequest && mutationOptionsError && (
@@ -552,15 +644,11 @@ export default function NewDocumentPage() {
       )}
       <div className="new-document-layout">
         <form className="rf-card new-document-form" onSubmit={handleSubmit}>
-          <div className="rf-sec">
-            <span className="rf-num">1</span>
-            <div>
-              <h2>Type et agent</h2>
-              <p>Le type de document détermine les champs suivants.</p>
-            </div>
-          </div>
-          <div className="rf-grid">
-            {typeSelect}
+          {etape === 1 && (
+            <>
+              <p className="rf-eyebrow">Type et agent</p>
+              <div className="rf-grid">
+                {typeSelect}
             <div className={prefillClass('rf-field', 'employeId', prefilled)}>
               <label htmlFor="employeId">Agent concerné <b>*</b></label>
               <select
@@ -582,68 +670,44 @@ export default function NewDocumentPage() {
                 ))}
               </select>
             </div>
-            <div className={prefillClass('rf-field rf-field-full', 'destinataire', prefilled)}>
-              <label htmlFor="destinataire">Destinataire <b>*</b></label>
-              <Combobox
-                id="destinataire"
-                name="destinataire"
-                value={formData.destinataire}
-                onChange={(destinataire) => setFormData((current) => ({ ...current, destinataire }))}
-                options={destinataires.map((poste) => ({
-                  value: poste.fonction,
-                  detail: poste.titulaire ? `Titulaire actuel : ${poste.titulaire}` : 'Poste vacant',
-                }))}
-                maxLength={255}
-                placeholder="Ex. Chef du Service du Personnel"
-                disabled={saving}
-                required
-                {...champProps('destinataire')}
-              />
-              {aide('destinataire')}
-            </div>
-          </div>
-
-          {hasDetails && (
-            <>
-              <div className="rf-sec">
-                <span className="rf-num">2</span>
-                <div>
-                  <h2>
-                    {isMutationRequest ? 'Affectation souhaitée'
-                      : isTitularisationRequest ? 'Grade de fonctionnaire'
-                      : isAdvancementRequest ? 'Prise d’effet'
-                        : isRetirementRequest ? 'Départ' : 'Période'}
-                  </h2>
-                  <p>
-                    {isMutationRequest
-                      ? 'Choisissez au moins un élément et la date d’effet.'
-                      : isTitularisationRequest
-                        ? 'La catégorie est conservée ; l’indice actuel guide le grade proposé.'
-                      : isAdvancementRequest
-                        ? 'L’éligibilité est vérifiée à cette date.'
-                        : isRetirementRequest
-                          ? 'La demande devient applicable une fois la durée de service atteinte.'
-                          : 'Indiquez les dates du congé.'}
-                  </p>
-                </div>
               </div>
+          {!hasMotif && selectedType && (
+            <p className="rf-note new-document-note">
+              {selectedType.description ||
+                'Aucun champ supplémentaire n’est demandé pour ce type.'}
+            </p>
+          )}
 
-              {isMutationRequest && (
-                <p className="rf-note new-document-note">
-                  {'Appliquée à sa date d’effet, la demande modifie l’affectation. Pour changer de service, précisez aussi le poste.'}
-                  {selectedAgent && (
-                    <>
-                      <br />
-                      <strong>Situation actuelle :</strong>{' '}
-                      Direction : {selectedAgent.direction || 'Non renseignée'}
-                      {' · '}Service : {selectedAgent.service || 'Non renseigné'}
-                      {' · '}Poste : {selectedAgent.poste || 'Non renseigné'}
-                      {' · '}Lieu : {selectedAgent.lieu_travail || 'Non renseigné'}
-                    </>
-                  )}
-                </p>
+          {!loadingOptions && types.length === 0 && (
+            <p className="rf-note new-document-note">
+              Aucun type de document actif n’est proposé pour l’instant.
+            </p>
+          )}
+
+            </>
+          )}
+
+          {etape === 2 && (
+            <>
+              {selectedAgent && (
+                <div className="new-document-agent">
+                  <span className={`rf-avatar avatar-type ${classeTypeEmploi(selectedAgent.type_emploi)}`}>
+                    <PersonPhoto src={getEmployeePhotoUrl(selectedAgent.photo)} alt="" initials={getEmployeeInitials(selectedAgent)} />
+                  </span>
+                  <span className="tableau-textes">
+                    <strong>{selectedAgentName} · {selectedAgent.matricule}</strong>
+                    <small>
+                      Situation actuelle : {[selectedAgent.poste || 'Poste non renseigné', selectedAgent.division || selectedAgent.service].filter(Boolean).join(' · ')}
+                    </small>
+                  </span>
+                  {!demandeCarriere && <button type="button" onClick={() => changerEtape(1)}>Changer</button>}
+                </div>
               )}
 
+              {hasDetails && <p className="rf-eyebrow">{isMutationRequest ? 'Destination souhaitée'
+                      : isTitularisationRequest ? 'Grade de fonctionnaire'
+                      : isAdvancementRequest ? 'Prise d’effet'
+                        : isRetirementRequest ? 'Départ' : 'Période'}</p>}
               <div className="rf-grid">
                 {isLeaveRequest && (
                   <>
@@ -690,9 +754,17 @@ export default function NewDocumentPage() {
                             {deuxAnnees
                               ? 'Un congé ne peut pas chevaucher deux années : les droits repartent à zéro au 1er janvier.'
                               : reste < 0
-                              ? `Il manque ${formatJours(-reste)} jours : la demande pourra être créée, mais pas appliquée.`
+                              ? `Il manque ${formatJours(-reste)} jours à cette date.`
                               : `Reste ${formatJours(reste)} jours après ce congé.`}
                           </span>
+                          {congeRefuse && congePossible?.cle === cleConge && (congePossible.jour ? (
+                            <button type="button" className="rf-btn rf-btn-sm" onClick={() => choisirPremierConge(congePossible.jour)}>
+                              <CalendarClock size={15} aria-hidden="true" />
+                              Programmer au {formatJour(congePossible.jour)}, premier jour possible
+                            </button>
+                          ) : (
+                            <span>Cette durée ne sera pas possible d’ici la fin de l’année prochaine : réduisez-la.</span>
+                          ))}
                         </div>
                       );
                     })()}
@@ -724,11 +796,14 @@ export default function NewDocumentPage() {
                       type="date"
                       value={formData.dateEffetSouhaitee}
                       onChange={handleChange}
-                      min={todayInputValue()}
+                      min={premierJour && premierJour > todayInputValue() ? premierJour : todayInputValue()}
                       disabled={saving}
                       required
                     />
                     {aide('dateEffetSouhaitee')}
+                    {premierJour && premierJour > todayInputValue() && !erreur('dateEffetSouhaitee') && (
+                      <small>Conditions remplies le {formatJour(premierJour)}. La demande se prépare dès maintenant et s’applique à sa date.</small>
+                    )}
                   </div>
                 )}
 
@@ -743,7 +818,7 @@ export default function NewDocumentPage() {
                         type="date"
                         value={formData.dateDepartSouhaitee}
                         onChange={handleChange}
-                        min={todayInputValue()}
+                        min={retraite?.datePossible > todayInputValue() ? retraite.datePossible : todayInputValue()}
                         disabled={saving}
                         required
                       />
@@ -870,95 +945,70 @@ export default function NewDocumentPage() {
                   </>
                 )}
               </div>
-            </>
-          )}
 
-          {isAdvancementRequest && (
-            <p className="rf-note new-document-note">
-              La situation actuelle et la prochaine situation seront calculées
-              et vérifiées par le backend à partir de l’historique de carrière.
-              Elles ne sont pas saisies dans ce formulaire.
-            </p>
-          )}
+              {hasMotif && motifField}
 
-          {hasMotif && (
-            <>
-              <div className="rf-sec">
-                <span className="rf-num">{hasDetails ? 3 : 2}</span>
-                <div>
-                  <h2>Motif</h2>
-                  <p>Précisez le contexte de la demande.</p>
-                </div>
+              <p className="rf-eyebrow">Destinataire</p>
+              <div className="rf-grid">
+            <div className={prefillClass('rf-field rf-field-full', 'destinataire', prefilled)}>
+              <label htmlFor="destinataire">Destinataire <b>*</b></label>
+              <Combobox
+                id="destinataire"
+                name="destinataire"
+                value={formData.destinataire}
+                onChange={(destinataire) => setFormData((current) => ({ ...current, destinataire }))}
+                options={destinataires.map((poste) => ({
+                  value: poste.fonction,
+                  detail: poste.titulaire ? `Titulaire actuel : ${poste.titulaire}` : 'Poste vacant',
+                }))}
+                maxLength={255}
+                placeholder="Ex. Chef du Service du Personnel"
+                disabled={saving}
+                required
+                {...champProps('destinataire')}
+              />
+              {aide('destinataire')}
+            </div>
               </div>
-              <div className="new-document-motif-wrap">{motifField}</div>
             </>
           )}
 
-          {!hasMotif && selectedType && (
-            <p className="rf-note new-document-note">
-              {selectedType.description ||
-                'Aucun champ supplémentaire n’est défini pour ce type par le backend.'}
-            </p>
+          {etape === 3 && (
+            <>
+              <p className="rf-eyebrow">Votre demande</p>
+              <dl className="rf-dl new-document-summary">
+                {[['Document', selectedType?.libelle || notFilled], ...summaryRows, ...(hasMotif ? [['Motif', formData.motif.trim() || notFilled]] : [])]
+                  .map(([label, value]) => (
+                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                  ))}
+              </dl>
+              <p className="rf-note">Rien n’est enregistré avant « Créer la demande ».</p>
+            </>
           )}
 
-          {!loadingOptions && types.length === 0 && (
-            <p className="rf-note new-document-note">
-              Aucun type de document actif n’est actuellement proposé par le backend.
-            </p>
-          )}
-
-          <div className="rf-actions">
-            <button
-              type="button"
-              className="rf-btn"
-              onClick={() => navigate('/documents')}
-              disabled={saving}
-            >
-              Annuler
+          <div className="new-document-pied">
+            <button type="button" className="rf-btn rf-btn-ghost" disabled={saving}
+              onClick={() => (etape === 1 || (etape === 2 && demandeCarriere) ? navigate(-1) : changerEtape(etape - 1))}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              Retour
             </button>
-            <button
-              type="submit"
-              className="rf-btn rf-btn-primary"
-              disabled={loadingOptions || saving || types.length === 0}
-            >
-              <Save size={18} />
-              {saving
-                ? 'Création...'
-                : 'Créer la demande'}
+            <button type="submit" className="rf-btn rf-btn-primary" disabled={loadingOptions || saving || types.length === 0}>
+              {etape === 3 ? <Save size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
+              {saving ? 'Création…' : etape === 1 ? 'Continuer' : etape === 2 ? 'Voir le récapitulatif' : 'Créer la demande'}
             </button>
           </div>
         </form>
 
-        <aside className="rf-card rf-aside" aria-labelledby="new-document-summary">
-          <p className="rf-eyebrow">Récapitulatif</p>
-          <h2 id="new-document-summary">Votre saisie</h2>
-          {selectedType && (
-            <span className="rf-pill new-document-type-pill">
-              {selectedType.libelle}
-            </span>
-          )}
-          <dl className="rf-dl new-document-summary">
-            {summaryRows.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+        <aside className="new-document-apercu" aria-label="Aperçu du document">
+          <header><p>Aperçu</p><span className="point-statut">Brouillon</span></header>
           {canOpenPdf(selectedType) ? (
-            <>
-              <p className="rf-note">
-                Aperçu du PDF, mis à jour à chaque modification ; rien n’est enregistré avant « Créer le document ».
-              </p>
-              <DocumentPdfPreview
-                request={formData.typeDocumentId && formData.employeId
-                  ? documentRequest(formData, selectedType)
-                  : null}
-              />
-            </>
+            <DocumentPdfPreview
+              request={formData.typeDocumentId && formData.employeId ? documentRequest(formData, selectedType) : null}
+            />
           ) : (
             <p className="rf-note">Le PDF est généré par le serveur après la création du document.</p>
           )}
+          <small>Le PDF définitif est généré par le serveur à la création du document.</small>
         </aside>
       </div>
     </div>

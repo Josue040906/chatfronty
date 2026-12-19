@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
 import {
+  ArrowUpRight,
+  ChartNoAxesColumn,
+  ChevronRight,
   Search,
   UserPlus,
   UserRound,
   X,
+  ArrowRight,
+  Sparkles,
 } from 'lucide-react';
+import { demanderBandiakam } from '../../components/assistant/bandiakam-events';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { readPrefill } from '../../utils/bandyPrefill';
 
@@ -25,26 +31,12 @@ import TypeEmploiBadge from '../../components/agents/TypeEmploiBadge';
 import PersonPhoto from '../../components/agents/PersonPhoto';
 import CreateAgentModal from './CreateAgentModal';
 import AfficherPlus, { useAfficherPlus } from '../../components/ui/AfficherPlus';
+import { dureeService, finDeService, libelleDuree } from '../../utils/agentFaits';
+import { formatJour } from '../../utils/documentCycle';
 import { useToast } from '../../components/ui/toastContext';
 
 function formatName(agent) {
   return `${agent.prenom || ''} ${agent.nom || ''}`.trim();
-}
-
-function formatDateLong(value) {
-  if (!value) return '—';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
 }
 
 const DOSSIER_FILTERS = ['incomplet'];
@@ -237,6 +229,7 @@ export default function AgentsPage({ user }) {
       <div className="rf-page agents-screen">
         <header className="rf-head">
           <div>
+            <p className="rf-eyebrow">Personnel</p>
             <h1 className="rf-title">Agents</h1>
           </div>
         </header>
@@ -255,11 +248,18 @@ export default function AgentsPage({ user }) {
     );
   }
 
+  const enActivite = agents.filter((agent) => !agent.date_depart && !agent.date_retraite).length;
+
   return (
     <div className="rf-page agents-screen">
       <header className="rf-head">
         <div>
+          <p className="rf-eyebrow">Personnel</p>
           <h1 className="rf-title">Agents</h1>
+          <p className="rf-lead">
+            {agents.length} dossier{agents.length > 1 ? 's' : ''}, dont {enActivite} en activité.
+            {showSummary ? ' Sélectionnez un agent pour voir son résumé.' : ''}
+          </p>
         </div>
 
         {canCreateAgent && (
@@ -283,7 +283,7 @@ export default function AgentsPage({ user }) {
       )}
 
 
-      <div className="rf-toolbar">
+      <div className="rf-toolbar agents-outils">
         <label className="rf-search">
           <Search size={18} aria-hidden="true" />
           <input
@@ -333,10 +333,7 @@ export default function AgentsPage({ user }) {
             <X size={14} aria-hidden="true" />
           </button>
         )}
-        <span className="agents-count" aria-live="polite">
-          {filteredAgents.length} agent{filteredAgents.length > 1 ? 's' : ''}
-          {filtered ? ` sur ${agents.length}` : ''}
-        </span>
+        <span className="ui-visually-hidden" aria-live="polite">{filteredAgents.length} agents affichés</span>
         {filtered && (
           <button type="button" className="rf-btn agents-reset" onClick={resetFilters}>
             Réinitialiser
@@ -360,9 +357,9 @@ export default function AgentsPage({ user }) {
             <>
               <div className="agents-columns" aria-hidden="true">
                 <span>Agent</span>
-                <span>Matricule</span>
-                <span>Poste</span>
-                <span>Service</span>
+                <span>Poste et affectation</span>
+                <span>Embauche</span>
+                <span />
               </div>
 
               <div className="rf-list">
@@ -400,18 +397,18 @@ export default function AgentsPage({ user }) {
                         <span className="agents-row-identite">
                           <strong>{formatName(agent)}</strong>
                           <span className="agents-row-badges">
+                            <span className="rf-mono">{agent.matricule || '—'}</span>
                             <TypeEmploiBadge type={agent.type_emploi} />
                             <AgentPresence agent={agent} />
                           </span>
                         </span>
                       </span>
-                      <span className="rf-mono agents-row-matricule">
-                        {agent.matricule || '—'}
-                      </span>
                       <span className="agents-row-poste">
-                        {agent.poste || 'Poste non renseigné'}
+                        <strong>{agent.poste || 'Poste non renseigné'}</strong>
+                        <small>{agent.division || agent.service || '—'}</small>
                       </span>
-                      <span className="agents-row-service">{agent.service || '—'}</span>
+                      <span className="rf-mono agents-row-date">{formatJour(agent.date_embauche)}</span>
+                      <ChevronRight className="agents-row-fleche" size={16} aria-hidden="true" />
                     </div>
                   );
                 })}
@@ -428,6 +425,10 @@ export default function AgentsPage({ user }) {
           >
             {selectedAgent ? (
               <div key={selectedAgent.id} className="agents-aside-body">
+                <div className="agents-aside-tete">
+                <button type="button" className="agents-aside-fermer" aria-label="Fermer le résumé" onClick={() => setSelectedId(null)}>
+                  <X size={16} />
+                </button>
                 <div className={`agents-aside-avatar avatar-type ${classeTypeEmploi(selectedAgent.type_emploi)}`}>
                   <PersonPhoto
                     src={getEmployeePhotoUrl(selectedAgent.photo)}
@@ -436,10 +437,16 @@ export default function AgentsPage({ user }) {
                   />
                 </div>
                 <h2>{formatName(selectedAgent)}</h2>
-                <p className="rf-mono agents-aside-matricule">
-                  {selectedAgent.matricule || '—'}
+                <p className="agents-aside-matricule">
+                  <TypeEmploiBadge type={selectedAgent.type_emploi} />
+                  <span className="rf-mono">{selectedAgent.matricule || '—'}</span>
                 </p>
+                </div>
                 <dl className="rf-dl agents-aside-list">
+                  <div>
+                    <dt>Poste</dt>
+                    <dd>{selectedAgent.poste || '—'}</dd>
+                  </div>
                   <div>
                     <dt>Division</dt>
                     <dd>{selectedAgent.division || '—'}</dd>
@@ -449,12 +456,12 @@ export default function AgentsPage({ user }) {
                     <dd>{selectedAgent.service || '—'}</dd>
                   </div>
                   <div>
-                    <dt>Direction</dt>
-                    <dd>{selectedAgent.direction || '—'}</dd>
+                    <dt>Embauche</dt>
+                    <dd>{formatJour(selectedAgent.date_embauche)}</dd>
                   </div>
                   <div>
-                    <dt>Embauche</dt>
-                    <dd>{formatDateLong(selectedAgent.date_embauche)}</dd>
+                    <dt>Ancienneté</dt>
+                    <dd>{libelleDuree(dureeService(selectedAgent.date_embauche, finDeService(selectedAgent))) || '—'}</dd>
                   </div>
                 </dl>
                 <div className="agents-aside-actions">
@@ -463,14 +470,22 @@ export default function AgentsPage({ user }) {
                     className="rf-btn rf-btn-primary"
                     onClick={() => openProfile(selectedAgent)}
                   >
-                    Voir le profil
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                    Ouvrir le dossier
                   </button>
                   <button
                     type="button"
                     className="rf-btn"
                     onClick={() => openCareer(selectedAgent)}
                   >
+                    <ChartNoAxesColumn size={16} aria-hidden="true" />
                     Analyser la carrière
+                  </button>
+                  <button type="button" className="agents-aside-bandiakam"
+                    onClick={() => demanderBandiakam(`Présente-moi la situation de ${formatName(selectedAgent)}.`)}>
+                    <Sparkles size={16} aria-hidden="true" />
+                    Demander à Band’IAkam à propos de {selectedAgent.prenom || 'cet agent'}
+                    <ArrowRight size={15} aria-hidden="true" />
                   </button>
                 </div>
               </div>

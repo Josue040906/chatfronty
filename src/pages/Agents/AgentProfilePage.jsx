@@ -1,27 +1,21 @@
 import PosteMission from '../../components/agents/PosteMission';
 import ChefsAgent from '../../components/agents/ChefsAgent';
 import DepartAgent from '../../components/agents/DepartAgent';
+import FicheLaterale from '../../components/agents/FicheLaterale';
 import EmailsAgent from '../../components/messages/EmailsAgent';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  ArrowRight,
+  Ellipsis,
   Award,
-  BriefcaseBusiness,
-  CalendarDays,
   Cake,
+  ChartNoAxesColumn,
   Hourglass,
-  IdCard,
-  Mail,
-  MapPin,
-  Phone,
-  Users,
-  UserRound,
+  Palmtree,
   AlertCircle,
   Pencil,
-  X,
   ImagePlus,
   DoorOpen,
 } from 'lucide-react';
@@ -38,7 +32,7 @@ import {
 import AgentPresence from '../../components/agents/AgentPresence';
 import TypeEmploiBadge from '../../components/agents/TypeEmploiBadge';
 import PersonPhoto from '../../components/agents/PersonPhoto';
-import AgentDialogCard from '../../components/agents/AgentDialogCard';
+import Fenetre from '../../components/ui/Fenetre';
 import LocaliteField from '../../components/forms/LocaliteField';
 import PhoneField from '../../components/forms/PhoneField';
 import VilleField from '../../components/forms/VilleField';
@@ -47,7 +41,9 @@ import { applyPrefill, prefillClass, readPrefill, readPrefillScan } from '../../
 import { deposerPieceScannee } from '../../api/piecesScannees';
 import PieceScanneeLinks from '../../components/PieceScanneeLinks';
 import { useToast } from '../../components/ui/toastContext';
+import { formatJour } from '../../utils/documentCycle';
 import { getRetraiteAnalyse } from '../../api/carrieres';
+import { nommerPage } from '../../utils/filAriane';
 import { ageAgent, delaiJusqua, dureeService, finDeService, formatCin, libelleDuree } from '../../utils/agentFaits';
 import useValidationImmediate from '../../hooks/useValidationImmediate';
 import { erreurEmail } from '../../utils/validationAgent';
@@ -57,22 +53,6 @@ import { getProfilComplementaire, saveProfilComplementaire } from '../../api/pro
 import { lirePropositionComplement } from '../../utils/profilComplementaire';
 function formatName(agent) {
   return `${agent.prenom || ''} ${agent.nom || ''}`.trim();
-}
-
-function formatDate(value) {
-  if (!value) return '—';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
 }
 
 const CHAMPS_DOSSIER = {
@@ -124,6 +104,17 @@ export default function AgentProfilePage({ user }) {
   const [retraite, setRetraite] = useState(null);
   // Langues, compétences et formations proposées par Band'IAkam (tâche préparée) : celles de cette navigation.
   const propositionComplement = lirePropositionComplement(readPrefill(location.state));
+  // Une proposition de compétences ouvre son onglet : la fenêtre à vérifier s'y trouve.
+  const [onglet, setOnglet] = useState(propositionComplement ? 'competences' : 'dossier');
+  const [nombreDocuments, setNombreDocuments] = useState(0);
+  const chemin = useLocation().pathname;
+  const nomAgent = agent ? formatName(agent) : '';
+  useEffect(() => { if (nomAgent) nommerPage(chemin, nomAgent); }, [chemin, nomAgent]);
+  const [cleProposition, setCleProposition] = useState(location.key);
+  if (cleProposition !== location.key) {
+    setCleProposition(location.key);
+    setOnglet(propositionComplement ? 'competences' : 'dossier');
+  }
   const { erreur, verifier, champProps } = useValidationImmediate(form, {
     email: (valeurs) => erreurEmail(valeurs.email),
   });
@@ -414,191 +405,211 @@ export default function AgentProfilePage({ user }) {
   // Un agent parti n'accumule plus de service après son départ.
   const service = dureeService(agent.date_embauche, finDeService(agent));
   const sexe = agent.sexe === 'M' ? 'Masculin' : agent.sexe === 'F' ? 'Féminin' : agent.sexe;
-  const naissance = [agent.date_naissance && formatDate(agent.date_naissance), agent.lieu_naissance]
-    .filter(Boolean).join(', ');
-  const grade = agent.grade_libelle
-    ? `${agent.grade_libelle}${agent.grade_code ? ` (${agent.grade_code})` : ''}`
-    : agent.grade_code;
+  const naissance = [agent.date_naissance && formatJour(agent.date_naissance), agent.lieu_naissance]
+    .filter(Boolean).join(' à ');
   const retraitePossible = retraite?.dateRetraite ? null : retraite?.datePossible;
+  const depart = agent.date_depart || retraite?.dateRetraite;
+  const delaiRetraite = retraitePossible ? delaiJusqua(retraitePossible) : '';
   const faits = [
-    { Icone: Cake, label: 'Âge', valeur: age != null ? `${age} ans` : '—' },
-    { Icone: Hourglass, label: 'Service', valeur: service ? `${service.annees} an${service.annees > 1 ? 's' : ''}` : '—' },
-    { Icone: Award, label: 'Indice', valeur: agent.indice ?? '—' },
+    { Icone: Cake, label: 'Âge', valeur: age != null ? `${age} ans` : '—',
+      detail: naissance && `${agent.sexe === 'F' ? 'Née' : 'Né'} le ${naissance}` },
+    { Icone: Hourglass, label: 'Années de service', valeur: service ? libelleDuree(service) : '—',
+      detail: agent.date_embauche && `${agent.sexe === 'F' ? 'Embauchée' : 'Embauché'} le ${formatJour(agent.date_embauche)}` },
+    { Icone: Award, label: 'Grade', valeur: (agent.grade_libelle || agent.grade_code || '—').replace(/échelon$/, 'éch.'),
+      detail: [agent.indice != null && `Indice ${agent.indice}`, agent.categorie && `catégorie ${agent.categorie}`].filter(Boolean).join(' · ') },
+    { Icone: Palmtree, label: depart ? (retraite?.dateRetraite ? 'À la retraite depuis' : 'Départ') : 'Retraite possible',
+      valeur: formatJour(depart || retraitePossible), detail: !depart && delaiRetraite ? `Dans ${delaiRetraite}` : '' },
   ];
   const sections = [
     {
-      cle: 'identite', titre: 'Identité', Icone: UserRound,
+      cle: 'identite', titre: 'Identité',
       items: [
-        [UserRound, 'Nom', agent.nom],
-        [UserRound, 'Prénom', agent.prenom],
-        [Users, 'Sexe', sexe],
-        [CalendarDays, 'Naissance', naissance],
-        [IdCard, 'CIN', formatCin(agent.cin), 'mono'],
+        ['Nom', agent.nom],
+        ['Prénom', agent.prenom],
+        ['Sexe', sexe],
+        ['Date de naissance', agent.date_naissance && formatJour(agent.date_naissance)],
+        ['Lieu de naissance', agent.lieu_naissance],
+        ['CIN', formatCin(agent.cin), 'mono'],
       ],
     },
     {
-      cle: 'contact', titre: 'Contact et adresse', Icone: Phone,
+      cle: 'contact', titre: 'Contact et adresse',
       items: [
-        [Phone, 'Téléphone', agent.telephone],
-        [Mail, 'E-mail', agent.email_agent],
-        [MapPin, 'Adresse', agent.adresse, 'large'],
+        ['Téléphone', agent.telephone],
+        ['E-mail', agent.email_agent],
+        ['Adresse', agent.adresse],
       ],
     },
     {
-      cle: 'poste', titre: 'Poste actuel', Icone: BriefcaseBusiness,
-      items: [
-        // Le poste, le service et la direction sont présentés au-dessus, avec leur description.
-        [MapPin, 'Lieu de travail', agent.lieu_travail],
-        [CalendarDays, 'Embauche', agent.date_embauche
-          && `${formatDate(agent.date_embauche)}${service ? ` · ${libelleDuree(service)} de service` : ''}`],
-        [Award, 'Catégorie · grade', [agent.categorie, grade].filter(Boolean).join(' · ')],
-        [Hourglass, agent.date_depart && !retraite?.dateRetraite ? 'Départ' : 'Retraite possible', retraite?.dateRetraite
-          ? `À la retraite depuis le ${formatDate(retraite.dateRetraite)}`
-          : agent.date_depart ? `Le ${formatDate(agent.date_depart)}`
-          : retraitePossible && `${formatDate(retraitePossible)}${delaiJusqua(retraitePossible) ? ` · dans ${delaiJusqua(retraitePossible)}` : ''}`],
-      ],
+      cle: 'poste', titre: 'Poste actuel',
+      items: [],
     },
   ];
+  const estPersonnel = ['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role);
+  const onglets = [
+    ['dossier', 'Dossier'],
+    ['competences', 'Profil complémentaire'],
+    ...(estPersonnel ? [['emails', 'E-mails']] : []),
+  ];
   const openCareer = () => navigate(`/carrieres/${agent.id}/analyse`);
-  const formPercent = Math.round(
-    ([form.nom, form.prenom, form.sexe, form.adresse, form.cin, form.telephone, form.email,
-      form.dateNaissance, form.lieuNaissance, agent.date_embauche, agent.lieu_travail,
-      displayedPhoto]
-      .filter((value) => value && String(value).trim() !== '').length /
-      12) * 100
-  );
 
   return (
     <div className="rf-page agent-fiche">
-      <button type="button" className="rf-back" onClick={() => navigate('/agents')}>
-        <ArrowLeft size={18} />
-        Retour aux agents
-      </button>
-
-      <div className="rf-profile">
-        <aside className="rf-card rf-profile-card">
-          <div className="rf-profile-band" aria-hidden="true" />
-
-          <div className="rf-profile-id">
-            <div className={`rf-profile-photo avatar-type ${classeTypeEmploi(agent.type_emploi)}`}>
-              <PersonPhoto
-                src={photoUrl}
-                alt={`Photo de ${formatName(agent)}`}
-                initials={getEmployeeInitials(agent)}
-              />
-            </div>
-            <h1>{formatName(agent)}</h1>
-            <div className="agent-profile-badges">
-              <TypeEmploiBadge type={agent.type_emploi} grand />
-              <AgentPresence agent={agent} />
-            </div>
-            <p className="profil-carte-poste">{agent.poste || 'Poste non renseigné'}</p>
-            {(agent.division || agent.service || agent.direction) && (
-              <p className="profil-carte-service">
-                {[agent.division, agent.service, agent.direction].filter(Boolean).map((ligne, index) => (
-                  <span key={ligne}>{index > 0 && <br />}{ligne}</span>
-                ))}
-              </p>
-            )}
-            <p className="rf-profile-matricule">{agent.matricule || 'Matricule non renseigné'}</p>
+      <header className="fiche-tete">
+        <div className={`rf-profile-photo avatar-type ${classeTypeEmploi(agent.type_emploi)}`}>
+          <PersonPhoto
+            src={photoUrl}
+            alt={`Photo de ${formatName(agent)}`}
+            initials={getEmployeeInitials(agent)}
+          />
+        </div>
+        <div className="fiche-identite">
+          <p className="rf-eyebrow">
+            Dossier de l’agent
+            <span className="rf-mono">{agent.matricule || 'Matricule non renseigné'}</span>
+          </p>
+          <h1><span>{agent.prenom}</span> {agent.nom}</h1>
+          <div className="fiche-affectation">
+            <TypeEmploiBadge type={agent.type_emploi} grand />
+            <AgentPresence agent={agent} />
+            <p>{[agent.poste || 'Poste non renseigné', agent.division, agent.service].filter(Boolean).join(' · ')}</p>
           </div>
-
-          <dl className="profil-faits">
-            {faits.map(({ Icone, label, valeur }) => (
-              <div key={label}>
-                <dt><Icone size={14} aria-hidden="true" />{label}</dt>
-                <dd>{valeur}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="profil-carte-actions">
-            <a
-              href={`/carrieres/${agent.id}/analyse`}
-              className="rf-btn rf-btn-primary"
-              onClick={(event) => {
-                event.preventDefault();
-                openCareer();
-              }}
-            >
-              Carrière
-              <ArrowRight size={16} />
-            </a>
-            <button type="button" className="rf-btn" onClick={openEditModal}>
-              <Pencil size={16} />
-              Modifier
-            </button>
-            <TelechargerCv employeId={agent.id} matricule={agent.matricule} className="rf-btn profil-carte-cv" />
-            {['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role) && !agent.date_depart && (
-              <button type="button" className="rf-btn profil-carte-depart" onClick={() => setDepartOuvert(true)}>
-                <DoorOpen size={16} />
+        </div>
+        <div className="fiche-actions">
+          {estPersonnel && !agent.date_depart && (
+            <details className="menu-plus">
+              <summary className="rf-btn" aria-label="Autres actions"><Ellipsis size={16} aria-hidden="true" /></summary>
+              <button type="button" onClick={(event) => {
+                event.currentTarget.closest('details').open = false;
+                setDepartOuvert(true);
+              }}>
+                <DoorOpen size={16} aria-hidden="true" />
                 Enregistrer un départ
               </button>
-            )}
-          </div>
-        </aside>
+            </details>
+          )}
+          <TelechargerCv employeId={agent.id} matricule={agent.matricule} className="rf-btn" />
+          <button type="button" className="rf-btn" onClick={openEditModal}>
+            <Pencil size={16} />
+            Modifier
+          </button>
+          <a
+            href={`/carrieres/${agent.id}/analyse`}
+            className="rf-btn rf-btn-primary"
+            onClick={(event) => {
+              event.preventDefault();
+              openCareer();
+            }}
+          >
+            <ChartNoAxesColumn size={16} />
+            Analyser la carrière
+          </a>
+        </div>
+      </header>
 
-        <div className="rf-profile-main profil-sections">
+      <dl className="rf-card fiche-faits">
+        {faits.map(({ Icone, label, valeur, detail, long }) => (
+          <div key={label}>
+            <dt><Icone size={14} aria-hidden="true" />{label}</dt>
+            <dd className={long && String(valeur).length > 14 ? 'is-long' : undefined}>{valeur}</dd>
+            {detail && <dd className="fiche-fait-detail">{detail}</dd>}
+          </div>
+        ))}
+      </dl>
+
+      <div className="fiche-onglets" role="tablist" aria-label="Parties du dossier">
+        {onglets.map(([cle, titre], index) => (
+          <Fragment key={cle}>
+          <button
+            type="button"
+            role="tab"
+            id={`fiche-onglet-${cle}`}
+            aria-controls={`fiche-${cle}`}
+            aria-selected={onglet === cle}
+            onClick={() => setOnglet(cle)}
+          >
+            {titre}
+          </button>
+          {/* La carrière et les documents ont leur propre page : l'onglet y mène. */}
+          {index === 0 && (
+            <>
+              <Link to={`/carrieres/${agent.id}/analyse`}>Carrière</Link>
+              <Link to={`/documents?employe=${agent.id}`}>Documents{nombreDocuments > 0 && <span>{nombreDocuments}</span>}</Link>
+            </>
+          )}
+          </Fragment>
+        ))}
+      </div>
+
+      <div className="fiche-colonnes" id="fiche-dossier" role="tabpanel" aria-labelledby="fiche-onglet-dossier" hidden={onglet !== 'dossier'}>
+        <div className="fiche-principal">
           {manquants.length > 0 && (
-            <section className="rf-card profil-incomplet" aria-labelledby="profil-incomplet-titre">
+            <section className="fiche-incomplet" aria-labelledby="profil-incomplet-titre">
+              <AlertCircle size={18} aria-hidden="true" />
               <div>
                 <h2 id="profil-incomplet-titre">Dossier incomplet</h2>
                 <p>Il manque : {manquants.join(', ')}.</p>
               </div>
-              <button type="button" className="rf-btn rf-btn-primary" onClick={openEditModal}>
-                <Pencil size={16} />
-                Compléter le dossier
-              </button>
+              <button type="button" className="rf-btn rf-btn-sm" onClick={openEditModal}>Compléter</button>
             </section>
           )}
-          {sections.map(({ cle, titre, Icone, items }) => (
-            <section className="rf-card profil-section" aria-labelledby={`profil-${cle}`} key={cle}>
-              <h2 id={`profil-${cle}`} className="profil-section-titre">
-                <span className="rf-ico"><Icone size={18} /></span>
-                {titre}
-              </h2>
+          {sections.map(({ cle, titre, items }) => (
+            <section className="rf-card fiche-bloc" aria-labelledby={`profil-${cle}`} key={cle}>
+              <div className="fiche-bloc-tete">
+                <h2 id={`profil-${cle}`}>{titre}</h2>
+                {cle === 'identite' && (
+                  <button type="button" className="fiche-bloc-modifier" onClick={openEditModal}><Pencil size={15} aria-hidden="true" />Modifier</button>
+                )}
+              </div>
               {cle === 'poste' && (
-                <>
-                  <PosteMission
-                    poste={agent.poste}
-                    service={agent.service}
-                    direction={agent.direction}
-                    division={agent.division}
-                    descriptionPoste={agent.description_poste}
-                    descriptionService={agent.description_service}
-                    descriptionDivision={agent.description_division}
-                  />
-                  <ChefsAgent chefs={agent.chefs} dirige={agent.dirige} />
-                </>
+                <PosteMission
+                  poste={agent.poste}
+                  service={agent.service}
+                  direction={agent.direction}
+                  division={agent.division}
+                  descriptionPoste={agent.description_poste}
+                  descriptionService={agent.description_service}
+                  descriptionDivision={agent.description_division}
+                  lieuTravail={agent.lieu_travail}
+                />
               )}
-              <dl className="profil-section-grille">
-                {/* Une étiquette et sa valeur, sans icône par champ : l'icône du titre suffit. */}
-                {items.map(([, label, valeur, genre]) => (
-                  <div className={`rf-info is-sans-icone${genre === 'large' ? ' is-large' : ''}`} key={label}>
-                    <div>
-                      <dt>{label}</dt>
-                      <dd className={genre === 'mono' ? 'rf-mono-plain' : undefined}>{valeur || '—'}</dd>
-                    </div>
+              {items.length > 0 && <dl className="fiche-champs">
+                {items.map(([label, valeur, genre]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd className={genre === 'mono' ? 'rf-mono-plain' : undefined}>{valeur || '—'}</dd>
                   </div>
                 ))}
-              </dl>
+              </dl>}
               {cle === 'identite' && (
                 <PieceScanneeLinks cibleType="AGENT" cibleId={agent.id} refreshKey={scanRefresh} />
               )}
             </section>
           ))}
-          <ProfilComplementaireSection
-            key={propositionComplement ? location.key : 'profil-complementaire'}
-            cle={`agent-${agent.id}`}
-            proposition={propositionComplement}
-            ouvrirProposition={prefilled.length === 0}
-            charger={() => getProfilComplementaire(agent.id)}
-            enregistrer={(donnees) => saveProfilComplementaire(agent.id, donnees)}
-            peutModifier={['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role)}
-          />
-          {['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role) && <EmailsAgent agentId={agent.id} />}
         </div>
+        <aside className="fiche-cote">
+          <ChefsAgent chefs={agent.chefs} dirige={agent.dirige} titre="Supérieurs hiérarchiques" />
+          <FicheLaterale key={agent.id} agentId={agent.id} onNombre={setNombreDocuments} />
+        </aside>
       </div>
+
+      <div id="fiche-competences" role="tabpanel" aria-labelledby="fiche-onglet-competences" hidden={onglet !== 'competences'}>
+        <ProfilComplementaireSection
+          key={propositionComplement ? location.key : 'profil-complementaire'}
+          cle={`agent-${agent.id}`}
+          proposition={propositionComplement}
+          ouvrirProposition={prefilled.length === 0}
+          charger={() => getProfilComplementaire(agent.id)}
+          enregistrer={(donnees) => saveProfilComplementaire(agent.id, donnees)}
+          peutModifier={estPersonnel}
+        />
+      </div>
+
+      {estPersonnel && (
+        <div id="fiche-emails" role="tabpanel" aria-labelledby="fiche-onglet-emails" hidden={onglet !== 'emails'}>
+          <EmailsAgent agentId={agent.id} />
+        </div>
+      )}
 
       {departOuvert && (
         <DepartAgent
@@ -613,51 +624,20 @@ export default function AgentProfilePage({ user }) {
       )}
 
       {editing && (
-        <div
-          className="rf-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !saving) {
-              closeEditModal();
-            }
-          }}
+        <Fenetre
+          titre="Modifier les informations"
+          detail={`${formatName(agent)} · ${agent.matricule}`}
+          occupee={saving}
+          onClose={closeEditModal}
+          pied={(
+            <>
+              <button type="button" className="rf-btn rf-btn-ghost" onClick={closeEditModal} disabled={saving}>Annuler</button>
+              <button type="button" className="rf-btn rf-btn-primary" onClick={handleSave} disabled={saving}>
+                {saving ? 'Enregistrement…' : 'Enregistrer'}
+              </button>
+            </>
+          )}
         >
-          <section
-            className="rf-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="agent-profile-modal-title"
-          >
-            <AgentDialogCard
-              kicker="Fiche en cours de modification"
-              name={[form.prenom, form.nom].filter(Boolean).join(' ')}
-              subtitle={agent.poste}
-              tags={[agent.matricule, agent.division || agent.service]}
-              initials={getEmployeeInitials({ nom: form.nom, prenom: form.prenom })}
-              photoUrl={displayedPhoto}
-              percent={formPercent}
-            />
-
-            <div className="rf-dialog-main">
-              <header className="rf-dialog-head">
-                <div>
-                  <span className="rf-ico"><Pencil size={20} /></span>
-                  <div>
-                    <h2 id="agent-profile-modal-title">Modifier les informations</h2>
-                    <p>Modifiez les informations personnelles de {formatName(agent)}.</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="rf-icon-btn"
-                  onClick={closeEditModal}
-                  disabled={saving}
-                  aria-label="Fermer le formulaire"
-                >
-                  <X size={16} />
-                </button>
-              </header>
-
               {saveError && (
                 <p className="rf-error" role="alert">{saveError}</p>
               )}
@@ -787,19 +767,7 @@ export default function AgentProfilePage({ user }) {
                 </div>
               </div>
 
-              <footer className="rf-dialog-foot" style={{ justifyContent: 'flex-end' }}>
-                <div>
-                  <button type="button" className="rf-btn" onClick={closeEditModal} disabled={saving}>
-                    Annuler
-                  </button>
-                  <button type="button" className="rf-btn rf-btn-primary" onClick={handleSave} disabled={saving}>
-                    {saving ? 'Enregistrement...' : 'Enregistrer'}
-                  </button>
-                </div>
-              </footer>
-            </div>
-          </section>
-        </div>
+        </Fenetre>
       )}
     </div>
   );

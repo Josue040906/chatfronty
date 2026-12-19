@@ -46,9 +46,6 @@
 
   --color-focus: var(--color-brand);
 
-  /* L'or du logo (« PERS » et son point). */
-  --logo-or: #C99A1E;
-
   /* Palette des graphiques : 7 teintes adoucies, accordées au vert et à l'or
      (ordre fixe, jamais selon le rang). Au-delà de 7 parts, le reste se
      regroupe en « Autres ». Les valeurs et les libellés sont toujours affichés
@@ -63,9 +60,9 @@
   --chart-autres: #C3C7BD;
 
   /* ---- Typographie ---- */
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-display: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* Échelle fixe : 11 · 12 · 13 · 15 · 16 · 22 · 28 */
   --text-xs: 12px;
@@ -154,8 +151,6 @@
   --color-danger-soft: #3E211B;
 
   --color-focus: var(--color-accent);
-
-  --logo-or: #E2BE5C;
 
   --chart-1: #5DB080;
   --chart-2: #D6AA42;

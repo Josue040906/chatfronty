@@ -27,19 +27,7 @@ const DISTRIBUTION_OPTIONS = [
   { value: 'division', label: 'Par division' },
 ];
 const DISTRIBUTION_TITLES = { service: 'service', direction: 'direction', division: 'division' };
-const MAX_RECORD_YEARS = 3;
 const ANNEES_AFFICHEES = 20;
-
-function formatRecordYears(years) {
-  if (years.length === 0) {
-    return '—';
-  }
-
-  const shown = years.slice(0, MAX_RECORD_YEARS).join(' · ');
-  const hidden = years.length - MAX_RECORD_YEARS;
-
-  return hidden > 0 ? `${shown} +${hidden}` : shown;
-}
 
 function DashboardSkeleton() {
   return (
@@ -152,6 +140,10 @@ export default function DashboardPage() {
   const totalDivisions = data.structure.reduce((total, direction) =>
     total + direction.services.reduce((sous, service) => sous + service.divisions.length, 0), 0);
 
+  const placesLibres = data.structure.reduce((total, direction) =>
+    total + direction.services.reduce((sous, service) =>
+      sous + service.divisions.reduce((n, division) => n + Number(division.places_libres || 0), 0), 0), 0);
+
   if (loading) {
     return <DashboardSkeleton />;
   }
@@ -160,7 +152,7 @@ export default function DashboardPage() {
     return (
       <div className="dashboard-page">
         {/* Le point du jour a sa propre source : il reste utile même sans les chiffres. */}
-        <PointDuJour prenom={prenom} />
+        <PointDuJour prenom={prenom} agents={data.employees} />
 
         <Card as="div">
           <EmptyState
@@ -182,32 +174,31 @@ export default function DashboardPage() {
   return (
     <div className="dashboard-page rf-page">
       {/* La page d'accueil : la bienvenue et ce qui attend l'utilisateur, puis les chiffres. */}
-      <PointDuJour prenom={prenom} />
+      <PointDuJour prenom={prenom} agents={data.employees} />
 
-      <h2 className="accueil-section-titre">Les chiffres du ministère</h2>
+      <h2 className="rf-eyebrow accueil-section-titre">Le ministère en chiffres</h2>
 
       {/* Chiffres clés, discrets : les graphiques sont l'essentiel de la page. */}
       <section className="dash-kpis" aria-label="Chiffres clés">
-        <article className="dash-kpi dash-kpi-main">
+        <article className="dash-kpi">
           <span>Agents en activité</span>
           <strong>{NUMBER_FORMATTER.format(enActivite.length)}</strong>
+          <small>sur {NUMBER_FORMATTER.format(data.employees.length)} dossiers enregistrés</small>
         </article>
         <article className="dash-kpi">
-          <span>Services et divisions</span>
-          <strong>
-            {NUMBER_FORMATTER.format(data.services.length)}
-            {' · '}
-            {NUMBER_FORMATTER.format(totalDivisions)}
-          </strong>
+          <span>Structure</span>
+          <strong>{NUMBER_FORMATTER.format(data.services.length)} · {NUMBER_FORMATTER.format(totalDivisions)}</strong>
+          <small>services · divisions</small>
         </article>
         <article className="dash-kpi">
           <span>Postes</span>
           <strong>{NUMBER_FORMATTER.format(data.postes.length)}</strong>
+          <small>{placesLibres > 0 ? `dont ${placesLibres} place${placesLibres > 1 ? 's libres' : ' libre'}` : 'aucune place libre en division'}</small>
         </article>
         <article className="dash-kpi">
-          <span>{hiringSummary.peakYears.length > 1 ? 'Années record' : 'Année record'}</span>
-          <strong>{formatRecordYears(hiringSummary.peakYears)}</strong>
-          <small>{NUMBER_FORMATTER.format(hiringSummary.peak)} recrutements / an</small>
+          <span>Recrutements</span>
+          <strong>{AVERAGE_FORMATTER.format(hiringSummary.average)}</strong>
+          <small>{hiringYearStats.length > 0 ? `par an en moyenne, depuis ${hiringYearStats[0].year}` : 'par an en moyenne'}</small>
         </article>
       </section>
 
@@ -215,9 +206,8 @@ export default function DashboardPage() {
         <Card className="dash-panel" index={4}>
           <div className="dash-panel-header">
             <div>
-              <h2>
-                Effectifs par {DISTRIBUTION_TITLES[distributionBy]}
-              </h2>
+              <h2>Effectifs</h2>
+              <p className="dash-panel-note">Agents en activité, par {DISTRIBUTION_TITLES[distributionBy]}</p>
             </div>
 
             <Segmented
@@ -234,12 +224,15 @@ export default function DashboardPage() {
         <Card className="dash-panel" index={5}>
           <div className="dash-panel-header">
             <div>
-              <h2>Recrutements et départs par année</h2>
+              <h2>Recrutements et départs</h2>
               {hiringYearStats.length > 0 && (
-                <p className="dash-panel-note">Depuis {hiringYearStats[0].year}</p>
+                <p className="dash-panel-note">Par année, depuis {hiringYearStats[0].year}</p>
               )}
             </div>
-
+            <ul className="dash-bars-legende" aria-label="Légende">
+              <li><i className="is-recrutes" aria-hidden="true" />Recrutés</li>
+              <li><i className="is-departs" aria-hidden="true" />Départs</li>
+            </ul>
           </div>
 
           {hiringYearStats.length === 0 ? (
@@ -247,27 +240,7 @@ export default function DashboardPage() {
               Aucune date d’embauche valide n’est disponible.
             </div>
           ) : (
-            <>
-              <HiringBars items={hiringYearStats} summary={hiringSummary} />
-
-              <dl className="dash-figures">
-                <div>
-                  <dt>Recrutés</dt>
-                  <dd>{NUMBER_FORMATTER.format(hiringSummary.total)}</dd>
-                </div>
-                <div>
-                  <dt>Départs</dt>
-                  <dd>{NUMBER_FORMATTER.format(hiringYearStats.reduce((total, item) => total + item.departs, 0))}</dd>
-                </div>
-                <div>
-                  <dt>Moyenne</dt>
-                  <dd>
-                    {AVERAGE_FORMATTER.format(hiringSummary.average)}
-                    <small> / an</small>
-                  </dd>
-                </div>
-              </dl>
-            </>
+            <HiringBars items={hiringYearStats} summary={hiringSummary} />
           )}
         </Card>
 

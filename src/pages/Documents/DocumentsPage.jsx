@@ -2,17 +2,25 @@ import LienAgent from '../../components/agents/LienAgent';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ChevronDown,
+  ArrowLeftRight,
+  ArrowUp,
+  BadgeCheck,
+  CalendarDays,
+  ChevronRight,
+  Download,
+  Eye,
+  FilePlus2,
   FileText,
+  Palmtree,
   Plus,
   Search,
+  Undo2,
   X,
 } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { getAgents } from '../../api/agents';
 import useUrlFilter from '../../hooks/useUrlFilter';
-import { getEmployeeInitials } from '../../utils/employee';
 import {
   getDocumentRequestPdf,
   getDocumentRequests,
@@ -39,6 +47,11 @@ import AnnulerDemande from '../../components/documents/AnnulerDemande';
 import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
 
+/** L'icône d'une ligne dit la nature de la demande. */
+const ICONES_TYPE = {
+  CONGE: CalendarDays, MUTATION: ArrowLeftRight, AVANCEMENT: ArrowUp, TITULARISATION: BadgeCheck, RETRAITE: Palmtree,
+};
+
 function formatDate(value) {
   if (!value) return '—';
 
@@ -61,17 +74,6 @@ function formatDateLong(value) {
   return date.toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
-  });
-}
-
-function formatDateShort(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return formatDate(value);
-  return date.toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
     year: 'numeric',
   });
 }
@@ -228,9 +230,6 @@ export default function DocumentsPage({ user }) {
   const [statusFilter, setStatusFilter] = useUrlFilter('statut', statusCodes, 'TOUS');
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [openingPdfId, setOpeningPdfId] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState('');
   const [cycle, setCycle] = useState({ running: '', message: '', error: '' });
   const location = useLocation();
   // La demande qu'on vient de créer : la liste l'ouvre aussitôt, avec sa lettre.
@@ -283,7 +282,6 @@ export default function DocumentsPage({ user }) {
     demandeCreeeOuverte.current = true;
     const creee = documents.find((item) => item.id === demandeCreee.id);
     if (creee) selectDocument(creee);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, documents, demandeCreee]);
 
   // Le type de l'adresse est un code (CONGE) ou un identifiant ; la liste déroulante garde l'identifiant.
@@ -384,11 +382,26 @@ export default function DocumentsPage({ user }) {
     return counts;
   }, [documents]);
 
+  async function telechargerPdf(documentData) {
+    setOpeningPdfId(documentData.id);
+    try {
+      const lien = document.createElement('a');
+      lien.href = URL.createObjectURL(await getDocumentRequestPdf(documentData.id));
+      lien.download = `${documentData.referenceDocument || 'document'}.pdf`;
+      lien.click();
+      window.setTimeout(() => URL.revokeObjectURL(lien.href), 60_000);
+    } catch (err) {
+      toast.erreur(err?.message || 'Le PDF n’a pas pu être téléchargé.');
+    } finally {
+      setOpeningPdfId(null);
+    }
+  }
+
   async function handleOpenPdf(documentData) {
     const type = typeById.get(String(documentData.typeDocumentId));
     if (!canOpenPdf(type)) {
       toast.erreur(
-        'Le backend ne dispose pas encore d’un modèle PDF pour ce type de document.'
+        'Aucun modèle PDF n’existe encore pour ce type de document.'
       );
       return;
     }
@@ -410,13 +423,6 @@ export default function DocumentsPage({ user }) {
     }
   }
 
-  const closePreview = useCallback(() => {
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return '';
-    });
-    setPreviewError('');
-  }, []);
 
   /** Une étape du cycle de vie ; le statut affiché suit la réponse de l'API. */
   async function runCycle(documentData, etape, appel, statut, message) {
@@ -451,50 +457,20 @@ export default function DocumentsPage({ user }) {
   }
 
   function closeDetail() {
-    previewRequestRef.current += 1;
-    setPreviewLoading(false);
-    closePreview();
     setSelectedDocument(null);
   }
 
-  // Le dernier document choisi : un aperçu plus lent d'un document précédent est ignoré.
-  const previewRequestRef = useRef(0);
-
-  async function loadPreview(documentData) {
-    const requestId = ++previewRequestRef.current;
-    setPreviewLoading(true);
-    setPreviewError('');
-
-    try {
-      const pdf = await getDocumentRequestPdf(documentData.id);
-      if (requestId !== previewRequestRef.current) return;
-      setPreviewUrl((current) => {
-        if (current) URL.revokeObjectURL(current);
-        return URL.createObjectURL(pdf);
-      });
-    } catch (err) {
-      if (requestId !== previewRequestRef.current) return;
-      console.error(err);
-      setPreviewError(
-        err?.message || 'Le PDF de ce document ne peut pas être affiché.'
-      );
-    } finally {
-      if (requestId === previewRequestRef.current) setPreviewLoading(false);
-    }
-  }
-
-  /** Ouvre le détail d'un document ; son PDF s'affiche aussitôt en aperçu. */
+  /** Ouvre le détail d'un document . */
   function selectDocument(documentData) {
-    closePreview();
     setCycle({ running: '', message: '', error: '' });
     setSelectedDocument(documentData);
-    if (canOpenPdf(typeById.get(String(documentData.typeDocumentId)))) {
-      void loadPreview(documentData);
-    } else {
-      previewRequestRef.current += 1;
-      setPreviewLoading(false);
-    }
   }
+
+  // Sur un petit écran, le détail s'ouvre sous la liste : on y descend, sinon rien ne semble se passer.
+  useEffect(() => {
+    const volet = selectedDocument?.id && document.querySelector('.documents-aside');
+    if (volet && volet.getBoundingClientRect().top > window.innerHeight - 120) volet.scrollIntoView({ block: 'start' });
+  }, [selectedDocument?.id]);
 
   // Une demande désignée par l'adresse (par exemple depuis Band'IAkam) s'ouvre une fois la liste chargée.
   useEffect(() => {
@@ -503,7 +479,6 @@ export default function DocumentsPage({ user }) {
     if (demande) selectDocument(demande);
     else toast.erreur('Cette demande n’est pas dans la liste.');
     retirerParametres(['document']);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, documentDemande, documents]);
 
   function getAgentName(documentData) {
@@ -518,23 +493,20 @@ export default function DocumentsPage({ user }) {
     ? typeById.get(String(selectedDocument.typeDocumentId))
     : null;
 
-  function getInitials(documentData) {
-    const agent = agentById.get(String(documentData.employeId));
-    return agent ? getEmployeeInitials(agent) || '—' : '—';
-  }
-
   return (
     <div className="rf-page documents-screen">
       <header className="rf-head">
         <div>
+          <p className="rf-eyebrow">Documents</p>
           <h1 className="rf-title">Documents administratifs</h1>
+          <p className="rf-lead">Demandes, décisions et attestations, de la création à l’application dans le dossier de l’agent.</p>
         </div>
         <button
           type="button"
           className="rf-btn rf-btn-primary"
           onClick={() => navigate('/documents/nouveau')}
         >
-          <Plus size={18} />
+          <FilePlus2 size={16} aria-hidden="true" />
           Nouveau document
         </button>
       </header>
@@ -543,7 +515,7 @@ export default function DocumentsPage({ user }) {
         <p className="rf-error" role="alert">{error}</p>
       )}
 
-      <div className="rf-toolbar">
+      <div className="rf-toolbar documents-outils">
         <label className="rf-search">
           <Search size={18} />
           <input
@@ -553,7 +525,26 @@ export default function DocumentsPage({ user }) {
             placeholder="Rechercher un document, un agent, une référence..."
           />
         </label>
-        <label className="rf-select">
+        {statusFilters.filter((chip) => ['TOUS', APPLICABLE, BLOQUE].includes(chip.code)).map((chip) => (
+          <button key={chip.code} type="button" className="rf-chip" aria-pressed={statusFilter === chip.code}
+            onClick={() => setStatusFilter(chip.code)}>
+            {chip.label}
+            <span>{statusCounts[chip.code] || 0}</span>
+          </button>
+        ))}
+        <label className={`rf-chip puce-choix${DOCUMENT_STATUSES.some(({ code }) => code === statusFilter) ? ' is-actif' : ''}`}>
+          <select
+            value={DOCUMENT_STATUSES.some(({ code }) => code === statusFilter) ? statusFilter : 'TOUS'}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            aria-label="Filtrer par statut"
+          >
+            <option value="TOUS">Tous les statuts</option>
+            {DOCUMENT_STATUSES.map(({ code, label }) => (
+              <option key={code} value={code}>{label} ({statusCounts[code] || 0})</option>
+            ))}
+          </select>
+        </label>
+        <label className={`rf-chip puce-choix${typeFilter !== 'TOUS' ? ' is-actif' : ''}`}>
           <select
             value={typeFilter}
             onChange={(event) => setTypeFilter(event.target.value)}
@@ -566,7 +557,6 @@ export default function DocumentsPage({ user }) {
               </option>
             ))}
           </select>
-          <ChevronDown size={16} aria-hidden="true" />
         </label>
       </div>
 
@@ -579,24 +569,6 @@ export default function DocumentsPage({ user }) {
           </button>
         </p>
       )}
-
-      <div className="rf-chips" role="group" aria-label="Filtrer par statut">
-        {/* Un statut sans document n'est pas proposé, sauf s'il est le filtre en cours. */}
-        {statusFilters.filter((chip) => chip.code === 'TOUS'
-          || chip.code === statusFilter
-          || statusCounts[chip.code] > 0).map((chip) => (
-          <button
-            key={chip.code}
-            type="button"
-            className="rf-chip"
-            aria-pressed={statusFilter === chip.code}
-            onClick={() => setStatusFilter(chip.code)}
-          >
-            {chip.label}
-            <span>{statusCounts[chip.code] || 0}</span>
-          </button>
-        ))}
-      </div>
 
       <div className="documents-layout">
         <section aria-labelledby="documents-recent" className="documents-main">
@@ -633,10 +605,19 @@ export default function DocumentsPage({ user }) {
               </button>
             </div>
           ) : (
-            <div className="rf-list">
-              {filteredDocuments.map((item, index) => {
+            <div className="rf-list documents-liste">
+              <div className="documents-columns" aria-hidden="true">
+                <span />
+                <span>Document</span>
+                <span>Référence</span>
+                <span>Date d’effet</span>
+                <span>Statut</span>
+                <span />
+              </div>
+              {filteredDocuments.map((item) => {
                 const type = typeById.get(String(item.typeDocumentId));
                 const phase = documentPhase(item);
+                const Icone = ICONES_TYPE[type?.code] || FileText;
 
                 return (
                   <div
@@ -644,33 +625,33 @@ export default function DocumentsPage({ user }) {
                     className={`rf-row documents-row${
                       selectedDocument?.id === item.id ? ' is-selected' : ''
                     }${demandeCreee?.id === item.id ? ' is-nouvelle' : ''}`}
+                    onClick={(event) => {
+                      // Le nom de l'agent et « Voir » gardent leur propre geste.
+                      if (!event.target.closest('a, button')) selectDocument(item);
+                    }}
                   >
                     <span className="rf-tile">
-                      <FileText size={24} />
+                      <Icone size={18} />
                     </span>
-                    <span>
+                    <span className="documents-row-objet">
                       <span className="documents-row-title">
                         {type?.libelle || 'Type supprimé'}
                       </span>
-                      <span className="documents-row-ref rf-mono">
-                        {item.referenceDocument || '—'}
+                      <span className="documents-row-agent">
+                        {item.employeId
+                          ? <LienAgent id={item.employeId} nom={getAgentName(item)} variante="texte" />
+                          : getAgentName(item)}
                       </span>
                     </span>
-                    <span className="documents-row-agent">
-                      <span className={`rf-avatar rf-avatar-tone-${index % 5}`}>
-                        {getInitials(item)}
-                      </span>
-                      {item.employeId
-                        ? (
-                          <LienAgent id={item.employeId} nom={getAgentName(item)} variante="texte" />
-                        )
-                        : getAgentName(item)}
-                    </span>
-                    <span className="documents-row-date">
-                      {formatDateShort(item.dateCreation || item.dateDocument)}
+                    <span className="documents-row-ref rf-mono">{item.referenceDocument || '—'}</span>
+                    <span
+                      className="documents-row-date rf-mono"
+                      title={`Créé le ${formatDateLong(item.dateCreation || item.dateDocument)}`}
+                    >
+                      {item.dateEffet ? formatJour(item.dateEffet) : '—'}
                     </span>
                     <span
-                      className={`rf-pill rf-pill-${phase.code.toLowerCase()}`}
+                      className={`point-statut is-${phase.code.toLowerCase()}`}
                       title={item.empechement
                         || (item.dateEffet ? `Date d’effet : ${formatJour(item.dateEffet)}` : undefined)}
                     >
@@ -680,10 +661,11 @@ export default function DocumentsPage({ user }) {
                     <span className="documents-row-actions">
                       <button
                         type="button"
-                        className="rf-btn rf-btn-sm"
+                        className="documents-row-voir"
+                        aria-label={`Voir ${item.referenceDocument || type?.libelle || 'le document'}`}
                         onClick={() => selectDocument(item)}
                       >
-                        Voir
+                        <ChevronRight size={16} aria-hidden="true" />
                       </button>
                     </span>
                   </div>
@@ -700,8 +682,13 @@ export default function DocumentsPage({ user }) {
           >
             <div className="documents-aside-head">
               <div>
-                <p className="rf-eyebrow">Aperçu</p>
-                <h2 id="documents-details">Détails du document</h2>
+                <p className="documents-aside-ref">
+                  <span className={`point-statut is-${documentPhase(selectedDocument).code.toLowerCase()}`}>
+                    {documentPhase(selectedDocument).label}
+                  </span>
+                  <span className="rf-mono">{selectedDocument.referenceDocument || 'Sans référence'}</span>
+                </p>
+                <h2 id="documents-details">{selectedType?.libelle || 'Type supprimé'} de {getAgentName(selectedDocument)}</h2>
               </div>
               <button
                 type="button"
@@ -712,9 +699,8 @@ export default function DocumentsPage({ user }) {
                 <X size={16} />
               </button>
             </div>
-            <p className="rf-mono documents-aside-ref">
-              {selectedDocument.referenceDocument || 'Sans référence'}
-            </p>
+            <DemandeEffet document={selectedDocument} typeCode={selectedType?.code} />
+            <h3 className="documents-aside-titre">Avancement de la demande</h3>
             <DemandeFrise document={selectedDocument} />
             {selectedDocument.empechement && (
               <p className="demande-empechement" role="alert">
@@ -731,20 +717,9 @@ export default function DocumentsPage({ user }) {
                 {selectedDocument.decision.motif && <p>Motif : {selectedDocument.decision.motif}</p>}
               </div>
             )}
-            <DemandeEffet document={selectedDocument} typeCode={selectedType?.code} />
+            <details className="documents-infos">
+            <summary>Informations de la demande</summary>
             <dl className="rf-dl">
-              <div>
-                <dt>Type</dt>
-                <dd>{selectedType?.libelle || 'Type supprimé'}</dd>
-              </div>
-              <div>
-                <dt>Agent</dt>
-                <dd>
-                  {selectedDocument.employeId
-                    ? <LienAgent id={selectedDocument.employeId} nom={getAgentName(selectedDocument)} />
-                    : getAgentName(selectedDocument)}
-                </dd>
-              </div>
               <div>
                 <dt>Destinataire</dt>
                 <dd>{selectedDocument.destinataire || '—'}</dd>
@@ -767,37 +742,39 @@ export default function DocumentsPage({ user }) {
                 type={selectedType}
               />
             </dl>
+            </details>
 
             <PieceScanneeLinks cibleType="DOCUMENT" cibleId={selectedDocument.id} />
 
             {!canOpenPdf(selectedType) && (
               <p className="rf-note">
-                Le backend ne dispose pas encore d’un modèle PDF pour ce type de document.
+                Aucun modèle PDF n’existe encore pour ce type de document.
               </p>
             )}
-            {previewError && (
-              <p className="rf-error" role="alert">{previewError}</p>
-            )}
-            {previewLoading && <p className="rf-note">Chargement de l’aperçu…</p>}
-            {previewUrl && (
-              <iframe
-                className="documents-pdf-preview"
-                src={previewUrl}
-                title="Aperçu du document PDF"
-              />
+            {canOpenPdf(selectedType) && (
+              <div className="documents-apercu">
+                <span className="documents-apercu-feuille" aria-hidden="true"><i /><i /><i /><i /></span>
+                <span><strong>Aperçu du document</strong><small>PDF généré par le serveur</small></span>
+                <button type="button" className="rf-btn rf-btn-sm" onClick={() => handleOpenPdf(selectedDocument)}
+                  disabled={openingPdfId === selectedDocument.id}>
+                  <Eye size={15} aria-hidden="true" />
+                  {openingPdfId === selectedDocument.id ? 'Ouverture…' : 'Ouvrir'}
+                </button>
+              </div>
             )}
 
             {(() => {
               const actions = documentActions(selectedDocument, user);
               const phase = documentPhase(selectedDocument);
               if (!actions.repondre && !actions.appliquer && !actions.appliquerPlusTard
-                && !actions.annuler && !actions.archiver) {
+                && !actions.annuler && !actions.archiver && !canOpenPdf(selectedType)) {
                 return null;
               }
               return (
                 <div className="documents-aside-cycle">
                   {cycle.repondre ? (
                     <ReponseDemande
+                      intitule={`${selectedType?.libelle || 'Demande'} de ${getAgentName(selectedDocument)} · ${selectedDocument.referenceDocument || ''}`}
                       document={selectedDocument}
                       typeCode={selectedType?.code}
                       onDone={(decision) => reponseEnregistree(selectedDocument, decision)}
@@ -868,14 +845,22 @@ export default function DocumentsPage({ user }) {
                           {actions.appliquer ? 'Appliquer' : `Applicable ${delaiLabel(phase.jours)}`}
                         </button>
                       )}
+                      {canOpenPdf(selectedType) && (
+                        <button type="button" className="rf-btn" onClick={() => telechargerPdf(selectedDocument)}
+                          disabled={openingPdfId === selectedDocument.id}>
+                          <Download size={16} aria-hidden="true" />
+                          Télécharger
+                        </button>
+                      )}
                       {actions.annuler && (
                         <button
                           type="button"
-                          className="rf-btn"
+                          className="rf-btn rf-btn-danger"
                           disabled={Boolean(cycle.running)}
                           onClick={() => setCycle({ running: '', message: '', error: '', annuler: true })}
                         >
-                          Annuler la demande
+                          <Undo2 size={16} aria-hidden="true" />
+                          Annuler
                         </button>
                       )}
                       {actions.archiver && (
@@ -894,20 +879,6 @@ export default function DocumentsPage({ user }) {
               );
             })()}
 
-            {canOpenPdf(selectedType) && (
-              <div className="documents-aside-actions">
-                <button
-                  type="button"
-                  className="rf-btn"
-                  onClick={() => handleOpenPdf(selectedDocument)}
-                  disabled={openingPdfId === selectedDocument.id}
-                >
-                  {openingPdfId === selectedDocument.id
-                    ? 'Ouverture...'
-                    : 'Ouvrir dans un onglet'}
-                </button>
-              </div>
-            )}
           </aside>
         )}
       </div>

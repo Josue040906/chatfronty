@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import LienAgent from '../../components/agents/LienAgent';
 import {
-  AlarmClock, Armchair, CalendarClock, ChevronRight, CircleAlert, CircleCheck, CircleDashed, ClipboardCheck,
-  ClipboardList, DoorOpen, HelpCircle, Hourglass, Sprout, UserPlus, UserSearch,
+  AlarmClock, CalendarClock, CircleAlert, CircleCheck, CircleDashed, ClipboardCheck,
+  ClipboardList, DoorOpen, HelpCircle, Hourglass, Sprout, UserPlus,
 } from 'lucide-react';
 import { getReleve } from '../../api/releve';
 import { Segmented } from '../../components/ui';
 import { formatJour } from '../../utils/documentCycle';
-import { getEmployeePhotoUrl } from '../../utils/employee';
-import PersonPhoto from '../../components/agents/PersonPhoto';
 import PassationDialog from '../../components/organisation/PassationDialog';
 import useUrlFilter from '../../hooks/useUrlFilter';
 
@@ -74,13 +72,6 @@ function etatPoste(poste) {
     : { ton: 'adecider', Icone: CircleDashed, texte: 'Aucun successeur choisi' };
 }
 
-/** « Lova ANDRIANINAY » → « LA ». */
-function initiales(nom) {
-  const mots = String(nom || '').trim().split(/\s+/).filter(Boolean);
-  if (mots.length === 0) return '—';
-  return `${mots[0][0]}${mots.length > 1 ? mots[mots.length - 1][0] : ''}`.toUpperCase();
-}
-
 function Pastille({ ton, Icone, children, titre }) {
   return (
     <span className={`statut-pastille is-${ton}`} title={titre}>
@@ -90,43 +81,84 @@ function Pastille({ ton, Icone, children, titre }) {
   );
 }
 
-function LignePoste({ poste, enRetard, onOuvrir }) {
+const MOIS_COURT = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric' });
+
+/** La place d'une date sur la période affichée, en pourcentage (0 : aujourd'hui ou déjà passé). */
+function positionFrise(date, horizon) {
+  const debut = Date.now();
+  const fin = new Date(debut);
+  fin.setFullYear(fin.getFullYear() + horizon);
+  const part = ((Date.parse(date) - debut) / (fin.getTime() - debut)) * 100;
+  return Number.isFinite(part) ? Math.min(100, Math.max(0, part)) : null;
+}
+
+/** Les repères de la période : les 1ers janvier, ou seulement ses deux bouts sur un an. */
+function reperesFrise(horizon) {
+  const annee = new Date().getFullYear();
+  return Array.from({ length: horizon }, (_, index) => {
+    const an = annee + index + 1;
+    return { an, position: positionFrise(`${an}-01-01`, horizon) };
+  }).filter((repere) => repere.position != null);
+}
+
+/** Quand le poste se libère, situé sur la période choisie. */
+function FrisePoste({ poste, quand, horizon }) {
+  const premier = poste.titulaires_partants?.[0];
+  const date = premier?.depart_prevu || poste.premier_depart || poste.date_liberation;
+  const position = quand?.ton === 'urgent' ? 0 : positionFrise(date, horizon);
+  if (position == null) return quand ? <Pastille ton={quand.ton} Icone={quand.Icone} titre={quand.titre}>{quand.texte}</Pastille> : null;
+  const libelle = quand?.ton === 'urgent' ? quand.texte : MOIS_COURT.format(new Date(date));
+  return (
+    <span
+      className={`depart-frise is-${quand?.ton || 'bientot'}${position > 70 ? ' is-fin' : ''}`}
+      style={{ '--position': `${position}%` }}
+      title={quand?.titre || quand?.texte}
+    >
+      <span>{libelle}</span>
+      <i aria-hidden="true" />
+    </span>
+  );
+}
+
+function LignePoste({ poste, enRetard, horizon, onOuvrir }) {
   const etat = etatPoste(poste);
   const quand = quandPoste(poste, enRetard);
   const libre = poste.type === 'libre';
-  const premier = poste.titulaires_partants?.[0];
   const action = poste.releve
-    ? { classe: 'is-suivi', Icone: ClipboardCheck, texte: 'Voir le choix', aria: 'Voir le choix' }
-    : libre
-      ? { classe: 'is-pourvoir', Icone: UserPlus, texte: 'Choisir un agent', aria: 'Choisir un agent' }
-      : { classe: 'is-preparer', Icone: UserSearch, texte: 'Choisir un successeur', aria: 'Choisir un successeur' };
-  const urgent = etat.ton === 'urgent' || quand?.ton === 'urgent';
+    ? { classe: '', Icone: ClipboardCheck, texte: 'Voir', aria: 'Voir le choix' }
+    : { classe: etat.ton === 'urgent' ? 'rf-btn-primary' : '', Icone: UserPlus, texte: 'Choisir', aria: libre ? 'Choisir un agent' : 'Choisir un successeur' };
   return (
-    <li className={`depart-poste${urgent ? ' is-urgent' : ''}`}>
-      <span className="depart-visuel" aria-hidden="true">
-        {libre
-          ? <span className="depart-icone"><Armchair size={20} /></span>
-          : <span className="depart-photo"><PersonPhoto src={getEmployeePhotoUrl(premier?.photo)} alt="" initials={initiales(premier?.nom)} /></span>}
-      </span>
+    <li className="depart-poste">
       <span className="depart-poste-nom">
         <strong>{poste.poste}</strong>
-        <small>
-          {libre
-            ? `${poste.libres} place${poste.libres > 1 ? 's' : ''} libre${poste.libres > 1 ? 's' : ''} sur ${poste.places}`
-            : poste.titulaires_partants.map((titulaire, index) => (
-              <span key={titulaire.id}>
-                {index > 0 && ', '}
-                <LienAgent id={titulaire.id} nom={titulaire.nom} photo={titulaire.photo} variante="texte" />
-              </span>
-            ))}
-          {(poste.division || poste.service) ? ` · ${poste.division || poste.service}` : ''}
-        </small>
+        <small>{poste.division || poste.service || '—'}</small>
       </span>
       <span className="depart-quand">
-        {quand && <Pastille ton={quand.ton} Icone={quand.Icone} titre={quand.titre}>{quand.texte}</Pastille>}
+        {libre ? (
+          <span className="depart-places">
+            <span className="depart-places-jauge" aria-hidden="true">
+              {Array.from({ length: Math.min(12, Number(poste.places) || 0) }, (_, index) => (
+                <i key={index} className={index < poste.places - poste.libres ? 'is-occupee' : undefined} />
+              ))}
+            </span>
+            {poste.libres} place{poste.libres > 1 ? 's' : ''} libre{poste.libres > 1 ? 's' : ''} sur {poste.places}
+          </span>
+        ) : (
+          <>
+            <FrisePoste poste={poste} quand={quand} horizon={horizon} />
+            <small>
+              {poste.titulaires_partants.map((titulaire, index) => (
+                <span key={titulaire.id}>
+                  {index > 0 && ', '}
+                  <LienAgent id={titulaire.id} nom={titulaire.nom} photo={titulaire.photo} variante="texte" />
+                </span>
+              ))}
+            </small>
+          </>
+        )}
       </span>
       <span className="depart-etat">
-        <Pastille ton={etat.ton} Icone={etat.Icone}>
+        <Pastille ton={etat.ton}>
           {etat.agent
             ? <><LienAgent id={etat.agent.id} nom={etat.agent.nom} variante="texte" /> · {etat.texte}</>
             : etat.texte}
@@ -134,13 +166,12 @@ function LignePoste({ poste, enRetard, onOuvrir }) {
       </span>
       <button
         type="button"
-        className={`depart-action ${action.classe}`}
+        className={`rf-btn rf-btn-sm depart-choisir ${action.classe}`}
         onClick={() => onOuvrir(poste)}
         aria-label={`${action.aria} : ${poste.poste}`}
       >
         <action.Icone size={15} aria-hidden="true" />
         {action.texte}
-        <ChevronRight className="depart-action-fleche" size={15} aria-hidden="true" />
       </button>
     </li>
   );
@@ -204,19 +235,19 @@ export default function RelevePage() {
     <div className="rf-page depart-page">
       <header className="depart-tete">
         <div>
+          <p className="rf-eyebrow">Personnel · Plan de succession</p>
           <h1 className="rf-title">Gestion des postes</h1>
         </div>
         <div className="depart-outils">
           <button
             type="button"
-            className={`depart-aide-btn${aide ? ' is-ouvert' : ''}`}
+            className="rf-btn depart-aide-btn"
             aria-expanded={aide}
             aria-controls="depart-aide"
             onClick={() => setAide((valeur) => !valeur)}
-            title="Comment ça marche"
           >
             <HelpCircle size={18} />
-            <span className="ui-visually-hidden">Comment ça marche</span>
+            Comment ça marche
           </button>
         </div>
       </header>
@@ -256,12 +287,7 @@ export default function RelevePage() {
             <div className="depart-barre-gauche">
               <Segmented label="Postes affichés" options={vues} value={vueActive} onChange={setVue} className="depart-vues" />
               {vueActive === 'bientot' && (
-                <label className="depart-horizon">
-                  <span className="ui-visually-hidden">Période</span>
-                  <select value={horizon} onChange={(event) => setHorizon(Number(event.target.value))}>
-                    {HORIZONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </label>
+                <Segmented label="Période" options={HORIZONS} value={horizon} onChange={setHorizon} className="depart-vues" />
               )}
             </div>
             <ul className="depart-legende" aria-label="Code couleur">
@@ -279,8 +305,18 @@ export default function RelevePage() {
             </div>
           ) : (
             <ul className="rf-card depart-postes">
+              <li className="depart-colonnes" aria-hidden="true">
+                <span>Poste</span>
+                {vueActive === 'libres' ? <span>Places</span> : (
+                  <span className="depart-annees">
+                    {reperesFrise(horizon).map(({ an, position }) => <i key={an} style={{ left: `${position}%` }}>{an}</i>)}
+                  </span>
+                )}
+                <span>{vueActive === 'libres' ? 'Décision' : 'Successeur'}</span>
+                <span />
+              </li>
               {liste.map((poste) => (
-                <LignePoste key={`${poste.type}-${poste.poste_id}`} poste={poste} enRetard={enRetard} onOuvrir={setPassation} />
+                <LignePoste key={`${poste.type}-${poste.poste_id}`} poste={poste} enRetard={enRetard} horizon={horizon} onOuvrir={setPassation} />
               ))}
             </ul>
           )}

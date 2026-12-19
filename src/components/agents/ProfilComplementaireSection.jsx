@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BookOpenCheck, HeartHandshake, Languages, Pencil, Sparkles, X } from 'lucide-react';
+import { BookOpenCheck, HeartHandshake, Languages, Pencil, Sparkles } from 'lucide-react';
+import Fenetre from '../ui/Fenetre';
 import { getCompetencesConnues } from '../../api/profilComplementaire';
 import {
   NIVEAUX, depuisApi, estVide, fusionnerProposition, libelle, situationFamiliale, versApi,
@@ -158,21 +159,21 @@ export default function ProfilComplementaireSection({
       )}
 
       {edition && (
-        <div
-          className="rf-overlay"
-          role="presentation"
-          onMouseDown={(event) => { if (event.target === event.currentTarget && !envoi.running) setEdition(null); }}
-        >
-          <form className="rf-card pc-dialogue" role="dialog" aria-modal="true" aria-labelledby={`pc-dialogue-${cle}`} onSubmit={sauver}>
-            <header className="pc-tete">
-              <h2 id={`pc-dialogue-${cle}`} className="profil-section-titre">
-                <span className="rf-ico"><Sparkles size={18} /></span>
-                Compétences et formations
-              </h2>
-              <button type="button" className="rf-icon-btn" aria-label="Fermer" disabled={envoi.running} onClick={() => setEdition(null)}>
-                <X size={16} />
+        <Fenetre
+          titre="Compétences et formations"
+          detail="Situation familiale, langues, compétences et formations continues."
+          occupee={envoi.running}
+          onClose={() => setEdition(null)}
+          onSubmit={sauver}
+          pied={(
+            <>
+              <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi.running} onClick={() => setEdition(null)}>Annuler</button>
+              <button type="submit" className="rf-btn rf-btn-primary" disabled={envoi.running}>
+                {envoi.running ? 'Enregistrement…' : 'Enregistrer'}
               </button>
-            </header>
+            </>
+          )}
+        >
             <ProfilComplementaireEditeur
               valeur={edition}
               onChange={setEdition}
@@ -180,14 +181,7 @@ export default function ProfilComplementaireSection({
               disabled={envoi.running}
             />
             {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
-            <footer className="pc-pied">
-              <button type="button" className="rf-btn" disabled={envoi.running} onClick={() => setEdition(null)}>Annuler</button>
-              <button type="submit" className="rf-btn rf-btn-primary" disabled={envoi.running}>
-                {envoi.running ? 'Enregistrement…' : 'Enregistrer'}
-              </button>
-            </footer>
-          </form>
-        </div>
+        </Fenetre>
       )}
     </section>
   );

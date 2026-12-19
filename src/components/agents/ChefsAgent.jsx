@@ -1,4 +1,6 @@
-import { Crown } from 'lucide-react';
+import { Crown, UserRound } from 'lucide-react';
+import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
+import PersonPhoto from './PersonPhoto';
 import LienAgent from './LienAgent';
 
 const FONCTION = {
@@ -36,13 +38,18 @@ export default function ChefsAgent({ chefs, dirige, titre = 'Ses supérieurs' })
             const nom = [chef.prenom, chef.nom].filter(Boolean).join(' ');
             return (
               <li key={`${chef.niveau}-${chef.structure_id}`} className={`chefs-agent-ligne is-${String(chef.niveau).toLowerCase()}`}>
-                <span className="chefs-agent-fonction">
-                  <strong>{FONCTION[chef.niveau] || chef.poste}</strong>
-                  <small>{chef.structure}</small>
+                {/* Le visage ou les initiales, puis la fonction et la personne. */}
+                <span className={`chefs-agent-visage${chef.employe_id ? '' : ' is-vide'}`} aria-hidden="true">
+                  {chef.employe_id
+                    ? <PersonPhoto src={getEmployeePhotoUrl(chef.photo)} alt="" initials={getEmployeeInitials(chef)} />
+                    : <UserRound size={14} />}
                 </span>
-                {chef.employe_id
-                  ? <LienAgent id={chef.employe_id} nom={nom} photo={chef.photo} />
-                  : <span className="chefs-agent-libre">Poste libre</span>}
+                <span className="chefs-agent-fonction" title={chef.structure}>
+                  <small>{FONCTION[chef.niveau] || chef.poste}</small>
+                  {chef.employe_id
+                    ? <LienAgent id={chef.employe_id} nom={nom} photo={chef.photo} variante="texte" />
+                    : <span className="chefs-agent-libre">Poste libre</span>}
+                </span>
               </li>
             );
           })}

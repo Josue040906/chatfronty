@@ -1,6 +1,6 @@
 import TexteAvecAgent from '../agents/TexteAvecAgent';
 import ThemeToggle from './ThemeToggle';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Bell,
   CircleCheck,
@@ -11,14 +11,12 @@ import {
   MailCheck,
   TrendingUp,
   UserPlus,
-  ChevronDown,
-  LogOut,
+  ChevronRight,
   Menu,
   Sparkles,
   Trash2,
-  UserRound,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   emailNotification,
   getNotifications,
@@ -26,12 +24,11 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '../../api/notifications';
-import { getEmployeePhotoUrl } from '../../utils/employee';
-import EmployeePhoto from '../EmployeePhoto';
 import { useMessageAgent } from '../messages/messageAgentContext';
 import { useToast } from '../ui/toastContext';
 import { estServicePersonnel } from '../../utils/session';
-import { basculerBandiakam } from '../assistant/bandiakam-events';
+import { basculerBandiakam, ecouterEtatBandiakam } from '../assistant/bandiakam-events';
+import { filAriane, nomPage, suivreNomPage } from '../../utils/filAriane';
 import { LogoMarque } from '../brand/LogoSygpers';
 
 /** L'icône et la couleur d'une alerte, selon sa nature. */
@@ -68,7 +65,7 @@ function formatNotificationDate(value) {
 
 function getNotificationErrorMessage(error, action) {
   if (error.code === 'RH_DATA_UNAVAILABLE') {
-    return 'Le backend répond, mais ne peut pas lire les données de notification. Vérifiez la connexion à la base de données et l’application de la migration V20261020_02__notifications_in_app.sql.';
+    return 'Le service répond, mais ne peut pas lire les données de notification. Vérifiez la connexion à la base de données et l’application de la migration V20261020_02__notifications_in_app.sql.';
   }
 
   return action;
@@ -77,9 +74,7 @@ function getNotificationErrorMessage(error, action) {
 export default function Header({
   user,
   onMenuClick,
-  onLogout,
 }) {
-  const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -106,21 +101,17 @@ export default function Header({
   const [notificationActionError, setNotificationActionError] = useState('');
   const [markingAllRead, setMarkingAllRead] = useState(false);
   const [updatingNotificationIds, setUpdatingNotificationIds] = useState([]);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
 
   const notificationsRef = useRef(null);
-  const userMenuRef = useRef(null);
   const markingAllReadRef = useRef(false);
   const userId = user?.userId;
-  const avatarUrl = getEmployeePhotoUrl(user?.photo);
-  const displayName =
-    user?.name ||
-    (user?.prenom && user?.nom
-      ? `${user.prenom} ${user.nom}`
-      : null) ||
-    user?.email ||
-    'Utilisateur';
+  const [assistant, setAssistant] = useState({ ouvert: false, points: 0 });
+  // L'état de Band'IAkam (ouvert, points du jour non vus), publié par l'assistant.
+  useEffect(() => ecouterEtatBandiakam(setAssistant), []);
+  const chemin = useLocation().pathname;
+  const nom = useSyncExternalStore(suivreNomPage, nomPage);
+  const fil = filAriane(chemin).map((maillon, index, liste) => (
+    index === liste.length - 1 && nom.label && nom.chemin === chemin ? { ...maillon, label: nom.label } : maillon));
 
   const chargerNotifications = useCallback(async (signal, showLoading = false) => {
     if (!userId) {
@@ -196,13 +187,6 @@ export default function Header({
         !notificationsRef.current.contains(event.target)
       ) {
         setNotificationsOpen(false);
-      }
-
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(event.target)
-      ) {
-        setUserMenuOpen(false);
       }
     };
 
@@ -323,16 +307,6 @@ export default function Header({
     }
   };
 
-  const ouvrirProfil = () => {
-    setUserMenuOpen(false);
-    navigate('/profil');
-  };
-
-  const deconnecter = () => {
-    setUserMenuOpen(false);
-    onLogout();
-  };
-
   return (
     <header className="app-header">
       <div className="header-left">
@@ -349,10 +323,21 @@ export default function Header({
           <LogoMarque taille={30} />
         </div>
 
-        <button type="button" className="header-bandiakam" onClick={basculerBandiakam}>
-          <Sparkles size={16} aria-hidden="true" />
-          Band’IAkam
-        </button>
+        <nav className="fil-ariane" aria-label="Fil d’Ariane">
+          <ol>
+            {fil.map((maillon, index) => {
+              const dernier = index === fil.length - 1;
+              return (
+                <li key={maillon.label}>
+                  {index > 0 && <ChevronRight size={14} aria-hidden="true" />}
+                  {maillon.to && !dernier
+                    ? <Link to={maillon.to}>{maillon.label}</Link>
+                    : <span aria-current={dernier ? 'page' : undefined}>{maillon.label}</span>}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </div>
 
       <div className="header-right">
@@ -464,9 +449,6 @@ export default function Header({
                                 onNavigate={() => { setNotificationsOpen(false); void marquerCommeLue(notification); }}
                               />
                             </span>
-                            <span>
-                              {formatNotificationDate(notification.creeLe)}
-                            </span>
                           </span>
 
                           {!isRead && (
@@ -480,6 +462,8 @@ export default function Header({
                             />
                           )}
                         </div>
+                        <div className="notification-pied">
+                        <time>{formatNotificationDate(notification.creeLe)}</time>
                         {peutEcrire && notification.employeId && (
                           <button
                             type="button"
@@ -509,6 +493,7 @@ export default function Header({
                         >
                           <Trash2 size={15} />
                         </button>
+                        </div>
                       </div>
                     );
                   })
@@ -518,67 +503,19 @@ export default function Header({
           )}
         </div>
 
-        <div className="header-divider" />
-
-        <div className="header-user" ref={userMenuRef}>
-          <button
-            type="button"
-            className="header-user-trigger"
-            onClick={() => setUserMenuOpen((current) => !current)}
-            title="Menu utilisateur"
-            aria-label="Ouvrir le menu utilisateur"
-            aria-expanded={userMenuOpen}
-          >
-            <span className="header-avatar">
-              {avatarUrl && failedAvatarUrl !== avatarUrl ? (
-                <EmployeePhoto
-                  src={avatarUrl}
-                  alt=""
-                  onError={() => setFailedAvatarUrl(avatarUrl)}
-                />
-              ) : (
-                (displayName || '')
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((part) => part[0].toUpperCase())
-                  .join('') || <UserRound size={17} />
-              )}
-            </span>
-
-            <span className="header-user-info">
-              <strong>{displayName}</strong>
-              <span>{user?.poste || 'Agent'}</span>
-            </span>
-
-            <ChevronDown
-              size={16}
-              className={userMenuOpen ? 'header-chevron-open' : ''}
-            />
-          </button>
-
-          {userMenuOpen && (
-            <div className="header-user-dropdown">
-              <button type="button" onClick={ouvrirProfil}>
-                <UserRound size={16} />
-                <span>Mon profil</span>
-              </button>
-
-              {/* Sur téléphone, le thème passe ici pour laisser la place à Band'IAkam. */}
-              <div className="header-theme-menu">
-                <span>Thème</span>
-                <ThemeToggle />
-              </div>
-
-              <div className="header-user-dropdown-divider" />
-
-              <button type="button" onClick={deconnecter}>
-                <LogOut size={16} />
-                <span>Déconnexion</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          className="header-bandiakam"
+          onClick={basculerBandiakam}
+          aria-pressed={assistant.ouvert}
+          aria-label={assistant.points > 0
+            ? `Band’IAkam, assistant : ${assistant.points} point${assistant.points > 1 ? 's' : ''} du jour`
+            : 'Band’IAkam, assistant'}
+        >
+          <span className="header-bandiakam-icone"><Sparkles size={15} aria-hidden="true" /></span>
+          Band’IAkam
+          {assistant.points > 0 && <span className="header-bandiakam-points" aria-hidden="true">{assistant.points}</span>}
+        </button>
       </div>
     </header>
   );

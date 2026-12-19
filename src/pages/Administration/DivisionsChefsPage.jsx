@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Crown, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Crown, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { getStructure } from '../../api/organisation';
 import { getEtatPostes } from '../../api/postes';
 import { createDivision, deleteDivision, designerResponsable, updateDivision } from '../../api/divisions';
@@ -41,7 +40,6 @@ function ChoixChef({ label, structure, postes, desactive, onChoisir }) {
  * le titulaire change.
  */
 export default function DivisionsChefsPage({ user }) {
-  const navigate = useNavigate();
   const toast = useToast();
   const peutModifier = canManageReferentiels(user);
   const [structure, setStructure] = useState([]);
@@ -153,11 +151,9 @@ export default function DivisionsChefsPage({ user }) {
 
   return (
     <div className="rf-page org-admin">
-      <button type="button" className="rf-back" onClick={() => navigate('/administration')}>
-        <ArrowLeft size={18} /> Administration
-      </button>
       <header className="rf-head">
         <div>
+          <p className="rf-eyebrow">Paramétrage · Organisation</p>
           <h1 className="rf-title">Divisions et chefs</h1>
           <p className="rf-lead">
             Chaque service se découpe en divisions, où travaillent les agents. Le chef d’une structure est
@@ -204,7 +200,7 @@ export default function DivisionsChefsPage({ user }) {
                             <strong>{division.nom} <code>{division.code}</code></strong>
                             {division.description && <small>{division.description}</small>}
                             <small>{division.effectif} agents · {division.postes} postes
-                              {division.places_libres > 0 ? ` · ${division.places_libres} place(s) libre(s)` : ''}</small>
+                              {division.places_libres > 0 ? ` · ${division.places_libres} place${division.places_libres > 1 ? 's' : ''} libre${division.places_libres > 1 ? 's' : ''}` : ''}</small>
                           </div>
                           <ChoixChef label="Chef de division" structure={division} postes={eligibles.division(division)}
                             desactive={!peutModifier || enCours}

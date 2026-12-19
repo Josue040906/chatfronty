@@ -1,7 +1,7 @@
 import Eyebrow from './Eyebrow';
 
 /**
- * En-tête de page : surtitre, titre en Fraunces souligné d'or, sous-titre
+ * En-tête de page : surtitre, titre, sous-titre
  * et zone libre à droite (`children`).
  */
 export default function PageHeader({ eyebrow, title, subtitle, children }) {

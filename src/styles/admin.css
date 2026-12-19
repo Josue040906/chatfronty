@@ -72,8 +72,7 @@
 /* Thème admin : surfaces vert forêt, accent jaune et états accessibles. */
 .admin-theme .sidebar-close:hover,
 .admin-theme .header-menu-button:hover,
-.admin-theme .header-icon-button:hover,
-.admin-theme .header-user-trigger:hover {
+.admin-theme .header-icon-button:hover {
   border-color: var(--admin-yellow);
   background: var(--admin-surface-raised);
   color: var(--admin-yellow);
@@ -81,8 +80,7 @@
 
 .admin-theme .sidebar-close:active,
 .admin-theme .header-menu-button:active,
-.admin-theme .header-icon-button:active,
-.admin-theme .header-user-trigger:active {
+.admin-theme .header-icon-button:active {
   transform: translateY(1px);
 }
 
@@ -504,8 +502,7 @@
 }
 
 .admin-theme .header-menu-button:hover,
-.admin-theme .header-icon-button:hover,
-.admin-theme .header-user-trigger:hover {
+.admin-theme .header-icon-button:hover {
   border-color: var(--color-border-strong);
   background: var(--color-surface-sunken);
   color: var(--admin-green);
@@ -518,8 +515,7 @@
 }
 
 .admin-theme .header-menu-button:active,
-.admin-theme .header-icon-button:active,
-.admin-theme .header-user-trigger:active {
+.admin-theme .header-icon-button:active {
   transform: translateY(1px);
 }
 

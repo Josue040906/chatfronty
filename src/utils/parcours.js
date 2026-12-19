@@ -45,3 +45,9 @@ export function gradeLabel(libelle, code) {
   if (!libelle) return code || '—';
   return code ? `${libelle} (${code})` : libelle;
 }
+
+/** « 2e classe, 1er échelon » → « 2e cl. 1er éch. », pour les endroits étroits. */
+export function gradeCourt(libelle) {
+  return String(libelle || '').replace(/classe,?/i, 'cl.').replace(/échelon/i, 'éch.')
+    .replace(/principale?/i, 'Princ.').replace(/\s+/g, ' ').trim();
+}

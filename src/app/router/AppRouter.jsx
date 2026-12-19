@@ -1,4 +1,6 @@
+import { Compass } from 'lucide-react';
 import {
+  Link,
   Navigate,
   Outlet,
   Route,
@@ -59,18 +61,11 @@ function AdminOnly({ user, children }) {
 
 function NotFoundPage() {
   return (
-    <div className="page-placeholder">
-      <div>
-        <p className="page-placeholder-label">
-          ERREUR
-        </p>
-
-        <h1>Page introuvable</h1>
-
-        <p>
-          La page demandée n'existe pas.
-        </p>
-      </div>
+    <div className="etat-vide">
+      <span><Compass size={22} aria-hidden="true" /></span>
+      <h1>Page introuvable</h1>
+      <p>L’adresse demandée n’existe pas ou a changé.</p>
+      <Link to="/dashboard" className="rf-btn rf-btn-primary">Retour à l’accueil</Link>
     </div>
   );
 }
@@ -138,7 +133,7 @@ export default function AppRouter({
 
         <Route
           path="/organisation"
-          element={<OrganisationPage />}
+          element={<OrganisationPage user={user} />}
         />
 
         <Route
@@ -240,18 +235,8 @@ export default function AppRouter({
           }
         />
 
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
-
-      <Route
-        path="*"
-        element={
-          user ? (
-            <NotFoundPage />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
     </Routes>
   );
 }

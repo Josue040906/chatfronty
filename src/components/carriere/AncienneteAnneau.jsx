@@ -2,7 +2,7 @@
  * L'ancienneté dans l'échelon actuel, en miniature : un anneau qui se remplit
  * jusqu'à la durée minimale, le nombre de mois au centre.
  */
-export default function AncienneteAnneau({ mois, requis, eligible }) {
+export default function AncienneteAnneau({ mois, requis, eligible, depuis }) {
   const total = Number(mois);
   const minimum = Number(requis);
   if (!Number.isFinite(total)) return null;
@@ -11,11 +11,10 @@ export default function AncienneteAnneau({ mois, requis, eligible }) {
   const rayon = 26;
   const perimetre = 2 * Math.PI * rayon;
   const etat = eligible === true ? 'is-atteinte' : eligible === false ? 'is-en-cours' : 'is-inconnue';
+  const reste = Math.max(0, minimum - total);
   const legende = !connu
     ? 'Durée minimale non renseignée'
-    : eligible === true
-      ? 'Ancienneté d’échelon atteinte'
-      : `Encore ${Math.max(0, minimum - total)} mois`;
+    : eligible === true ? 'la durée exigée est atteinte' : `encore ${reste} mois avant l’étape suivante`;
 
   return (
     <div className={`anciennete-anneau ${etat}`}>
@@ -32,12 +31,13 @@ export default function AncienneteAnneau({ mois, requis, eligible }) {
           />
         )}
         <text x="32" y="31">{total}</text>
-        <text x="32" y="43" className="anciennete-anneau-unite">{connu ? `/ ${minimum} mois` : 'mois'}</text>
+        <text x="32" y="43" className="anciennete-anneau-unite">{connu ? `sur ${minimum}` : 'mois'}</text>
       </svg>
       <span>
-        <strong>Ancienneté</strong>
-        {legende}
+        <strong>Ancienneté dans l’échelon</strong>
+        {depuis ? `Dans ce grade depuis le ${depuis} · ${legende}.` : legende}
       </span>
+      {connu && (eligible === true || reste <= 6) && <em className={eligible === true ? 'is-atteinte' : ''}>{eligible === true ? 'Possible' : 'Bientôt'}</em>}
     </div>
   );
 }
