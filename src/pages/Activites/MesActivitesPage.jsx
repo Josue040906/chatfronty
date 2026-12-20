@@ -15,6 +15,7 @@ import {
 import { Link } from 'react-router-dom';
 import AfficherPlus, { useAfficherPlus } from '../../components/ui/AfficherPlus';
 import { getActivites } from '../../api/activite';
+import { decouperDescription } from '../../utils/activites';
 
 const TYPE_ACTIONS = {
   CREATION: 'Création',
@@ -162,7 +163,15 @@ export default function MesActivitesPage() {
                       <time dateTime={activite.dateHeure || undefined}>{heure}</time>
                       <span className="tableau-icone" title={TYPE_ACTIONS[type] || 'Activité'}><Icon size={17} aria-hidden="true" /></span>
                       <div>
-                        <h3>{activite.description || 'Aucune description disponible.'}</h3>
+                        {(() => {
+                          const { titre, detail } = decouperDescription(activite.description);
+                          return (
+                            <>
+                              <h3>{titre}</h3>
+                              {detail && <p className="journal-detail">{detail}</p>}
+                            </>
+                          );
+                        })()}
                         <p>
                           {TYPE_ACTIONS[type] || type || 'Activité'}
                           {activite.employeId && agent && <> · <LienAgent id={activite.employeId} nom={agent} variante="texte" /></>}

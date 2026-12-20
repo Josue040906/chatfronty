@@ -59,8 +59,7 @@ export default function DestinatairesPage({ user }) {
           <p className="rf-eyebrow">Paramétrage · Référentiels</p>
           <h1 className="rf-title">Destinataires des demandes</h1>
           <p className="rf-lead">
-            À qui chaque type de demande s’adresse par défaut. La lettre nomme la fonction,
-            pas la personne : elle reste juste quand le titulaire change.
+            À qui chaque type de demande s’adresse par défaut.
           </p>
         </div>
       </header>

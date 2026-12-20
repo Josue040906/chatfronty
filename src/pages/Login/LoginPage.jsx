@@ -139,10 +139,6 @@ export default function LoginPage({ onLogin }) {
           <p className="login-eyebrow">
             {MINISTERE}
           </p>
-          <p className="login-devise">
-            Chaque carrière,
-            {' '}<span>marche après marche.</span>
-          </p>
         </div>
 
         {/* Le motif : une carrière en escalier, la marche du moment en or. */}

@@ -258,7 +258,6 @@ export default function AgentsPage({ user }) {
           <h1 className="rf-title">Agents</h1>
           <p className="rf-lead">
             {agents.length} dossier{agents.length > 1 ? 's' : ''}, dont {enActivite} en activité.
-            {showSummary ? ' Sélectionnez un agent pour voir son résumé.' : ''}
           </p>
         </div>
 

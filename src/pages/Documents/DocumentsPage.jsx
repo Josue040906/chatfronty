@@ -43,6 +43,7 @@ import {
 } from '../../utils/documentCycle';
 import { DemandeEffet, DemandeFrise } from '../../components/documents/DemandeSuivi';
 import ReponseDemande from '../../components/documents/ReponseDemande';
+import NewDocumentPage from './NewDocumentPage';
 import AnnulerDemande from '../../components/documents/AnnulerDemande';
 import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
@@ -234,6 +235,8 @@ export default function DocumentsPage({ user }) {
   const location = useLocation();
   // La demande qu'on vient de créer : la liste l'ouvre aussitôt, avec sa lettre.
   const [demandeCreee] = useState(() => location.state?.demandeCreee || null);
+  // La fenêtre « Nouvelle demande », ouverte sans quitter la liste.
+  const [nouvelle, setNouvelle] = useState(false);
   const demandeCreeeOuverte = useRef(false);
 
   useEffect(() => {
@@ -283,6 +286,20 @@ export default function DocumentsPage({ user }) {
     const creee = documents.find((item) => item.id === demandeCreee.id);
     if (creee) selectDocument(creee);
   }, [loading, documents, demandeCreee]);
+
+  /** La demande vient d'être créée dans la fenêtre : la liste la montre, ouverte avec sa lettre. */
+  async function demandeAjoutee(resultat) {
+    setNouvelle(false);
+    toast.succes(`Demande ${resultat?.referenceDocument || ''} enregistrée : sa lettre est ouverte, prête à faire signer.`);
+    try {
+      const lignes = await getDocumentRequests();
+      setDocuments(lignes);
+      const creee = lignes.find((item) => item.id === resultat?.id);
+      if (creee) selectDocument(creee);
+    } catch {
+      // La liste se mettra à jour au prochain chargement.
+    }
+  }
 
   // Le type de l'adresse est un code (CONGE) ou un identifiant ; la liste déroulante garde l'identifiant.
   const typeFilter = useMemo(() => {
@@ -504,7 +521,7 @@ export default function DocumentsPage({ user }) {
         <button
           type="button"
           className="rf-btn rf-btn-primary"
-          onClick={() => navigate('/documents/nouveau')}
+          onClick={() => setNouvelle(true)}
         >
           <FilePlus2 size={16} aria-hidden="true" />
           Nouveau document
@@ -598,7 +615,7 @@ export default function DocumentsPage({ user }) {
               <button
                 type="button"
                 className="rf-btn rf-btn-primary"
-                onClick={() => navigate('/documents/nouveau')}
+                onClick={() => setNouvelle(true)}
               >
                 <Plus size={18} />
                 Créer un document
@@ -882,6 +899,9 @@ export default function DocumentsPage({ user }) {
           </aside>
         )}
       </div>
+      {nouvelle && (
+        <NewDocumentPage enFenetre onClose={() => setNouvelle(false)} onCreee={demandeAjoutee} />
+      )}
     </div>
   );
 }

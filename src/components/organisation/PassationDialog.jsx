@@ -1,6 +1,6 @@
 import LienAgent from '../agents/LienAgent';
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, FileSignature, X } from 'lucide-react';
 import { analyserCandidat, getReleve as getCandidats } from '../../api/postes';
 import { designerReleve, retirerReleve } from '../../api/releve';
@@ -9,6 +9,7 @@ import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
 import PersonPhoto from '../agents/PersonPhoto';
 import SelecteurAgent from './SelecteurAgent';
 import Fenetre from '../ui/Fenetre';
+import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
 import { useToast } from '../ui/toastContext';
 
 const PREPARATIONS = [
@@ -115,7 +116,6 @@ function CarteCandidat({ agent, rang, choisi, groupe, onChoisir }) {
 export default function PassationDialog({ poste, onClose, onChange }) {
   const id = useId();
   const toast = useToast();
-  const navigate = useNavigate();
   const libre = poste.type === 'libre';
   const plan = poste.releve;
   const [etape, setEtape] = useState(plan ? 2 : 1);
@@ -130,6 +130,8 @@ export default function PassationDialog({ poste, onClose, onChange }) {
   // Un agent choisi hors des recommandations, avec son analyse pour ce poste.
   const [horsListe, setHorsListe] = useState(null);
   const [analyseEnCours, setAnalyseEnCours] = useState(false);
+  // La demande de mutation préparée depuis cette fenêtre : { demandeCarriere, bandyPrefill }.
+  const [demandeMutation, setDemandeMutation] = useState(null);
   const partant = poste.titulaires_partants?.[0];
   // Les titulaires actuels ne peuvent pas se succéder à eux-mêmes.
   const titulaires = useMemo(() => new Set((poste.titulaires_partants || []).map((titulaire) => titulaire.id)), [poste]);
@@ -217,12 +219,25 @@ export default function PassationDialog({ poste, onClose, onChange }) {
         : `Préparer la relève de ${partant?.nom || 'l’actuel titulaire'} au poste de ${poste.poste}${poste.service ? `, ${poste.service}` : ''}.`,
     };
     const fields = Object.fromEntries(Object.entries(champs).filter(([, valeur]) => valeur !== null && valeur !== undefined));
-    navigate('/documents/nouveau', {
-      state: {
-        demandeCarriere: { typeCode: 'MUTATION', employeId: choix.id, origine: 'postes' },
-        bandyPrefill: { fields },
-      },
+    // La demande s'écrit dans une fenêtre qui prend la place de celle-ci.
+    setDemandeMutation({
+      demandeCarriere: { typeCode: 'MUTATION', employeId: choix.id, origine: 'postes' },
+      bandyPrefill: { fields },
     });
+  }
+
+  if (demandeMutation) {
+    return (
+      <NewDocumentPage
+        enFenetre
+        etat={demandeMutation}
+        onClose={() => setDemandeMutation(null)}
+        onCreee={(resultat) => {
+          toast.succes(`Demande de mutation ${resultat?.referenceDocument || ''} enregistrée : sa lettre attend la signature.`);
+          onClose();
+        }}
+      />
+    );
   }
 
   return (

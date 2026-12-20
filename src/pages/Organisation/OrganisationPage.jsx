@@ -415,7 +415,7 @@ export default function OrganisationPage() {
         <div>
           <p className="rf-eyebrow">Organisation</p>
           <h1 className="rf-title">Organigramme</h1>
-          <p className="rf-lead">La structure du ministère, de la racine aux divisions. Choisissez une carte pour voir ses postes et ses agents.</p>
+          <p className="rf-lead">Choisissez une carte pour voir ses postes et ses agents.</p>
         </div>
       </header>
 

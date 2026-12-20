@@ -2756,7 +2756,7 @@ body { font-size: 14px; line-height: 1.43; }
 /* =========================================================
    2. LE MENU
    ========================================================= */
-.app-shell { --sidebar-width: 272px; }
+.app-shell { --sidebar-width: 220px; }
 
 .app-sidebar {
   padding: 22px 16px 16px;
@@ -4628,7 +4628,7 @@ body { font-size: 14px; line-height: 1.43; }
 .referentiel .rf-mono { color: var(--color-text); font-size: 12.5px; font-weight: 500; }
 .referentiel :is(.tableau-tete, .tableau-ligne) > :last-child:not(:first-child, .tableau-textes) { text-align: right; }
 .administration-page.rf-page .adm-backdrop { display: flex; align-items: stretch; justify-content: flex-end; padding: 0; background: rgb(12 22 16 / 0.42); backdrop-filter: none; }
-.administration-page.rf-page .adm-backdrop .adm-modal { display: flex; flex-direction: column; box-sizing: border-box; width: min(460px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border-radius: var(--radius-xl) 0 0 var(--radius-xl); background: var(--color-surface); animation: tiroir 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+.administration-page.rf-page .adm-backdrop .adm-modal { display: flex; flex-direction: column; box-sizing: border-box; width: min(460px, 100vw); max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border-radius: var(--radius-xl) 0 0 var(--radius-xl); background: var(--color-surface); animation: tiroir 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes tiroir { from { transform: translateX(32px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .administration-page.rf-page .adm-backdrop .adm-modal { animation: none; } }
 .adm-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px; border-bottom: 1px solid var(--color-border); }
@@ -4730,7 +4730,7 @@ body { font-size: 14px; line-height: 1.43; }
 /* --- Nouveau document --- */
 .new-document-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
 .new-document-form { display: grid; gap: 20px; padding: 24px; }
-.new-document-form .rf-eyebrow { margin: 0; }
+:is(.new-document-form, .nouvelle-demande) .rf-eyebrow { margin: 0; }
 .new-document-agent { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--color-hover); }
 .new-document-agent .tableau-textes { flex: 1; }
 .new-document-agent button { padding: 6px; border: 0; background: none; color: var(--color-success); font: 500 12.5px var(--font-ui); cursor: pointer; }
@@ -4906,10 +4906,10 @@ body { font-size: 14px; line-height: 1.43; }
 .new-document-apercu .rf-note { margin: 0; }
 .new-document-apercu .documents-pdf-preview { box-shadow: var(--shadow-lift); }
 .new-document-apercu > small { text-align: center; }
-:is(.new-document-form, .profil-bloc) .rf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; margin: 0; padding: 0; }
-:is(.new-document-form, .profil-bloc) .rf-grid .rf-field-full { grid-column: 1 / -1; }
-:is(.new-document-form, .profil-bloc) .rf-field { margin: 0; }
-:is(.new-document-form, .profil-bloc) .rf-field label { color: var(--color-text-muted); font-size: 12px; font-weight: 500; }
+:is(.new-document-form, .profil-bloc, .nouvelle-demande) .rf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; margin: 0; padding: 0; }
+:is(.new-document-form, .profil-bloc, .nouvelle-demande) .rf-grid .rf-field-full { grid-column: 1 / -1; }
+:is(.new-document-form, .profil-bloc, .nouvelle-demande) .rf-field { margin: 0; }
+:is(.new-document-form, .profil-bloc, .nouvelle-demande) .rf-field label { color: var(--color-text-muted); font-size: 12px; font-weight: 500; }
 
 /* --- Profil --- */
 .profil-entete .profil-avatar { box-shadow: none; font-weight: 500; }
@@ -4988,7 +4988,7 @@ body { font-size: 14px; line-height: 1.43; }
   .escalier { padding-inline: 20px; }
   .career-situation-carte .career-situation-ruban { grid-template-columns: 1fr 1fr; }
   .accueil-actions { width: 100%; }
-  :is(.new-document-form, .profil-bloc) .rf-grid { grid-template-columns: minmax(0, 1fr); }
+  :is(.new-document-form, .profil-bloc, .nouvelle-demande) .rf-grid { grid-template-columns: minmax(0, 1fr); }
   .etapes { padding: 12px 16px; }
   .dash-panel .dash-panel-header { flex-wrap: wrap; }
   .career-analysis-page .career-timeline-item { grid-template-columns: 78px 12px minmax(0, 1fr); gap: 2px 10px; }
@@ -5028,17 +5028,17 @@ body { font-size: 14px; line-height: 1.43; }
 
 /* ---------- La fenêtre commune (components/ui/Fenetre) ---------- */
 .fenetre-fond {
-  position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center;
   padding: 32px; box-sizing: border-box; background: rgb(12 22 16 / 0.38); animation: rf-fade 0.2s backwards;
 }
 .fenetre {
-  display: flex; flex-direction: column; width: 720px; max-width: 100%; max-height: calc(100dvh - 64px); margin: 0; padding: 0;
+  display: flex; flex-direction: column; width: 720px; max-width: 100%; max-height: 100%; margin: 0; padding: 0;
   overflow: hidden; border-radius: var(--radius-xl); background: var(--color-surface); color: var(--color-text);
   box-shadow: 0 32px 64px -24px rgb(var(--shadow-ink) / 0.5); animation: rf-pop 0.28s var(--ease-out) backwards;
 }
 .fenetre:focus { outline: none; }
 .fenetre.is-petite { width: 520px; }
-.fenetre.is-grande { width: 960px; height: 680px; }
+.fenetre.is-grande { width: 960px; height: 680px; max-height: 100%; }
 .fenetre-tete { display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 28px 20px; border-bottom: 1px solid var(--color-border); }
 .fenetre-tete > div { min-width: 0; }
 .fenetre-tete .rf-eyebrow { margin: 0 0 8px; }
@@ -5090,7 +5090,7 @@ body { font-size: 14px; line-height: 1.43; }
 
 /* ---------- Le panneau de droite ---------- */
 .fenetre-fond.is-panneau { align-items: stretch; justify-content: flex-end; padding: 0; background: rgb(12 22 16 / 0.22); }
-.fenetre-fond.is-panneau > .fenetre { width: 560px; max-height: none; height: 100dvh; border-radius: 0; box-shadow: -24px 0 48px -24px rgb(var(--shadow-ink) / 0.35); animation: panneau-in 0.28s var(--ease-out) backwards; }
+.fenetre-fond.is-panneau > .fenetre { width: 560px; max-height: none; height: 100%; border-radius: 0; box-shadow: -24px 0 48px -24px rgb(var(--shadow-ink) / 0.35); animation: panneau-in 0.28s var(--ease-out) backwards; }
 @keyframes panneau-in { from { transform: translateX(32px); opacity: 0; } }
 .fenetre.passation, .fenetre.org-dialog { gap: 0; padding: 0; overflow: hidden; }
 .passation .fenetre-pied { justify-content: space-between; }
@@ -5268,8 +5268,8 @@ input[type='search']:has(~ button)::-webkit-search-cancel-button { appearance: n
 @media (max-width: 1000px) { .app-shell .assistant-side { width: 232px; } }
 @media (max-width: 700px) {
   .fenetre-fond { align-items: flex-end; padding: 0; }
-  .fenetre, .fenetre.is-grande { width: 100%; height: auto; max-height: 94dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  .fenetre.is-grande { height: 94dvh; }
+  .fenetre, .fenetre.is-grande { width: 100%; height: auto; max-height: 94%; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  .fenetre.is-grande { height: 94%; }
   .fenetre-fond.is-panneau > .fenetre { width: 100%; }
   .fenetre-tete { padding: 20px 20px 16px; }
   .fenetre-corps { padding: 20px; }
@@ -5458,49 +5458,6 @@ div.arbre-noeud.is-direction { border-style: dashed; background: transparent; }
   .pa-action { grid-column: 2 / -1; }
 }
 
-/* =========================================================
-   CARRIÈRE : les actions en pleine largeur, sous la situation
-   ========================================================= */
-.career-corps:has(> .career-cote) { grid-template-columns: minmax(0, 1fr); }
-.career-corps > .career-cote { grid-column: 1; grid-row: auto; }
-.career-analysis-page .career-corps .actions-carriere { display: block; padding: 0 0 8px; overflow: visible; }
-.actions-carriere-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 24px 16px; }
-.actions-carriere-entete .fiche-bloc-tete { padding: 0; border: 0; }
-.actions-carriere-entete .actions-carriere-mode { flex: 0 1 380px; margin: 0; }
-.actions-carriere .actions-carriere-libelle { padding: 10px 24px; }
-.actions-carriere .actions-carriere-libelle.is-venir { color: var(--color-text-muted); }
-.actions-carriere-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding: 14px 24px 18px; }
-.action-carte {
-  display: grid; align-content: start; gap: 4px; min-height: 118px; padding: 14px 16px 16px; border: 1px solid var(--color-border);
-  border-radius: 10px; background: var(--color-surface); color: var(--color-text); font: 400 12.5px/1.45 var(--font-ui); text-align: left; cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.action-carte:hover:not(:disabled) { border-color: var(--color-success); box-shadow: var(--shadow-card); }
-.action-carte:focus-visible { outline: 2px solid var(--color-success); outline-offset: 2px; }
-.action-carte.is-actif { border-color: var(--color-success); background: var(--color-brand-soft); }
-.action-carte-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.action-carte-icone { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--color-brand-soft); color: var(--color-success); }
-.action-carte.is-venir .action-carte-icone { background: var(--color-info-soft); color: var(--color-info); }
-.action-carte-fleche { color: var(--color-text-muted); }
-.action-carte strong { font-size: 14.5px; font-weight: 600; }
-.action-carte small { color: var(--color-text-muted); font-size: 12.5px; }
-.action-carte:disabled { cursor: not-allowed; background: var(--color-bg); }
-.action-carte:disabled .action-carte-icone { background: var(--color-surface-sunken); color: var(--color-text-muted); }
-.action-carte:disabled .action-carte-fleche { visibility: hidden; }
-.action-carte .action-carte-raison { margin-top: 4px; color: var(--color-accent-strong); }
-
-/* Demandes en cours : le texte à gauche, les boutons sur la même ligne à droite. */
-.career-corps .actions-carriere-acceptees > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px 12px; }
-.career-corps .actions-carriere-acceptees > li > span { grid-column: 1; }
-.career-corps .actions-carriere-acceptees > li > .rf-btn { flex: none; height: 36px; padding: 0 16px; font-size: 13px; white-space: nowrap; }
-.career-corps .actions-carriere-acceptees > li > :is(.demande-empechement, .actions-carriere-note) { grid-column: 1 / -1; }
-.career-corps .actions-carriere > .fiche-bloc-tete { padding: 20px 24px; }
-@media (max-width: 700px) {
-  .actions-carriere-entete .actions-carriere-mode { flex-basis: 100%; }
-  .actions-carriere-grille { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
-  .career-corps .actions-carriere-acceptees > li { grid-template-columns: 1fr 1fr; }
-  .career-corps .actions-carriere-acceptees > li > span { grid-column: 1 / -1; }
-}
 .pa-outils .segment { flex: none; }
 .pa-outils .segment button { white-space: nowrap; }
 .pa-recherche { min-width: 160px; }
@@ -5516,3 +5473,48 @@ div.arbre-noeud.is-direction { border-style: dashed; background: transparent; }
 .arbre-org.is-vertical .arbre-feuilles .arbre-noeud { width: 172px; }
 .arbre-org.is-vertical li li { padding-inline: 6px; }
 :root[data-theme='dark'] .arbre-noeud.is-ministere { border-color: var(--or-clair); }
+
+/* Band'IAkam : les passages de documentation sur lesquels s'appuie la réponse. */
+.assistant-sources { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--color-bg); }
+.assistant-sources > p { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--color-text-muted); font: var(--kicker); letter-spacing: var(--kicker-spacing); text-transform: uppercase; }
+.assistant-sources ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.assistant-sources li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 12.5px; line-height: 1.45; }
+.assistant-sources strong { color: var(--color-text); font-weight: 500; }
+.assistant-sources span { color: var(--color-text-muted); }
+.assistant-sources small { color: var(--color-text-muted); font: 400 11.5px var(--font-mono); }
+
+/* La liste d'un champ à suggestions flotte au-dessus des fenêtres (position calculée par Combobox). */
+.ui-combobox-liste.is-flottante { position: fixed; z-index: 1300; right: auto; box-sizing: border-box; }
+
+/* Mes activités : un titre court, le détail en dessous, puis la nature et l'agent. */
+.journal-ligne h3 { font-size: 14px; font-weight: 500; line-height: 1.4; }
+.journal-ligne .journal-detail { display: -webkit-box; overflow: hidden; margin: 2px 0 0; color: var(--color-text-muted); font-size: 12.5px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.journal-ligne .journal-detail + p { margin-top: 3px; font-size: 12px; }
+.journal-ligne { padding-block: 12px; }
+.nouvelle-demande :is(.new-document-note, .new-document-motif-wrap) { margin-left: 0; }
+
+/* Fiche agent : le matricule devant le type d'emploi. */
+.fiche-affectation .fiche-matricule { color: var(--color-text-muted); font: 400 12.5px var(--font-mono); }
+.fiche-onglets > span.is-actif { display: inline-flex; flex: none; align-items: center; height: 44px; padding: 0 2px; box-shadow: inset 0 -2px 0 var(--color-text); color: var(--color-text); font: 500 14px var(--font-ui); }
+.actions-carriere-fenetres { display: contents; }
+@media (min-width: 1200px) {
+  /* Les boutons à droite du nom, sur leur propre colonne : ils ne le recouvrent plus. */
+  .fiche-tete { grid-template-columns: 120px minmax(0, 1fr) auto; }
+  .fiche-tete .fiche-actions { position: static; align-self: start; justify-content: flex-end; max-width: 460px; }
+}
+
+/* Une fenêtre ouverte : la page derrière ne défile plus (la largeur de sa barre est gardée). */
+html.a-fenetre { overflow: hidden; scrollbar-gutter: stable; }
+/* Menu plus étroit : des marges et un texte un peu plus serrés pour que les libellés tiennent. */
+.app-sidebar { padding-inline: 10px; }
+.app-sidebar :is(.sidebar-link, .sidebar-navigation a) { gap: 10px; padding-inline: 10px; font-size: 13.5px; }
+.sidebar-section-title { padding-inline: 10px; }
+.escalier li { min-width: 44px; }
+
+/* La photo d'un supérieur remplit son rond (sinon on ne voit que le centre de l'image). */
+.chefs-agent-visage img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Une barre de défilement de taille normale dans les fenêtres : facile à attraper. */
+.fenetre-corps { scrollbar-width: auto; }
+/* Hauteur de secours : jamais plus haute que l'écran, quel que soit le parent. */
+.fenetre-fond.is-panneau > .fenetre { max-height: 100vh; }
+.fenetre-fond:not(.is-panneau) > .fenetre { max-height: calc(100vh - 64px); max-height: min(100%, calc(100vh - 64px)); }

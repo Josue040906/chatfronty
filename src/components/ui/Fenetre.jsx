@@ -16,6 +16,19 @@ export default function Fenetre({
   const fond = useRef(null);
   const [avant] = useState(() => document.activeElement);
 
+  // Tant qu'une fenêtre est ouverte, seule elle défile : la page derrière reste immobile.
+  useEffect(() => {
+    const racine = document.documentElement;
+    const ouvertes = Number(racine.dataset.fenetres || 0) + 1;
+    racine.dataset.fenetres = String(ouvertes);
+    racine.classList.add('a-fenetre');
+    return () => {
+      const restantes = Math.max(0, Number(racine.dataset.fenetres || 1) - 1);
+      racine.dataset.fenetres = String(restantes);
+      if (!restantes) racine.classList.remove('a-fenetre');
+    };
+  }, []);
+
   useEffect(() => {
     function echap(event) { if (event.key === 'Escape' && !occupee) onClose(); }
     document.addEventListener('keydown', echap);
@@ -25,7 +38,8 @@ export default function Fenetre({
   // Le clavier entre dans la fenêtre à l'ouverture, et revient où il était à la fermeture.
   useEffect(() => {
     const cadre = fond.current?.firstElementChild;
-    if (cadre && !cadre.contains(document.activeElement)) cadre.focus();
+    // Sans faire défiler la page derrière : seule la fenêtre reçoit le clavier.
+    if (cadre && !cadre.contains(document.activeElement)) cadre.focus({ preventScroll: true });
     // Seulement si la fenêtre a vraiment disparu : React rejoue les effets en développement.
     return () => { setTimeout(() => { if (!cadre?.isConnected && avant?.isConnected) avant.focus?.(); }); };
   }, [avant]);

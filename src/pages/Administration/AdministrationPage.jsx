@@ -55,8 +55,7 @@ export default function AdministrationPage() {
           <p className="rf-eyebrow">Administration</p>
           <h1 className="rf-title">Paramétrage</h1>
           <p className="rf-lead">
-            Les référentiels qui structurent SYGPERS : l’organisation du ministère, les parcours
-            de carrière et les circuits des demandes.
+            Organisation, parcours de carrière et circuits des demandes.
           </p>
         </div>
       </header>

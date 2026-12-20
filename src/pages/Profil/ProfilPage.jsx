@@ -528,7 +528,7 @@ export default function ProfilPage({ user, onUserUpdated }) {
 
         <div className="profil-colonne">
           <div className="rf-card profil-superieurs">
-            <ChefsAgent chefs={profil.chefs} dirige={profil.dirige} titre="Mes supérieurs" />
+            <ChefsAgent chefs={profil.chefs} titre="Mes supérieurs" />
           </div>
 
           <section className="rf-card profil-bloc">

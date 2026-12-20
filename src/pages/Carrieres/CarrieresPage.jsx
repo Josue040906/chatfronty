@@ -119,8 +119,7 @@ export default function CarrieresPage() {
           <p className="rf-eyebrow">Personnel</p>
           <h1 className="rf-title">Carrières</h1>
           <p className="rf-lead">
-            L’avancement de chaque agent : grade, indice et ancienneté dans l’échelon.
-            L’or signale les agents proches de l’étape suivante.
+            Grade, indice et ancienneté dans l’échelon de chaque agent.
           </p>
         </div>
       </header>

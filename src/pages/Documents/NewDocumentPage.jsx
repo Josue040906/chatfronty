@@ -4,6 +4,7 @@ import PersonPhoto from '../../components/agents/PersonPhoto';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
 import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
 import { useLocation, useNavigate } from 'react-router-dom';
+import Fenetre from '../../components/ui/Fenetre';
 import { applyPrefill, prefillClass, readPrefill } from '../../utils/bandyPrefill';
 import DocumentPdfPreview from './DocumentPdfPreview';
 import { canOpenPdf } from '../../utils/documentPdf';
@@ -84,7 +85,14 @@ function readDemandeCarriere(locationState) {
   return demande && demande.typeCode && demande.employeId ? demande : null;
 }
 
-export default function NewDocumentPage() {
+/**
+ * Une nouvelle demande, en trois étapes : type et agent, saisie, récapitulatif.
+ * Page (adresse /documents/nouveau, où Band'IAkam envoie ses formulaires préremplis)
+ * ou fenêtre (enFenetre) ouverte depuis une autre page, qu'on ne quitte pas.
+ * etat : ce que la page reçoit par l'adresse (demandeCarriere, bandyPrefill).
+ * onCreee(resultat) : la demande vient d'être créée (fenêtre seulement).
+ */
+export default function NewDocumentPage({ enFenetre = false, etat = null, onClose, onCreee }) {
   const navigate = useNavigate();
   const [types, setTypes] = useState([]);
   const [destinataires, setDestinataires] = useState([]);
@@ -105,7 +113,8 @@ export default function NewDocumentPage() {
   // Le premier jour où le solde couvre la durée demandée : { cle, jour }.
   const [congePossible, setCongePossible] = useState(null);
   const location = useLocation();
-  const [demandeCarriere] = useState(() => readDemandeCarriere(location.state));
+  const etatRecu = enFenetre ? etat : location.state;
+  const [demandeCarriere] = useState(() => readDemandeCarriere(etatRecu));
   // 1 : type et agent, 2 : saisie, 3 : récapitulatif. Une demande préparée ailleurs commence à la saisie.
   const [etape, setEtape] = useState(demandeCarriere ? 2 : 1);
   // Tâche préparée par Bandy : les champs proposés remplissent le formulaire
@@ -124,7 +133,7 @@ export default function NewDocumentPage() {
     lieuTravailSouhaite: '',
     dateEffetSouhaitee: '',
     dateDepartSouhaitee: '',
-  }, readPrefill(location.state)));
+  }, readPrefill(etatRecu)));
   const prefilled = proposition.changed;
   const [formData, setFormData] = useState(proposition.form);
   // La division ne fait que filtrer les postes : c'est le poste choisi qui la donne.
@@ -435,7 +444,9 @@ export default function NewDocumentPage() {
   function changerEtape(suivante) {
     setError('');
     setEtape(suivante);
-    window.scrollTo({ top: 0 });
+    // Chaque étape commence en haut : de la page, ou de la fenêtre.
+    if (enFenetre) document.querySelector('.nouvelle-demande .fenetre-corps')?.scrollTo({ top: 0 });
+    else window.scrollTo({ top: 0 });
   }
 
   async function handleSubmit(event) {
@@ -482,6 +493,10 @@ export default function NewDocumentPage() {
     try {
       setSaving(true);
       const result = await createDocumentRequest(documentRequest(formData, selectedType));
+      if (enFenetre) {
+        onCreee?.(result);
+        return;
+      }
       // La liste affiche la nouvelle demande, ouverte avec sa lettre : pas d'écran intermédiaire.
       navigate('/documents', {
         state: { demandeCreee: { id: result?.id, reference: result?.referenceDocument } },
@@ -608,6 +623,422 @@ export default function NewDocumentPage() {
     </div>
   );
 
+  const messages = (
+    <>
+    {error && <p className="rf-error" role="alert">{error}</p>}
+    {isMutationRequest && mutationOptionsError && (
+      <p className="rf-error" role="alert">{mutationOptionsError}</p>
+    )}
+
+    {prefilled.length > 0 && (
+      <p className="bandy-prefill-notice" role="status">
+        {demandeCarriere?.origine === 'postes'
+          ? 'Les champs surlignés en vert viennent de la Gestion des postes. Vérifiez-les, complétez la date d’effet, puis enregistrez : aucune demande n’est créée avant.'
+          : 'Band’IAkam a prérempli les champs surlignés en vert. Vérifiez-les, puis enregistrez : aucun document n’est créé avant.'}
+      </p>
+    )}
+    </>
+  );
+  const champs = (
+    <>
+      {etape === 1 && (
+        <>
+          <p className="rf-eyebrow">Type et agent</p>
+          <div className="rf-grid">
+            {typeSelect}
+        <div className={prefillClass('rf-field', 'employeId', prefilled)}>
+          <label htmlFor="employeId">Agent concerné <b>*</b></label>
+          <select
+            id="employeId"
+            name="employeId"
+            value={formData.employeId}
+            onChange={handleChange}
+            disabled={loadingOptions || saving || Boolean(demandeCarriere)}
+            required
+          >
+            <option value="">
+              {loadingOptions ? 'Chargement des agents...' : 'Sélectionner un agent'}
+            </option>
+            {agents.map((agent) => (
+              <option key={agent.id} value={agent.id}>
+                {agent.matricule ? `${agent.matricule} — ` : ''}
+                {[agent.prenom, agent.nom].filter(Boolean).join(' ')}
+              </option>
+            ))}
+          </select>
+        </div>
+          </div>
+      {!hasMotif && selectedType && (
+        <p className="rf-note new-document-note">
+          {selectedType.description ||
+            'Aucun champ supplémentaire n’est demandé pour ce type.'}
+        </p>
+      )}
+
+      {!loadingOptions && types.length === 0 && (
+        <p className="rf-note new-document-note">
+          Aucun type de document actif n’est proposé pour l’instant.
+        </p>
+      )}
+
+        </>
+      )}
+
+      {etape === 2 && (
+        <>
+          {selectedAgent && (
+            <div className="new-document-agent">
+              <span className={`rf-avatar avatar-type ${classeTypeEmploi(selectedAgent.type_emploi)}`}>
+                <PersonPhoto src={getEmployeePhotoUrl(selectedAgent.photo)} alt="" initials={getEmployeeInitials(selectedAgent)} />
+              </span>
+              <span className="tableau-textes">
+                <strong>{selectedAgentName} · {selectedAgent.matricule}</strong>
+                <small>
+                  Situation actuelle : {[selectedAgent.poste || 'Poste non renseigné', selectedAgent.division || selectedAgent.service].filter(Boolean).join(' · ')}
+                </small>
+              </span>
+              {!demandeCarriere && <button type="button" onClick={() => changerEtape(1)}>Changer</button>}
+            </div>
+          )}
+
+          {hasDetails && <p className="rf-eyebrow">{isMutationRequest ? 'Destination souhaitée'
+                  : isTitularisationRequest ? 'Grade de fonctionnaire'
+                  : isAdvancementRequest ? 'Prise d’effet'
+                    : isRetirementRequest ? 'Départ' : 'Période'}</p>}
+          <div className="rf-grid">
+            {isLeaveRequest && (
+              <>
+                <div className={prefillClass('rf-field', 'dateDebut', prefilled)}>
+                  <label htmlFor="dateDebut">Date de début <b>*</b></label>
+                  <input
+                    id="dateDebut"
+                    {...champProps('dateDebut')}
+                    name="dateDebut"
+                    type="date"
+                    value={formData.dateDebut}
+                    onChange={handleChange}
+                    disabled={saving}
+                    required
+                  />
+                  {aide('dateDebut')}
+                </div>
+                <div className={prefillClass('rf-field', 'dateFin', prefilled)}>
+                  <label htmlFor="dateFin">Date de fin <b>*</b></label>
+                  <input
+                    id="dateFin"
+                    {...champProps('dateFin')}
+                    name="dateFin"
+                    type="date"
+                    value={formData.dateFin}
+                    onChange={handleChange}
+                    disabled={saving}
+                    required
+                  />
+                  {aide('dateFin')}
+                </div>
+                {(() => {
+                  const jours = joursConge(formData.dateDebut, formData.dateFin);
+                  if (!jours || !soldeConge || !formData.employeId) return null;
+                  const reste = Number(soldeConge.solde) - jours;
+                  const deuxAnnees = formData.dateDebut.slice(0, 4) !== formData.dateFin.slice(0, 4);
+                  return (
+                    <div className={`new-document-conge${reste < 0 || deuxAnnees ? ' is-insuffisant' : ''}`} role="status">
+                      <span><strong>{jours}</strong> jour{jours > 1 ? 's' : ''} demandé{jours > 1 ? 's' : ''}</span>
+                      <span>
+                        <strong>{formatJours(soldeConge.solde)}</strong> disponibles au {formatJour(formData.dateDebut)}
+                      </span>
+                      <span>
+                        {deuxAnnees
+                          ? 'Un congé ne peut pas chevaucher deux années : les droits repartent à zéro au 1er janvier.'
+                          : reste < 0
+                          ? `Il manque ${formatJours(-reste)} jours à cette date.`
+                          : `Reste ${formatJours(reste)} jours après ce congé.`}
+                      </span>
+                      {congeRefuse && congePossible?.cle === cleConge && (congePossible.jour ? (
+                        <button type="button" className="rf-btn rf-btn-sm" onClick={() => choisirPremierConge(congePossible.jour)}>
+                          <CalendarClock size={15} aria-hidden="true" />
+                          Programmer au {formatJour(congePossible.jour)}, premier jour possible
+                        </button>
+                      ) : (
+                        <span>Cette durée ne sera pas possible d’ici la fin de l’année prochaine : réduisez-la.</span>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </>
+            )}
+
+            {isTitularisationRequest && (
+              titularisation && !titularisation.possible ? (
+                <p className="new-document-retraite" role="alert">{titularisation.raison}</p>
+              ) : (
+                <p className="new-document-retraite" role="status">
+                  <strong>
+                    Grade de fonctionnaire : {gradeTitularisation
+                      ? `${gradeTitularisation.code} — ${gradeTitularisation.libelle}, indice ${gradeTitularisation.indice}`
+                      : '…'}
+                  </strong>
+                  <span>Indice égal à l’indice actuel, sinon le premier indice supérieur.</span>
+                </p>
+              )
+            )}
+
+            {(isAdvancementRequest || isMutationRequest || isTitularisationRequest) && (
+              <div className={prefillClass('rf-field', 'dateEffetSouhaitee', prefilled)}>
+                <label htmlFor="dateEffetSouhaitee">Date d’effet <b>*</b></label>
+                <input
+                  id="dateEffetSouhaitee"
+                  {...champProps('dateEffetSouhaitee')}
+                  name="dateEffetSouhaitee"
+                  type="date"
+                  value={formData.dateEffetSouhaitee}
+                  onChange={handleChange}
+                  min={premierJour && premierJour > todayInputValue() ? premierJour : todayInputValue()}
+                  disabled={saving}
+                  required
+                />
+                {aide('dateEffetSouhaitee')}
+                {premierJour && premierJour > todayInputValue() && !erreur('dateEffetSouhaitee') && (
+                  <small>Conditions remplies le {formatJour(premierJour)}. La demande se prépare dès maintenant et s’applique à sa date.</small>
+                )}
+              </div>
+            )}
+
+            {isRetirementRequest && (
+              <>
+                <div className={prefillClass('rf-field', 'dateDepartSouhaitee', prefilled)}>
+                  <label htmlFor="dateDepartSouhaitee">Départ souhaité <b>*</b></label>
+                  <input
+                    id="dateDepartSouhaitee"
+                    {...champProps('dateDepartSouhaitee')}
+                    name="dateDepartSouhaitee"
+                    type="date"
+                    value={formData.dateDepartSouhaitee}
+                    onChange={handleChange}
+                    min={retraite?.datePossible > todayInputValue() ? retraite.datePossible : todayInputValue()}
+                    disabled={saving}
+                    required
+                  />
+                  {aide('dateDepartSouhaitee')}
+                </div>
+                {retraite && (
+                  <div className="new-document-retraite" role="status">
+                    <strong>{retraite.anneesRequises ?? '—'} ans de service exigés</strong>
+                    <span>
+                      {retraite.dateRetraite
+                        ? `Déjà parti à la retraite le ${formatJour(retraite.dateRetraite)}.`
+                        : retraite.datePossible
+                          ? retraite.possible
+                            ? `Atteints depuis le ${formatJour(retraite.datePossible)}.`
+                            : `Atteints le ${formatJour(retraite.datePossible)}, dans ${retraite.joursRestants} jours.`
+                          : 'Date d’embauche inconnue : la durée de service ne peut pas être calculée.'}
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+
+            {isMutationRequest && (
+              <>
+                <div className={prefillClass('rf-field', 'directionSouhaiteeId', prefilled)}>
+                  <label htmlFor="directionSouhaiteeId">Direction souhaitée</label>
+                  <select
+                    id="directionSouhaiteeId"
+                    name="directionSouhaiteeId"
+                    value={formData.directionSouhaiteeId}
+                    onChange={handleDirectionChange}
+                    disabled={saving}
+                  >
+                    <option value="">Ne pas préciser</option>
+                    {directions.map((direction) => (
+                      <option key={direction.id} value={direction.id}>
+                        {direction.nom}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className={prefillClass('rf-field', 'serviceSouhaiteId', prefilled)}>
+                  <label htmlFor="serviceSouhaiteId">
+                    Service souhaité
+                  </label>
+                  <select
+                    id="serviceSouhaiteId"
+                    name="serviceSouhaiteId"
+                    value={formData.serviceSouhaiteId}
+                    onChange={handleServiceChange}
+                    disabled={saving}
+                  >
+                    <option value="">Ne pas préciser</option>
+                    {filteredServices.map((service) => (
+                      <option key={service.id} value={service.id}>{service.nom}</option>
+                    ))}
+                  </select>
+                </div>
+                {choixDivision.avecDivisions && (
+                  <div className="rf-field">
+                    <label htmlFor="divisionSouhaitee">Division souhaitée</label>
+                    <select
+                      id="divisionSouhaitee"
+                      value={choixDivision.division}
+                      onChange={(event) => choixDivision.choisirDivision(event.target.value)}
+                      disabled={saving || loadingPostes}
+                    >
+                      <option value="">Toutes les divisions du service</option>
+                      {choixDivision.divisions.map((option) => (
+                        <option key={option.valeur} value={option.valeur}>{libelleDivision(option)}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className={prefillClass('rf-field', 'posteSouhaiteId', prefilled)}>
+                  <label htmlFor="posteSouhaiteId">
+                    {posteObligatoire ? 'Poste souhaité *' : 'Poste souhaité'}
+                  </label>
+                  <select
+                    id="posteSouhaiteId"
+                    {...champProps('posteSouhaiteId')}
+                    name="posteSouhaiteId"
+                    value={formData.posteSouhaiteId}
+                    onChange={handleChange}
+                    disabled={saving || loadingPostes || !formData.serviceSouhaiteId}
+                    required={posteObligatoire}
+                    aria-describedby={posteObligatoire ? 'posteSouhaiteId-aide' : undefined}
+                  >
+                    <option value="">
+                      {formData.serviceSouhaiteId
+                        ? loadingPostes
+                          ? 'Chargement des postes...'
+                          : posteObligatoire ? 'Choisissez un poste' : 'Ne pas préciser'
+                        : 'Choisissez d’abord un service'}
+                    </option>
+                    {trierPostes(postesProposes).map((poste) => (
+                      <option key={poste.id} value={poste.id} disabled={posteReserve(poste, selectedAgent?.peut_diriger)}>
+                        {choixDivision.avecDivisions && !choixDivision.division && poste.division
+                          ? `${libellePoste(poste)} · ${poste.division}`
+                          : libellePoste(poste)}
+                        {posteReserve(poste, selectedAgent?.peut_diriger)
+                          ? ` — poste de chef, pas pour un agent ${String(selectedAgent.type_emploi || '').toLowerCase()}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {aide('posteSouhaiteId')}
+                  {posteObligatoire && (
+                    <small id="posteSouhaiteId-aide">
+                      Obligatoire : dans un autre service, l’affectation exige un poste.
+                    </small>
+                  )}
+                </div>
+                <div className={prefillClass('rf-field', 'lieuTravailSouhaite', prefilled)}>
+                  <label htmlFor="lieuTravailSouhaite">Lieu de travail souhaité</label>
+                  <VilleField
+                    id="lieuTravailSouhaite"
+                    name="lieuTravailSouhaite"
+                    value={formData.lieuTravailSouhaite}
+                    onChange={handleChange}
+                    placeholder="Ne pas préciser (lieu actuel)"
+                    disabled={saving}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          {hasMotif && motifField}
+
+          <p className="rf-eyebrow">Destinataire</p>
+          <div className="rf-grid">
+        <div className={prefillClass('rf-field rf-field-full', 'destinataire', prefilled)}>
+          <label htmlFor="destinataire">Destinataire <b>*</b></label>
+          <Combobox
+            id="destinataire"
+            name="destinataire"
+            value={formData.destinataire}
+            onChange={(destinataire) => setFormData((current) => ({ ...current, destinataire }))}
+            options={destinataires.map((poste) => ({
+              value: poste.fonction,
+              detail: poste.titulaire ? `Titulaire actuel : ${poste.titulaire}` : 'Poste vacant',
+            }))}
+            maxLength={255}
+            placeholder="Ex. Chef du Service du Personnel"
+            disabled={saving}
+            required
+            {...champProps('destinataire')}
+          />
+          {aide('destinataire')}
+        </div>
+          </div>
+        </>
+      )}
+
+      {etape === 3 && (
+        <>
+          <p className="rf-eyebrow">Votre demande</p>
+          <dl className="rf-dl new-document-summary">
+            {[['Document', selectedType?.libelle || notFilled], ...summaryRows, ...(hasMotif ? [['Motif', formData.motif.trim() || notFilled]] : [])]
+              .map(([label, value]) => (
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+          </dl>
+          <p className="rf-note">Rien n’est enregistré avant « Créer la demande ».</p>
+        </>
+      )}
+    </>
+  );
+  const ETAPES = ['Type et agent', 'Votre saisie', 'Récapitulatif'];
+  // « Retour » à la première étape : la fenêtre se ferme, la page revient à l'écran précédent.
+  const retourAuDebut = () => (enFenetre ? onClose?.() : navigate(-1));
+  const boutons = (
+    <>
+              <button type="button" className="rf-btn rf-btn-ghost" disabled={saving}
+                onClick={() => (etape === 1 || (etape === 2 && demandeCarriere) ? retourAuDebut() : changerEtape(etape - 1))}>
+                <ArrowLeft size={16} aria-hidden="true" />
+                Retour
+              </button>
+              <button type="submit" className="rf-btn rf-btn-primary" disabled={loadingOptions || saving || types.length === 0}>
+                {etape === 3 ? <Save size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
+                {saving ? 'Création…' : etape === 1 ? 'Continuer' : etape === 2 ? 'Voir le récapitulatif' : 'Créer la demande'}
+              </button>
+    </>
+  );
+
+  if (enFenetre) {
+    return (
+      <Fenetre
+        surtitre="Nouvelle demande"
+        titre={selectedType?.libelle || 'Nouveau document'}
+        taille="grande"
+        className="nouvelle-demande"
+        occupee={saving}
+        onClose={onClose}
+        onSubmit={handleSubmit}
+        cote={(
+          <ol className="fenetre-etapes" aria-label="Étapes">
+            {ETAPES.map((titre, index) => {
+              const numero = index + 1;
+              const etatEtape = numero < etape ? 'is-faite' : numero === etape ? 'is-active' : '';
+              return (
+                <li key={titre} className={etatEtape} aria-current={numero === etape ? 'step' : undefined}>
+                  <span aria-hidden="true">{numero < etape ? <Check size={14} /> : numero}</span>
+                  <div><strong>{titre}</strong><small>Étape {numero}</small></div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        pied={boutons}
+      >
+      {messages}
+          {champs}
+        {etape === 3 && canOpenPdf(selectedType) && (
+          <div className="nouvelle-demande-apercu">
+            <p className="rf-eyebrow">Aperçu</p>
+            <DocumentPdfPreview request={formData.typeDocumentId && formData.employeId ? documentRequest(formData, selectedType) : null} />
+          </div>
+        )}
+      </Fenetre>
+    );
+  }
+
   return (
     <div className="rf-page new-document-screen">
       <header className="rf-head">
@@ -630,372 +1061,20 @@ export default function NewDocumentPage() {
         })}
       </ol>
 
-      {error && <p className="rf-error" role="alert">{error}</p>}
-      {isMutationRequest && mutationOptionsError && (
-        <p className="rf-error" role="alert">{mutationOptionsError}</p>
-      )}
-
-      {prefilled.length > 0 && (
-        <p className="bandy-prefill-notice" role="status">
-          {demandeCarriere?.origine === 'postes'
-            ? 'Les champs surlignés en vert viennent de la Gestion des postes. Vérifiez-les, complétez la date d’effet, puis enregistrez : aucune demande n’est créée avant.'
-            : 'Band’IAkam a prérempli les champs surlignés en vert. Vérifiez-les, puis enregistrez : aucun document n’est créé avant.'}
-        </p>
-      )}
+      {messages}
       <div className="new-document-layout">
         <form className="rf-card new-document-form" onSubmit={handleSubmit}>
-          {etape === 1 && (
-            <>
-              <p className="rf-eyebrow">Type et agent</p>
-              <div className="rf-grid">
-                {typeSelect}
-            <div className={prefillClass('rf-field', 'employeId', prefilled)}>
-              <label htmlFor="employeId">Agent concerné <b>*</b></label>
-              <select
-                id="employeId"
-                name="employeId"
-                value={formData.employeId}
-                onChange={handleChange}
-                disabled={loadingOptions || saving || Boolean(demandeCarriere)}
-                required
-              >
-                <option value="">
-                  {loadingOptions ? 'Chargement des agents...' : 'Sélectionner un agent'}
-                </option>
-                {agents.map((agent) => (
-                  <option key={agent.id} value={agent.id}>
-                    {agent.matricule ? `${agent.matricule} — ` : ''}
-                    {[agent.prenom, agent.nom].filter(Boolean).join(' ')}
-                  </option>
-                ))}
-              </select>
-            </div>
-              </div>
-          {!hasMotif && selectedType && (
-            <p className="rf-note new-document-note">
-              {selectedType.description ||
-                'Aucun champ supplémentaire n’est demandé pour ce type.'}
-            </p>
-          )}
-
-          {!loadingOptions && types.length === 0 && (
-            <p className="rf-note new-document-note">
-              Aucun type de document actif n’est proposé pour l’instant.
-            </p>
-          )}
-
-            </>
-          )}
-
-          {etape === 2 && (
-            <>
-              {selectedAgent && (
-                <div className="new-document-agent">
-                  <span className={`rf-avatar avatar-type ${classeTypeEmploi(selectedAgent.type_emploi)}`}>
-                    <PersonPhoto src={getEmployeePhotoUrl(selectedAgent.photo)} alt="" initials={getEmployeeInitials(selectedAgent)} />
-                  </span>
-                  <span className="tableau-textes">
-                    <strong>{selectedAgentName} · {selectedAgent.matricule}</strong>
-                    <small>
-                      Situation actuelle : {[selectedAgent.poste || 'Poste non renseigné', selectedAgent.division || selectedAgent.service].filter(Boolean).join(' · ')}
-                    </small>
-                  </span>
-                  {!demandeCarriere && <button type="button" onClick={() => changerEtape(1)}>Changer</button>}
-                </div>
-              )}
-
-              {hasDetails && <p className="rf-eyebrow">{isMutationRequest ? 'Destination souhaitée'
-                      : isTitularisationRequest ? 'Grade de fonctionnaire'
-                      : isAdvancementRequest ? 'Prise d’effet'
-                        : isRetirementRequest ? 'Départ' : 'Période'}</p>}
-              <div className="rf-grid">
-                {isLeaveRequest && (
-                  <>
-                    <div className={prefillClass('rf-field', 'dateDebut', prefilled)}>
-                      <label htmlFor="dateDebut">Date de début <b>*</b></label>
-                      <input
-                        id="dateDebut"
-                        {...champProps('dateDebut')}
-                        name="dateDebut"
-                        type="date"
-                        value={formData.dateDebut}
-                        onChange={handleChange}
-                        disabled={saving}
-                        required
-                      />
-                      {aide('dateDebut')}
-                    </div>
-                    <div className={prefillClass('rf-field', 'dateFin', prefilled)}>
-                      <label htmlFor="dateFin">Date de fin <b>*</b></label>
-                      <input
-                        id="dateFin"
-                        {...champProps('dateFin')}
-                        name="dateFin"
-                        type="date"
-                        value={formData.dateFin}
-                        onChange={handleChange}
-                        disabled={saving}
-                        required
-                      />
-                      {aide('dateFin')}
-                    </div>
-                    {(() => {
-                      const jours = joursConge(formData.dateDebut, formData.dateFin);
-                      if (!jours || !soldeConge || !formData.employeId) return null;
-                      const reste = Number(soldeConge.solde) - jours;
-                      const deuxAnnees = formData.dateDebut.slice(0, 4) !== formData.dateFin.slice(0, 4);
-                      return (
-                        <div className={`new-document-conge${reste < 0 || deuxAnnees ? ' is-insuffisant' : ''}`} role="status">
-                          <span><strong>{jours}</strong> jour{jours > 1 ? 's' : ''} demandé{jours > 1 ? 's' : ''}</span>
-                          <span>
-                            <strong>{formatJours(soldeConge.solde)}</strong> disponibles au {formatJour(formData.dateDebut)}
-                          </span>
-                          <span>
-                            {deuxAnnees
-                              ? 'Un congé ne peut pas chevaucher deux années : les droits repartent à zéro au 1er janvier.'
-                              : reste < 0
-                              ? `Il manque ${formatJours(-reste)} jours à cette date.`
-                              : `Reste ${formatJours(reste)} jours après ce congé.`}
-                          </span>
-                          {congeRefuse && congePossible?.cle === cleConge && (congePossible.jour ? (
-                            <button type="button" className="rf-btn rf-btn-sm" onClick={() => choisirPremierConge(congePossible.jour)}>
-                              <CalendarClock size={15} aria-hidden="true" />
-                              Programmer au {formatJour(congePossible.jour)}, premier jour possible
-                            </button>
-                          ) : (
-                            <span>Cette durée ne sera pas possible d’ici la fin de l’année prochaine : réduisez-la.</span>
-                          ))}
-                        </div>
-                      );
-                    })()}
-                  </>
-                )}
-
-                {isTitularisationRequest && (
-                  titularisation && !titularisation.possible ? (
-                    <p className="new-document-retraite" role="alert">{titularisation.raison}</p>
-                  ) : (
-                    <p className="new-document-retraite" role="status">
-                      <strong>
-                        Grade de fonctionnaire : {gradeTitularisation
-                          ? `${gradeTitularisation.code} — ${gradeTitularisation.libelle}, indice ${gradeTitularisation.indice}`
-                          : '…'}
-                      </strong>
-                      <span>Indice égal à l’indice actuel, sinon le premier indice supérieur.</span>
-                    </p>
-                  )
-                )}
-
-                {(isAdvancementRequest || isMutationRequest || isTitularisationRequest) && (
-                  <div className={prefillClass('rf-field', 'dateEffetSouhaitee', prefilled)}>
-                    <label htmlFor="dateEffetSouhaitee">Date d’effet <b>*</b></label>
-                    <input
-                      id="dateEffetSouhaitee"
-                      {...champProps('dateEffetSouhaitee')}
-                      name="dateEffetSouhaitee"
-                      type="date"
-                      value={formData.dateEffetSouhaitee}
-                      onChange={handleChange}
-                      min={premierJour && premierJour > todayInputValue() ? premierJour : todayInputValue()}
-                      disabled={saving}
-                      required
-                    />
-                    {aide('dateEffetSouhaitee')}
-                    {premierJour && premierJour > todayInputValue() && !erreur('dateEffetSouhaitee') && (
-                      <small>Conditions remplies le {formatJour(premierJour)}. La demande se prépare dès maintenant et s’applique à sa date.</small>
-                    )}
-                  </div>
-                )}
-
-                {isRetirementRequest && (
-                  <>
-                    <div className={prefillClass('rf-field', 'dateDepartSouhaitee', prefilled)}>
-                      <label htmlFor="dateDepartSouhaitee">Départ souhaité <b>*</b></label>
-                      <input
-                        id="dateDepartSouhaitee"
-                        {...champProps('dateDepartSouhaitee')}
-                        name="dateDepartSouhaitee"
-                        type="date"
-                        value={formData.dateDepartSouhaitee}
-                        onChange={handleChange}
-                        min={retraite?.datePossible > todayInputValue() ? retraite.datePossible : todayInputValue()}
-                        disabled={saving}
-                        required
-                      />
-                      {aide('dateDepartSouhaitee')}
-                    </div>
-                    {retraite && (
-                      <div className="new-document-retraite" role="status">
-                        <strong>{retraite.anneesRequises ?? '—'} ans de service exigés</strong>
-                        <span>
-                          {retraite.dateRetraite
-                            ? `Déjà parti à la retraite le ${formatJour(retraite.dateRetraite)}.`
-                            : retraite.datePossible
-                              ? retraite.possible
-                                ? `Atteints depuis le ${formatJour(retraite.datePossible)}.`
-                                : `Atteints le ${formatJour(retraite.datePossible)}, dans ${retraite.joursRestants} jours.`
-                              : 'Date d’embauche inconnue : la durée de service ne peut pas être calculée.'}
-                        </span>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {isMutationRequest && (
-                  <>
-                    <div className={prefillClass('rf-field', 'directionSouhaiteeId', prefilled)}>
-                      <label htmlFor="directionSouhaiteeId">Direction souhaitée</label>
-                      <select
-                        id="directionSouhaiteeId"
-                        name="directionSouhaiteeId"
-                        value={formData.directionSouhaiteeId}
-                        onChange={handleDirectionChange}
-                        disabled={saving}
-                      >
-                        <option value="">Ne pas préciser</option>
-                        {directions.map((direction) => (
-                          <option key={direction.id} value={direction.id}>
-                            {direction.nom}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className={prefillClass('rf-field', 'serviceSouhaiteId', prefilled)}>
-                      <label htmlFor="serviceSouhaiteId">
-                        Service souhaité
-                      </label>
-                      <select
-                        id="serviceSouhaiteId"
-                        name="serviceSouhaiteId"
-                        value={formData.serviceSouhaiteId}
-                        onChange={handleServiceChange}
-                        disabled={saving}
-                      >
-                        <option value="">Ne pas préciser</option>
-                        {filteredServices.map((service) => (
-                          <option key={service.id} value={service.id}>{service.nom}</option>
-                        ))}
-                      </select>
-                    </div>
-                    {choixDivision.avecDivisions && (
-                      <div className="rf-field">
-                        <label htmlFor="divisionSouhaitee">Division souhaitée</label>
-                        <select
-                          id="divisionSouhaitee"
-                          value={choixDivision.division}
-                          onChange={(event) => choixDivision.choisirDivision(event.target.value)}
-                          disabled={saving || loadingPostes}
-                        >
-                          <option value="">Toutes les divisions du service</option>
-                          {choixDivision.divisions.map((option) => (
-                            <option key={option.valeur} value={option.valeur}>{libelleDivision(option)}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                    <div className={prefillClass('rf-field', 'posteSouhaiteId', prefilled)}>
-                      <label htmlFor="posteSouhaiteId">
-                        {posteObligatoire ? 'Poste souhaité *' : 'Poste souhaité'}
-                      </label>
-                      <select
-                        id="posteSouhaiteId"
-                        {...champProps('posteSouhaiteId')}
-                        name="posteSouhaiteId"
-                        value={formData.posteSouhaiteId}
-                        onChange={handleChange}
-                        disabled={saving || loadingPostes || !formData.serviceSouhaiteId}
-                        required={posteObligatoire}
-                        aria-describedby={posteObligatoire ? 'posteSouhaiteId-aide' : undefined}
-                      >
-                        <option value="">
-                          {formData.serviceSouhaiteId
-                            ? loadingPostes
-                              ? 'Chargement des postes...'
-                              : posteObligatoire ? 'Choisissez un poste' : 'Ne pas préciser'
-                            : 'Choisissez d’abord un service'}
-                        </option>
-                        {trierPostes(postesProposes).map((poste) => (
-                          <option key={poste.id} value={poste.id} disabled={posteReserve(poste, selectedAgent?.peut_diriger)}>
-                            {choixDivision.avecDivisions && !choixDivision.division && poste.division
-                              ? `${libellePoste(poste)} · ${poste.division}`
-                              : libellePoste(poste)}
-                            {posteReserve(poste, selectedAgent?.peut_diriger)
-                              ? ` — poste de chef, pas pour un agent ${String(selectedAgent.type_emploi || '').toLowerCase()}` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      {aide('posteSouhaiteId')}
-                      {posteObligatoire && (
-                        <small id="posteSouhaiteId-aide">
-                          Obligatoire : dans un autre service, l’affectation exige un poste.
-                        </small>
-                      )}
-                    </div>
-                    <div className={prefillClass('rf-field', 'lieuTravailSouhaite', prefilled)}>
-                      <label htmlFor="lieuTravailSouhaite">Lieu de travail souhaité</label>
-                      <VilleField
-                        id="lieuTravailSouhaite"
-                        name="lieuTravailSouhaite"
-                        value={formData.lieuTravailSouhaite}
-                        onChange={handleChange}
-                        placeholder="Ne pas préciser (lieu actuel)"
-                        disabled={saving}
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {hasMotif && motifField}
-
-              <p className="rf-eyebrow">Destinataire</p>
-              <div className="rf-grid">
-            <div className={prefillClass('rf-field rf-field-full', 'destinataire', prefilled)}>
-              <label htmlFor="destinataire">Destinataire <b>*</b></label>
-              <Combobox
-                id="destinataire"
-                name="destinataire"
-                value={formData.destinataire}
-                onChange={(destinataire) => setFormData((current) => ({ ...current, destinataire }))}
-                options={destinataires.map((poste) => ({
-                  value: poste.fonction,
-                  detail: poste.titulaire ? `Titulaire actuel : ${poste.titulaire}` : 'Poste vacant',
-                }))}
-                maxLength={255}
-                placeholder="Ex. Chef du Service du Personnel"
-                disabled={saving}
-                required
-                {...champProps('destinataire')}
-              />
-              {aide('destinataire')}
-            </div>
-              </div>
-            </>
-          )}
-
-          {etape === 3 && (
-            <>
-              <p className="rf-eyebrow">Votre demande</p>
-              <dl className="rf-dl new-document-summary">
-                {[['Document', selectedType?.libelle || notFilled], ...summaryRows, ...(hasMotif ? [['Motif', formData.motif.trim() || notFilled]] : [])]
-                  .map(([label, value]) => (
-                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-                  ))}
-              </dl>
-              <p className="rf-note">Rien n’est enregistré avant « Créer la demande ».</p>
-            </>
-          )}
-
+          {champs}
           <div className="new-document-pied">
-            <button type="button" className="rf-btn rf-btn-ghost" disabled={saving}
-              onClick={() => (etape === 1 || (etape === 2 && demandeCarriere) ? navigate(-1) : changerEtape(etape - 1))}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              Retour
-            </button>
-            <button type="submit" className="rf-btn rf-btn-primary" disabled={loadingOptions || saving || types.length === 0}>
-              {etape === 3 ? <Save size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
-              {saving ? 'Création…' : etape === 1 ? 'Continuer' : etape === 2 ? 'Voir le récapitulatif' : 'Créer la demande'}
-            </button>
+              <button type="button" className="rf-btn rf-btn-ghost" disabled={saving}
+                onClick={() => (etape === 1 || (etape === 2 && demandeCarriere) ? retourAuDebut() : changerEtape(etape - 1))}>
+                <ArrowLeft size={16} aria-hidden="true" />
+                Retour
+              </button>
+              <button type="submit" className="rf-btn rf-btn-primary" disabled={loadingOptions || saving || types.length === 0}>
+                {etape === 3 ? <Save size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
+                {saving ? 'Création…' : etape === 1 ? 'Continuer' : etape === 2 ? 'Voir le récapitulatif' : 'Créer la demande'}
+              </button>
           </div>
         </form>
 

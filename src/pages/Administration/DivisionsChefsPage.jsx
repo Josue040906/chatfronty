@@ -156,8 +156,7 @@ export default function DivisionsChefsPage({ user }) {
           <p className="rf-eyebrow">Paramétrage · Organisation</p>
           <h1 className="rf-title">Divisions et chefs</h1>
           <p className="rf-lead">
-            Chaque service se découpe en divisions, où travaillent les agents. Le chef d’une structure est
-            l’agent qui occupe le poste désigné ici.
+            Les divisions de chaque service et le poste de leur chef.
           </p>
         </div>
       </header>

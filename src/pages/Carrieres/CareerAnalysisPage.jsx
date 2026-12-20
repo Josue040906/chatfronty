@@ -1464,7 +1464,7 @@ export default function CareerAnalysisPage({ user }) {
                         La réponse ne contient pas toutes les informations nécessaires. La confirmation est désactivée.
                       </p>
                     )}
-                    {hasRequiredProposalData(dialog, proposal) && proposal.eligible !== false && (
+                    {hasRequiredProposalData(dialog, proposal) && (proposal.eligible !== false || avancementProgrammable(dialog, proposal)) && (
                       <>
                         <label className="career-effect-date">Date d’effet
                           <input type="date" min={premiereDateEffet(dialog, proposal)} required value={effectDate} onChange={(event) => setEffectDate(event.target.value)} />

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -29,6 +28,7 @@ import SignataireChamp from '../documents/SignataireChamp';
 import { useToast } from '../ui/toastContext';
 import { useMessageAgent } from '../messages/messageAgentContext';
 import TitularisationConfirmation from './TitularisationConfirmation';
+import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
 
 /** Le jour où la durée minimale dans l'échelon actuel est atteinte, s'il est connu. */
 function dateAvancementPossible(analysis) {
@@ -74,7 +74,6 @@ function quand(date, today) {
 export default function ActionsCarriere({
   employeId, agentNom, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement, dateDepartAgent,
 }) {
-  const navigate = useNavigate();
   const toast = useToast();
   const { proposerApres } = useMessageAgent();
   const today = isoToday();
@@ -88,8 +87,6 @@ export default function ActionsCarriere({
   const [acte, setActe] = useState({ signataire: '' });
   const [ouvertes, setOuvertes] = useState([]);
   const [programmees, setProgrammees] = useState([]);
-  // Deux façons d'agir : la lettre à faire signer, ou la décision déjà signée à enregistrer.
-  const [mode, setMode] = useState('demande');
   const [envoi, setEnvoi] = useState({ running: false, error: '', message: '' });
 
   useEffect(() => {
@@ -117,8 +114,10 @@ export default function ActionsCarriere({
     return () => { cancelled = true; };
   }, [employeId, version]);
 
+  // La demande à faire signer s'écrit dans une fenêtre, sans quitter la carrière de l'agent.
+  const [demandeOuverte, setDemandeOuverte] = useState('');
   function preparer(typeCode) {
-    navigate('/documents/nouveau', { state: { demandeCarriere: { typeCode, employeId } } });
+    setDemandeOuverte(typeCode);
   }
 
   function ouvrir(nom) {
@@ -298,10 +297,15 @@ export default function ActionsCarriere({
     return { ...demande, onClick: () => preparer(demande.code) };
   });
 
-  const lignes = canManageHr && mode === 'decision' ? actions : demandes;
-  const groupes = [
+  // Deux blocs : les opérations (décision déjà signée, réservées au Service du Personnel)
+  // et les demandes (la lettre à faire signer). Chacun : ce qui est possible, puis ce qui vient.
+  const grouper = (lignes) => [
     { titre: 'Possible maintenant', lignes: lignes.filter((ligne) => ligne.maintenant) },
     { titre: 'Bientôt', venir: true, lignes: lignes.filter((ligne) => !ligne.maintenant) },
+  ];
+  const blocs = [
+    ...(canManageHr ? [{ cle: 'operations', titre: 'Opérations', aide: 'Décision déjà signée. Une date à venir la programme.', groupes: grouper(actions) }] : []),
+    { cle: 'demandes', titre: 'Demandes', aide: 'Lettre à faire signer.', groupes: grouper(demandes) },
   ];
 
   // Un agent parti (retraite comprise) n'a plus d'opération ni de demande de carrière.
@@ -309,50 +313,56 @@ export default function ActionsCarriere({
 
   return (
     <div className="career-cote">
-    <section className="career-section actions-carriere" aria-labelledby="actions-carriere-titre">
-      <div className="actions-carriere-entete">
-        <div className="fiche-bloc-tete">
-          <div>
-            <h2 id="actions-carriere-titre">Actions sur la carrière</h2>
-            <p>Une date à venir suffit : l’opération s’appliquera seule ce jour-là.</p>
-          </div>
+    {blocs.map((bloc) => (
+    <section key={bloc.cle} className="career-section actions-carriere" aria-labelledby={`actions-${bloc.cle}-titre`}>
+      <div className="fiche-bloc-tete">
+        <div>
+          <h2 id={`actions-${bloc.cle}-titre`}>{bloc.titre}</h2>
+          <p>{bloc.aide}</p>
         </div>
-        {canManageHr && (
-          <div className="actions-carriere-mode" role="group" aria-label="Façon d’agir">
-            <button type="button" aria-pressed={mode === 'demande'} onClick={() => { setMode('demande'); setOuvert(''); }}>Demande à faire signer</button>
-            <button type="button" aria-pressed={mode === 'decision'} onClick={() => { setMode('decision'); setOuvert(''); }}>Décision déjà signée</button>
-          </div>
-        )}
       </div>
 
-      {groupes.map((groupe) => groupe.lignes.length > 0 && (
+      {bloc.groupes.map((groupe) => groupe.lignes.length > 0 && (
         <div className="actions-carriere-groupe" key={groupe.titre}>
           <p className={`actions-carriere-libelle${groupe.venir ? ' is-venir' : ''}`}>{groupe.titre}</p>
-          <div className="actions-carriere-grille">
-            {groupe.lignes.map((action) => {
-              const Icone = action.icone;
-              return (
-                <button
-                  key={action.nom || action.code}
-                  type="button"
-                  className={`action-carte${groupe.venir ? ' is-venir' : ''}${action.actif ? ' is-actif' : ''}`}
-                  onClick={action.onClick}
-                  disabled={action.desactive}
-                  aria-expanded={action.actif === undefined ? undefined : action.actif}
-                >
-                  <span className="action-carte-tete">
-                    <span className="action-carte-icone"><Icone size={18} aria-hidden="true" /></span>
-                    <ChevronRight size={16} aria-hidden="true" className="action-carte-fleche" />
-                  </span>
+          {groupe.lignes.map((action) => {
+            const Icone = action.icone;
+            return (
+              <button
+                key={action.nom || action.code}
+                type="button"
+                className={`action-directe${groupe.venir ? ' is-venir' : ''}${action.actif ? ' is-actif' : ''}`}
+                onClick={action.onClick}
+                disabled={action.desactive}
+                title={action.aide}
+                aria-expanded={action.actif === undefined ? undefined : action.actif}
+              >
+                <span className="action-directe-icone"><Icone size={17} aria-hidden="true" /></span>
+                <span className="action-directe-texte">
                   <strong>{action.titre}</strong>
                   <small>{action.detail}</small>
-                  {action.desactive && action.aide && <small className="action-carte-raison">{action.aide}</small>}
-                </button>
-              );
-            })}
-          </div>
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            );
+          })}
         </div>
       ))}
+    </section>
+    ))}
+
+    <section className="actions-carriere-fenetres">
+      {demandeOuverte && (
+        <NewDocumentPage
+          enFenetre
+          etat={{ demandeCarriere: { typeCode: demandeOuverte, employeId } }}
+          onClose={() => setDemandeOuverte('')}
+          onCreee={(resultat) => {
+            setDemandeOuverte('');
+            termine(`Demande ${resultat?.referenceDocument || ''} enregistrée : sa lettre attend la signature.`.replace('  ', ' '));
+          }}
+        />
+      )}
 
       {ouvert === 'titularisation' && titularisable && (
         <TitularisationConfirmation
@@ -542,7 +552,7 @@ export default function ActionsCarriere({
         {programmees.length === 0 && (
           <p className="actions-carriere-vide">
             <Clock3 size={16} aria-hidden="true" />
-            {ouvertes.length === 0 ? 'Aucune demande en cours, aucune décision programmée.' : 'Aucune décision programmée : elles s’appliquent seules à leur date d’effet.'}
+            {ouvertes.length === 0 ? 'Aucune demande en cours, aucune décision programmée.' : 'Aucune décision programmée.'}
           </p>
         )}
       </section>

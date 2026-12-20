@@ -3,12 +3,11 @@ import ChefsAgent from '../../components/agents/ChefsAgent';
 import DepartAgent from '../../components/agents/DepartAgent';
 import FicheLaterale from '../../components/agents/FicheLaterale';
 import EmailsAgent from '../../components/messages/EmailsAgent';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  Ellipsis,
   Award,
   Cake,
   ChartNoAxesColumn,
@@ -104,17 +103,10 @@ export default function AgentProfilePage({ user }) {
   const [retraite, setRetraite] = useState(null);
   // Langues, compétences et formations proposées par Band'IAkam (tâche préparée) : celles de cette navigation.
   const propositionComplement = lirePropositionComplement(readPrefill(location.state));
-  // Une proposition de compétences ouvre son onglet : la fenêtre à vérifier s'y trouve.
-  const [onglet, setOnglet] = useState(propositionComplement ? 'competences' : 'dossier');
   const [nombreDocuments, setNombreDocuments] = useState(0);
   const chemin = useLocation().pathname;
   const nomAgent = agent ? formatName(agent) : '';
   useEffect(() => { if (nomAgent) nommerPage(chemin, nomAgent); }, [chemin, nomAgent]);
-  const [cleProposition, setCleProposition] = useState(location.key);
-  if (cleProposition !== location.key) {
-    setCleProposition(location.key);
-    setOnglet(propositionComplement ? 'competences' : 'dossier');
-  }
   const { erreur, verifier, champProps } = useValidationImmediate(form, {
     email: (valeurs) => erreurEmail(valeurs.email),
   });
@@ -446,11 +438,6 @@ export default function AgentProfilePage({ user }) {
     },
   ];
   const estPersonnel = ['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role);
-  const onglets = [
-    ['dossier', 'Dossier'],
-    ['competences', 'Profil complémentaire'],
-    ...(estPersonnel ? [['emails', 'E-mails']] : []),
-  ];
   const openCareer = () => navigate(`/carrieres/${agent.id}/analyse`);
 
   return (
@@ -464,12 +451,9 @@ export default function AgentProfilePage({ user }) {
           />
         </div>
         <div className="fiche-identite">
-          <p className="rf-eyebrow">
-            Dossier de l’agent
-            <span className="rf-mono">{agent.matricule || 'Matricule non renseigné'}</span>
-          </p>
           <h1><span>{agent.prenom}</span> {agent.nom}</h1>
           <div className="fiche-affectation">
+            {agent.matricule && <code className="fiche-matricule">{agent.matricule}</code>}
             <TypeEmploiBadge type={agent.type_emploi} grand />
             <AgentPresence agent={agent} />
             <p>{[agent.poste || 'Poste non renseigné', agent.division, agent.service].filter(Boolean).join(' · ')}</p>
@@ -477,16 +461,10 @@ export default function AgentProfilePage({ user }) {
         </div>
         <div className="fiche-actions">
           {estPersonnel && !agent.date_depart && (
-            <details className="menu-plus">
-              <summary className="rf-btn" aria-label="Autres actions"><Ellipsis size={16} aria-hidden="true" /></summary>
-              <button type="button" onClick={(event) => {
-                event.currentTarget.closest('details').open = false;
-                setDepartOuvert(true);
-              }}>
-                <DoorOpen size={16} aria-hidden="true" />
-                Enregistrer un départ
-              </button>
-            </details>
+            <button type="button" className="rf-btn" onClick={() => setDepartOuvert(true)}>
+              <DoorOpen size={16} aria-hidden="true" />
+              Départ
+            </button>
           )}
           <TelechargerCv employeId={agent.id} matricule={agent.matricule} className="rf-btn" />
           <button type="button" className="rf-btn" onClick={openEditModal}>
@@ -517,31 +495,13 @@ export default function AgentProfilePage({ user }) {
         ))}
       </dl>
 
-      <div className="fiche-onglets" role="tablist" aria-label="Parties du dossier">
-        {onglets.map(([cle, titre], index) => (
-          <Fragment key={cle}>
-          <button
-            type="button"
-            role="tab"
-            id={`fiche-onglet-${cle}`}
-            aria-controls={`fiche-${cle}`}
-            aria-selected={onglet === cle}
-            onClick={() => setOnglet(cle)}
-          >
-            {titre}
-          </button>
-          {/* La carrière et les documents ont leur propre page : l'onglet y mène. */}
-          {index === 0 && (
-            <>
-              <Link to={`/carrieres/${agent.id}/analyse`}>Carrière</Link>
-              <Link to={`/documents?employe=${agent.id}`}>Documents{nombreDocuments > 0 && <span>{nombreDocuments}</span>}</Link>
-            </>
-          )}
-          </Fragment>
-        ))}
-      </div>
+      {/* Le dossier tient sur cette page ; la carrière a son bouton plus haut, les documents leur page. */}
+      <nav className="fiche-onglets" aria-label="Parties du dossier">
+        <span className="is-actif" aria-current="page">Dossier</span>
+        <Link to={`/documents?employe=${agent.id}`}>Documents{nombreDocuments > 0 && <span>{nombreDocuments}</span>}</Link>
+      </nav>
 
-      <div className="fiche-colonnes" id="fiche-dossier" role="tabpanel" aria-labelledby="fiche-onglet-dossier" hidden={onglet !== 'dossier'}>
+      <div className="fiche-colonnes" id="fiche-dossier">
         <div className="fiche-principal">
           {manquants.length > 0 && (
             <section className="fiche-incomplet" aria-labelledby="profil-incomplet-titre">
@@ -586,30 +546,28 @@ export default function AgentProfilePage({ user }) {
               )}
             </section>
           ))}
+          <div id="fiche-competences">
+            <ProfilComplementaireSection
+              key={propositionComplement ? location.key : 'profil-complementaire'}
+              cle={`agent-${agent.id}`}
+              proposition={propositionComplement}
+              ouvrirProposition={prefilled.length === 0}
+              charger={() => getProfilComplementaire(agent.id)}
+              enregistrer={(donnees) => saveProfilComplementaire(agent.id, donnees)}
+              peutModifier={estPersonnel}
+            />
+          </div>
+          {estPersonnel && (
+            <div id="fiche-emails">
+              <EmailsAgent agentId={agent.id} />
+            </div>
+          )}
         </div>
         <aside className="fiche-cote">
-          <ChefsAgent chefs={agent.chefs} dirige={agent.dirige} titre="Supérieurs hiérarchiques" />
+          <ChefsAgent chefs={agent.chefs} titre="Supérieurs hiérarchiques" />
           <FicheLaterale key={agent.id} agentId={agent.id} onNombre={setNombreDocuments} />
         </aside>
       </div>
-
-      <div id="fiche-competences" role="tabpanel" aria-labelledby="fiche-onglet-competences" hidden={onglet !== 'competences'}>
-        <ProfilComplementaireSection
-          key={propositionComplement ? location.key : 'profil-complementaire'}
-          cle={`agent-${agent.id}`}
-          proposition={propositionComplement}
-          ouvrirProposition={prefilled.length === 0}
-          charger={() => getProfilComplementaire(agent.id)}
-          enregistrer={(donnees) => saveProfilComplementaire(agent.id, donnees)}
-          peutModifier={estPersonnel}
-        />
-      </div>
-
-      {estPersonnel && (
-        <div id="fiche-emails" role="tabpanel" aria-labelledby="fiche-onglet-emails" hidden={onglet !== 'emails'}>
-          <EmailsAgent agentId={agent.id} />
-        </div>
-      )}
 
       {departOuvert && (
         <DepartAgent

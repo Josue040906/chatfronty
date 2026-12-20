@@ -5,17 +5,15 @@ import {
   FileText,
   GitBranch,
   LayoutDashboard,
-  Search,
   Settings,
   ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { listerComptesEnAttente } from '../../api/utilisateurs';
-import { basculerBandiakam, ecouterEtatBandiakam } from '../assistant/bandiakam-events';
 import LogoSygpers from '../brand/LogoSygpers';
 import MenuUtilisateur from './MenuUtilisateur';
 
@@ -48,7 +46,7 @@ const SECTIONS = [
     titre: 'Administration',
     pages: [
       { path: '/administration', label: 'Paramétrage', icon: Settings, sauf: '/administration/demandes-inscription' },
-      { path: '/administration/demandes-inscription', label: 'Demandes d’inscription', icon: ShieldCheck, chef: true, badge: 'inscriptions' },
+      { path: '/administration/demandes-inscription', label: 'Inscriptions', icon: ShieldCheck, chef: true, badge: 'inscriptions' },
     ],
   },
 ];
@@ -77,7 +75,6 @@ export default function Sidebar({ user, open, onClose, onLogout }) {
   const estPersonnel = isChef || user?.role === 'SPERS_AGENT';
   const autorise = (page) => (!page.personnel || estPersonnel) && (!page.chef || isChef);
   const [compteurs, setCompteurs] = useState({ inscriptions: 0 });
-  const [assistant, setAssistant] = useState({ ouvert: false, points: 0 });
 
   const sections = SECTIONS
     .map((section) => ({ ...section, pages: section.pages.filter(autorise) }))
@@ -94,26 +91,6 @@ export default function Sidebar({ user, open, onClose, onLogout }) {
       annule = true;
     };
   }, [isChef]);
-
-  // L'état de Band'IAkam (ouvert, points du jour non vus), publié par l'assistant.
-  useEffect(() => ecouterEtatBandiakam(setAssistant), []);
-
-  const ouvrirAssistant = useCallback(() => {
-    if (!assistant.ouvert) basculerBandiakam();
-    onClose();
-  }, [assistant.ouvert, onClose]);
-
-  // Ctrl K (ou Cmd K) ouvre Band'IAkam depuis n'importe quelle page.
-  useEffect(() => {
-    function surRaccourci(event) {
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        ouvrirAssistant();
-      }
-    }
-    document.addEventListener('keydown', surRaccourci);
-    return () => document.removeEventListener('keydown', surRaccourci);
-  }, [ouvrirAssistant]);
 
   function apresNavigation() {
     onClose();
@@ -134,23 +111,6 @@ export default function Sidebar({ user, open, onClose, onLogout }) {
           </NavLink>
           <button type="button" className="sidebar-close" onClick={onClose} aria-label="Fermer le menu">
             <X size={18} />
-          </button>
-        </div>
-
-        <div className="sidebar-outils">
-          {/* La recherche passe par Band'IAkam : elle l'ouvre, prête à recevoir la question. */}
-          <button
-            type="button"
-            className="sidebar-recherche"
-            onClick={ouvrirAssistant}
-            aria-keyshortcuts="Control+K"
-            aria-label={assistant.points > 0
-              ? `Rechercher avec Band’IAkam, ${assistant.points} point${assistant.points > 1 ? 's' : ''} du jour`
-              : 'Rechercher avec Band’IAkam'}
-          >
-            <Search size={16} aria-hidden="true" />
-            <span>Rechercher…</span>
-            <kbd aria-hidden="true">Ctrl K</kbd>
           </button>
         </div>
 

@@ -67,8 +67,7 @@ export default function ParcoursPage() {
           <p className="rf-eyebrow">Paramétrage · Référentiels</p>
           <h1 className="rf-title">Parcours et grades</h1>
           <p className="rf-lead">
-            Chaque type d’emploi suit son propre parcours. Le grade est la position de
-            l’agent dans ce parcours.
+            Le parcours et les grades de chaque type d’emploi.
           </p>
         </div>
       </header>
