@@ -293,6 +293,8 @@ const TOOL_TRACES = {
   list_diploma_options: () => 'Référentiel des diplômes',
   simulate_career: () => 'Simulation de carrière',
   check_titularisation: () => 'Conditions de titularisation',
+  search_documentation: (result) => (Array.isArray(result?.passages) && result.passages.length === 0
+    ? 'Documentation · rien de documenté' : 'Documentation'),
 };
 
 /** « Recherche d’agents · 2 résultats · Fiche d’agent » : les sources de la réponse, sans doublon. */
@@ -315,6 +317,39 @@ export function getToolTrace(toolResults) {
     }
   }
   return traces;
+}
+
+/**
+ * Les passages de documentation trouvés pour cette réponse, sans doublon :
+ * le document, la section et, pour un texte officiel, sa référence.
+ */
+export function getDocumentationSources(toolResults) {
+  if (!Array.isArray(toolResults)) {
+    return [];
+  }
+  const sources = [];
+  for (const toolResult of toolResults) {
+    if (toolResult?.name !== 'search_documentation' || !Array.isArray(toolResult.result?.passages)) {
+      continue;
+    }
+    for (const passage of toolResult.result.passages) {
+      if (typeof passage?.document !== 'string' || !passage.document.trim()) {
+        continue;
+      }
+      const cle = `${passage.document}|${passage.section || ''}`;
+      if (sources.some((source) => source.cle === cle)) {
+        continue;
+      }
+      sources.push({
+        cle,
+        document: passage.document.trim(),
+        section: typeof passage.section === 'string' ? passage.section.trim() : '',
+        reference: typeof passage.reference === 'string' ? passage.reference.trim() : '',
+        officiel: passage.nature === 'TEXTE_OFFICIEL',
+      });
+    }
+  }
+  return sources.slice(0, 6);
 }
 
 /**
@@ -367,6 +402,7 @@ export function buildBandyReply(response) {
   return {
     statistics: getStatistics(response?.toolResults),
     trace: getToolTrace(response?.toolResults),
+    sources: getDocumentationSources(response?.toolResults),
     agents: proposesAction && !selection ? [] : found,
     navigation,
     prepared,

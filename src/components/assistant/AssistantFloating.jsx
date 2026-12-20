@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  BookOpen,
   ChevronRight,
   ClipboardCheck,
   Clock3,
@@ -340,6 +341,20 @@ const AssistantMessage = memo(function AssistantMessage({ item, onOpenRoute, onS
             )}
           </div>
         ))}
+        {item.sources?.length > 0 && (
+          <div className="assistant-sources">
+            <p><BookOpen size={13} aria-hidden="true" />Sources</p>
+            <ul>
+              {item.sources.map((source) => (
+                <li key={source.cle}>
+                  <strong>{source.document}</strong>
+                  {source.section && <span>{source.section}</span>}
+                  {source.officiel && source.reference && <small>{source.reference}</small>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {item.trace?.length > 0 && (
           <p className="assistant-trace" aria-label="Ce que Band’IAkam a consulté">
             <Search size={13} aria-hidden="true" />

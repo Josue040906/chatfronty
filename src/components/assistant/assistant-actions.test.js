@@ -10,6 +10,7 @@ import {
   getStatistics,
   getTodoItems,
   getToolTrace,
+  getDocumentationSources,
   isInternalRoute,
 } from './assistant-actions';
 
@@ -430,5 +431,28 @@ describe('vues des consultations et pages ouvertes', () => {
     expect(getToolTrace([{ name: 'list_documents', result: { value: [{}, {}, {}], Count: 3 } }]))
       .toEqual(['Demandes · 3']);
     expect(getToolTrace([{ name: 'list_documents', result: [{}] }])).toEqual(['Demandes · 1']);
+  });
+});
+
+describe('getDocumentationSources', () => {
+  it('lists each passage once, with the reference of an official text only', () => {
+    const passages = [
+      { document: 'Guide SYGPERS : carrière', section: 'Avancement', nature: 'GUIDE', reference: 'interne' },
+      { document: 'Guide SYGPERS : carrière', section: 'Avancement', nature: 'GUIDE' },
+      { document: 'Statut général', section: 'Article 12', nature: 'TEXTE_OFFICIEL', reference: 'Loi n° 0000-000' },
+    ];
+    expect(getDocumentationSources([
+      { name: 'search_agents', result: { total: 2 } },
+      { name: 'search_documentation', result: { passages } },
+    ])).toEqual([
+      { cle: 'Guide SYGPERS : carrière|Avancement', document: 'Guide SYGPERS : carrière', section: 'Avancement', reference: 'interne', officiel: false },
+      { cle: 'Statut général|Article 12', document: 'Statut général', section: 'Article 12', reference: 'Loi n° 0000-000', officiel: true },
+    ]);
+  });
+
+  it('says when nothing is documented, and shows no source', () => {
+    const vide = [{ name: 'search_documentation', result: { passages: [] } }];
+    expect(getDocumentationSources(vide)).toEqual([]);
+    expect(getToolTrace(vide)).toEqual(['Documentation · rien de documenté']);
   });
 });
