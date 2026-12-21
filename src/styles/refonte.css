@@ -5604,3 +5604,9 @@ html.a-fenetre { overflow: hidden; scrollbar-gutter: stable; }
 /* Champs préremplis depuis la Gestion des postes : la pastille dit d'où ils viennent. */
 .prefill-postes .rf-field.bandy-prefilled > label::after,
 .prefill-postes .rf-field.bandy-prefilled > .rf-label::after { content: 'Gestion des postes'; }
+
+/* Échange de postes : l'agent choisi, puis ce que chacun prendra. */
+.echange-postes-choix { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: var(--radius-control); background: var(--color-brand-soft); }
+.echange-postes-choix strong { display: block; font: 600 14px var(--font-ui); }
+.echange-postes-choix small { color: var(--color-text-muted); font-size: 12.5px; }
+.echange-postes-resume { margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }

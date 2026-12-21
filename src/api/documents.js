@@ -118,3 +118,11 @@ export async function getDestinataires() {
 export async function changerDestinataireType(typeDocumentId, posteId) {
   return apiPut(`/api/documents/types/${encodeURIComponent(typeDocumentId)}/destinataire`, { posteId: posteId || null });
 }
+
+/**
+ * Un échange de postes entre deux agents : les deux demandes de mutation croisées,
+ * à la même date, créées ensemble. Rend { demandes: [deux demandes] }.
+ */
+export async function creerEchangePostes({ employeId, autreEmployeId, dateEffet, motif, destinataire }) {
+  return apiPost('/api/documents/echanges-postes', { employeId, autreEmployeId, dateEffet, motif, destinataire });
+}

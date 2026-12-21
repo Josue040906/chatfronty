@@ -9,6 +9,7 @@ import {
   Clock3,
   GraduationCap,
   Palmtree,
+  Repeat,
 } from 'lucide-react';
 import {
   annulerDecisionProgrammee,
@@ -32,6 +33,7 @@ import TitularisationConfirmation from './TitularisationConfirmation';
 import PiecesOperation from './PiecesOperation';
 import BoutonPieces from './BoutonPieces';
 import DossierPieces from './DossierPieces';
+import EchangePostes from './EchangePostes';
 import usePiecesOperation from '../../hooks/usePiecesOperation';
 import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
 
@@ -77,7 +79,7 @@ function quand(date, today) {
  * Chaque bouton dit où en est l'agent.
  */
 export default function ActionsCarriere({
-  employeId, agentNom, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement, dateDepartAgent,
+  employeId, agentNom, agent, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement, dateDepartAgent,
 }) {
   const toast = useToast();
   const { proposerApres } = useMessageAgent();
@@ -309,6 +311,7 @@ export default function ActionsCarriere({
   const demandes = [
     { code: 'CONGE', titre: 'Demander un congé', icone: CalendarDays, detail: congeDetail, visible: !dejaRetraite, maintenant: Number(conges?.solde) >= 1 },
     { code: 'MUTATION', titre: 'Demander une mutation', icone: ArrowLeftRight, detail: 'Vers un autre service ou une autre division', visible: !dejaRetraite, maintenant: true },
+    { code: 'ECHANGE', titre: 'Échanger de poste', icone: Repeat, detail: 'Avec un autre agent, à la même date', visible: !dejaRetraite, maintenant: true },
     { code: 'AVANCEMENT', titre: 'Avancement d’échelon', icone: ArrowUp, detail: avancementDetail, visible: !dejaRetraite, desactive: sansSuite, maintenant: avancementPret },
     { code: 'TITULARISATION', titre: 'Demander la titularisation', icone: BadgeCheck,
       detail: programmableDes && !titularisation?.possible ? `Programmable à partir du ${formatJour(programmableDes)}` : 'Vers fonctionnaire',
@@ -318,6 +321,13 @@ export default function ActionsCarriere({
     { code: 'RETRAITE', titre: 'Départ à la retraite', icone: Palmtree, detail: retraiteDetail, visible: !dejaRetraite,
       desactive: !retraite?.datePossible, maintenant: Boolean(retraite?.possible) },
   ].filter((demande) => demande.visible).map((demande) => {
+    // Un échange crée une demande de mutation : une mutation déjà en cours l'empêche.
+    if (demande.code === 'ECHANGE') {
+      const mutation = demandeEnCours('MUTATION');
+      return mutation
+        ? { ...demande, detail: `Mutation déjà en cours : ${mutation.reference_document}`, desactive: true }
+        : { ...demande, onClick: () => ouvrir('echange') };
+    }
     const enCours = demandeEnCours(demande.code);
     // Plusieurs congés peuvent se préparer, sur des dates différentes.
     if (enCours && demande.code !== 'CONGE') return { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true };
@@ -388,6 +398,18 @@ export default function ActionsCarriere({
           origine={dossierPieces.documentId ? { documentId: dossierPieces.documentId } : { decisionId: dossierPieces.id }}
           onClose={() => setDossierPieces(null)}
           onChange={onChanged}
+        />
+      )}
+
+      {ouvert === 'echange' && (
+        <EchangePostes
+          employeId={employeId}
+          agentNom={agentNom}
+          agent={agent}
+          onCancel={() => setOuvert('')}
+          onDone={(crees, autre) => termine(`Échange préparé avec ${[autre?.prenom, autre?.nom].filter(Boolean).join(' ')} : `
+            + `${crees.map((demande) => demande.referenceDocument).filter(Boolean).join(' et ')}. `
+            + 'Faites signer les deux lettres ; acceptées, les deux mutations s’appliqueront ensemble.')}
         />
       )}
 

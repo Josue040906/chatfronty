@@ -122,7 +122,7 @@ export default function SelecteurAgent({ poste, exclus, suggestions = [], onChoi
   }
 
   function choisir(agent) {
-    onChoisir(agent.id);
+    onChoisir(agent.id, agent);
     setSaisie('');
     setOuvert(false);
   }

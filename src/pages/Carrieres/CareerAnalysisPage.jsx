@@ -1030,6 +1030,7 @@ export default function CareerAnalysisPage({ user }) {
       <ActionsCarriere
         employeId={id}
         agentNom={formatName(agent)}
+        agent={agent}
         analysis={analysis}
         canManageHr={canManageHr}
         dateDepartAgent={agent.date_depart}
