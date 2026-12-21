@@ -15,6 +15,7 @@ import {
   getConges,
   getPremierJourConge,
   getDecisionsProgrammees,
+  getReclassementProposal,
   getRetraiteAnalyse,
   getTitularisation,
   prendreRetraite,
@@ -85,6 +86,8 @@ export default function ActionsCarriere({
   const [conges, setConges] = useState(null);
   const [premierConge, setPremierConge] = useState(null);
   const [titularisation, setTitularisation] = useState(null);
+  // Le reclassement proposé selon le diplôme le plus élevé : { proposition } ou { erreur }.
+  const [reclassement, setReclassement] = useState(null);
   const [version, setVersion] = useState(0);
   const [ouvert, setOuvert] = useState('');
   const [dateDepart, setDateDepart] = useState(today);
@@ -109,6 +112,9 @@ export default function ActionsCarriere({
       if (Number(resultat?.solde) < 1) getPremierJourConge(employeId, 1).then(garder(setPremierConge)).catch(vider(setPremierConge));
     }).catch(vider(setConges));
     getTitularisation(employeId).then(garder(setTitularisation)).catch(vider(setTitularisation));
+    getReclassementProposal(employeId)
+      .then((proposition) => { if (!cancelled) setReclassement({ proposition }); })
+      .catch((err) => { if (!cancelled) setReclassement({ erreur: err?.message || '' }); });
     getDemandesAgent(employeId)
       .then((lignes) => {
         if (!cancelled) setOuvertes(lignes.filter((ligne) => ['CREE', 'ACCEPTE'].includes(ligne.statut)));
@@ -216,6 +222,13 @@ export default function ActionsCarriere({
     ? { ...titularisation, suggestion: titularisation.programmable.suggestion }
     : titularisation;
   const nonTitulaire = titularisation && titularisation.typeEmploi !== 'Fonctionnaire';
+  const propositionReclassement = reclassement?.proposition;
+  const reclassable = propositionReclassement?.eligible === true;
+  const categorieVisee = propositionReclassement?.situationProposee?.categorieCode;
+  const reclassementDetail = reclassable
+    ? `Vers la catégorie ${categorieVisee || 'du diplôme'}`
+    : propositionReclassement ? 'Déjà classé selon ses diplômes'
+      : reclassement?.erreur || 'Selon le diplôme le plus élevé';
   const congeDetail = conges
     ? conges.enCongeJusquau
       ? `En congé jusqu’au ${formatJour(conges.enCongeJusquau)}`
@@ -265,10 +278,11 @@ export default function ActionsCarriere({
       nom: 'mutation', titre: 'Mutation', icone: ArrowLeftRight, detail: 'Service, poste ou lieu',
       onClick: onMutation, visible: !dejaRetraite,
     }),
-    {
-      nom: 'reclassement', titre: 'Reclassement', icone: GraduationCap, detail: 'Selon le diplôme le plus élevé',
+    viaDemande('RECLASSEMENT', {
+      nom: 'reclassement', titre: 'Reclassement', icone: GraduationCap,
+      detail: reclassable ? reclassementDetail : 'Selon le diplôme le plus élevé',
       onClick: onReclassement, visible: !dejaRetraite,
-    },
+    }),
     viaDemande('TITULARISATION', {
       nom: 'titularisation', titre: 'Titulariser', icone: BadgeCheck,
       detail: titularisable && programmableDes && !titularisation.possible
@@ -299,6 +313,8 @@ export default function ActionsCarriere({
     { code: 'TITULARISATION', titre: 'Demander la titularisation', icone: BadgeCheck,
       detail: programmableDes && !titularisation?.possible ? `Programmable à partir du ${formatJour(programmableDes)}` : 'Vers fonctionnaire',
       visible: titularisable && !dejaRetraite, maintenant: Boolean(titularisation?.possible) },
+    { code: 'RECLASSEMENT', titre: 'Demander le reclassement', icone: GraduationCap, detail: reclassementDetail,
+      visible: reclassable && !dejaRetraite, maintenant: true },
     { code: 'RETRAITE', titre: 'Départ à la retraite', icone: Palmtree, detail: retraiteDetail, visible: !dejaRetraite,
       desactive: !retraite?.datePossible, maintenant: Boolean(retraite?.possible) },
   ].filter((demande) => demande.visible).map((demande) => {

@@ -95,4 +95,15 @@ describe('titularisation', () => {
       apres: ['Fonctionnaire · 2C2E', 'Indice 530'],
     });
   });
+
+  it('décrit un reclassement par la catégorie et le grade', () => {
+    expect(documentEffect({ donnees: {
+      situationActuelle: { categorieCode: 'III', gradeCode: '2C1E', indice: 540 },
+      situationDemandee: { categorieCode: 'V', gradeCode: 'A2C1E', indice: 560 },
+    } }, 'RECLASSEMENT')).toEqual({
+      titre: 'Reclassement',
+      avant: ['Catégorie III', '2C1E · indice 540'],
+      apres: ['Catégorie V', 'A2C1E · indice 560'],
+    });
+  });
 });

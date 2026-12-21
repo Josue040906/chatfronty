@@ -159,6 +159,14 @@ export function documentEffect(document, typeCode) {
     const apres = ligne(donnees.situationDemandee);
     return avant && apres ? { titre: 'Titularisation', avant, apres } : null;
   }
+  if (typeCode === 'RECLASSEMENT') {
+    const ligne = (s) => (s && s.categorieCode
+      ? [`Catégorie ${s.categorieCode}`, ...(s.gradeCode ? [`${s.gradeCode} · indice ${s.indice ?? '—'}`] : [])]
+      : null);
+    const avant = ligne(donnees.situationActuelle);
+    const apres = ligne(donnees.situationDemandee);
+    return avant && apres ? { titre: 'Reclassement', avant, apres } : null;
+  }
   if (typeCode === 'RETRAITE') {
     return { titre: 'Départ à la retraite', avant: ['En service'], apres: ['À la retraite'] };
   }

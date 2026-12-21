@@ -23,7 +23,9 @@ import { getPostesByService } from '../../api/postes';
 import { libelleDivision, libellePoste, posteReserve, trierPostes } from '../../utils/postes';
 import useDivisionPoste from '../../hooks/useDivisionPoste';
 import { getServices } from '../../api/services';
-import { getAvancementProposal, getConges, getPremierJourConge, getRetraiteAnalyse, getTitularisation } from '../../api/carrieres';
+import {
+  getAvancementProposal, getConges, getPremierJourConge, getReclassementProposal, getRetraiteAnalyse, getTitularisation,
+} from '../../api/carrieres';
 import { formatJour, formatJours, joursConge } from '../../utils/documentCycle';
 
 /** La fonction à laquelle ce type de demande s'adresse par défaut (réglée dans l'administration). */
@@ -49,7 +51,7 @@ function documentRequest(formData, type) {
       ? { motif: motif || null, dateEffetSouhaitee: formData.dateEffetSouhaitee || null }
       : type?.code === 'RETRAITE'
         ? { dateDepartSouhaitee: formData.dateDepartSouhaitee || null, motif: motif || null }
-      : type?.code === 'TITULARISATION'
+      : type?.code === 'TITULARISATION' || type?.code === 'RECLASSEMENT'
         ? {
             dateEffetSouhaitee: formData.dateEffetSouhaitee || null,
             motif: motif || null,
@@ -108,6 +110,8 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   const [retraite, setRetraite] = useState(null);
   const [soldeConge, setSoldeConge] = useState(null);
   const [titularisation, setTitularisation] = useState(null);
+  // Le reclassement proposé selon le diplôme le plus élevé : { employeId, proposition } ou { employeId, erreur }.
+  const [reclassement, setReclassement] = useState(null);
   // Le premier jour où l'avancement est possible : { employeId, jour }.
   const [avancement, setAvancement] = useState(null);
   // Le premier jour où le solde couvre la durée demandée : { cle, jour }.
@@ -202,6 +206,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   const isMutationRequest = selectedType?.code === 'MUTATION';
   const isRetirementRequest = selectedType?.code === 'RETRAITE';
   const isTitularisationRequest = selectedType?.code === 'TITULARISATION';
+  const isReclassementRequest = selectedType?.code === 'RECLASSEMENT';
   const selectedAgent = agents.find(
     (agent) => String(agent.id) === formData.employeId
   );
@@ -209,7 +214,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   const posteObligatoire = isMutationRequest
     && Boolean(formData.serviceSouhaiteId)
     && String(formData.serviceSouhaiteId) !== String(selectedAgent?.service_id ?? '');
-  const aVenir = isAdvancementRequest || isMutationRequest || isTitularisationRequest;
+  const aVenir = isAdvancementRequest || isMutationRequest || isTitularisationRequest || isReclassementRequest;
   // Chaque champ est vérifié dès qu'on le quitte ; les mêmes messages bloquent l'enregistrement.
   const premierJour = isAdvancementRequest
     ? (String(avancement?.employeId) === formData.employeId ? avancement?.jour : null)
@@ -337,6 +342,22 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
       .catch(() => { if (!cancelled) setTitularisation(null); });
     return () => { cancelled = true; };
   }, [formData.employeId, isTitularisationRequest]);
+
+  // Reclassement : la catégorie que donne le diplôme le plus élevé ; effet proposé dès aujourd'hui.
+  useEffect(() => {
+    if (!isReclassementRequest || !formData.employeId) return undefined;
+    let cancelled = false;
+    const { employeId } = formData;
+    getReclassementProposal(employeId)
+      .then((proposition) => {
+        if (cancelled) return;
+        setReclassement({ employeId, proposition });
+        if (proposition?.eligible) proposerDate('dateEffetSouhaitee', todayInputValue());
+      })
+      .catch((err) => { if (!cancelled) setReclassement({ employeId, erreur: err?.message || '' }); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.employeId, isReclassementRequest]);
 
   // Avancement : la date d'effet proposée est le premier jour où l'ancienneté est atteinte.
   useEffect(() => {
@@ -513,9 +534,17 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   }
 
   const hasMotif = isLeaveRequest || isAdvancementRequest || isMutationRequest || isRetirementRequest
-    || isTitularisationRequest;
+    || isTitularisationRequest || isReclassementRequest;
   const hasDetails = isLeaveRequest || isMutationRequest || isAdvancementRequest || isRetirementRequest
-    || isTitularisationRequest;
+    || isTitularisationRequest || isReclassementRequest;
+  // Le reclassement n'est pas au choix : la catégorie du diplôme le plus élevé, au même indice.
+  const analyseReclassement = String(reclassement?.employeId) === formData.employeId ? reclassement : null;
+  const propositionReclassement = analyseReclassement?.proposition;
+  const situationReclassement = (situation) => (situation
+    ? [situation.categorieCode && `Catégorie ${situation.categorieCode}`, situation.corpsLibelle,
+      situation.gradeCode && `${situation.gradeCode}${situation.indice != null ? ` · indice ${situation.indice}` : ''}`]
+      .filter(Boolean).join(' · ')
+    : '');
   // Le grade de titularisation n'est pas au choix : indice égal, sinon le premier supérieur.
   const gradeTitularisation = titularisation?.suggestion;
   const retraiteApplicable = retraite?.datePossible && formData.dateDepartSouhaitee
@@ -565,6 +594,14 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
             : notFilled],
           ['Grade visé', gradeTitularisation
             ? `${gradeTitularisation.code} · indice ${gradeTitularisation.indice}` : notFilled],
+          ['Date d’effet', formData.dateEffetSouhaitee ? formatJour(formData.dateEffetSouhaitee) : notFilled],
+        ]
+      : []),
+    ...(isReclassementRequest
+      ? [
+          ['Diplôme retenu', propositionReclassement?.diplomeRetenu?.intitule || notFilled],
+          ['Situation actuelle', situationReclassement(propositionReclassement?.situationActuelle) || notFilled],
+          ['Situation demandée', situationReclassement(propositionReclassement?.situationProposee) || notFilled],
           ['Date d’effet', formData.dateEffetSouhaitee ? formatJour(formData.dateEffetSouhaitee) : notFilled],
         ]
       : []),
@@ -703,6 +740,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
 
           {hasDetails && <p className="rf-eyebrow">{isMutationRequest ? 'Destination souhaitée'
                   : isTitularisationRequest ? 'Grade de fonctionnaire'
+                  : isReclassementRequest ? 'Reclassement'
                   : isAdvancementRequest ? 'Prise d’effet'
                     : isRetirementRequest ? 'Départ' : 'Période'}</p>}
           <div className="rf-grid">
@@ -783,7 +821,29 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
               )
             )}
 
-            {(isAdvancementRequest || isMutationRequest || isTitularisationRequest) && (
+            {isReclassementRequest && (
+              !analyseReclassement ? (
+                <p className="new-document-retraite" role="status"><span>Analyse des diplômes…</span></p>
+              ) : propositionReclassement?.eligible ? (
+                <p className="new-document-retraite" role="status">
+                  <strong>
+                    Vers : {situationReclassement(propositionReclassement.situationProposee) || '…'}
+                  </strong>
+                  <span>
+                    Selon le diplôme « {propositionReclassement.diplomeRetenu?.intitule || '—'} ».
+                    Depuis : {situationReclassement(propositionReclassement.situationActuelle) || '—'}.
+                  </span>
+                </p>
+              ) : (
+                <p className="new-document-retraite" role="alert">
+                  {propositionReclassement
+                    ? 'Aucun reclassement n’est nécessaire : la situation de l’agent correspond déjà à ses diplômes.'
+                    : analyseReclassement.erreur || 'Le reclassement proposé n’a pas pu être calculé.'}
+                </p>
+              )
+            )}
+
+            {(isAdvancementRequest || isMutationRequest || isTitularisationRequest || isReclassementRequest) && (
               <div className={prefillClass('rf-field', 'dateEffetSouhaitee', prefilled)}>
                 <label htmlFor="dateEffetSouhaitee">Date d’effet <b>*</b></label>
                 <input

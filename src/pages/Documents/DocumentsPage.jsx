@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   ArrowUp,
   BadgeCheck,
+  GraduationCap,
   CalendarDays,
   ChevronRight,
   Download,
@@ -52,11 +53,11 @@ import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
 
 // Les types de demande qui sont des opérations avec des pièces justificatives.
-const OPERATIONS_PIECES = ['CONGE', 'MUTATION', 'AVANCEMENT', 'RETRAITE', 'TITULARISATION'];
+const OPERATIONS_PIECES = ['CONGE', 'MUTATION', 'AVANCEMENT', 'RETRAITE', 'TITULARISATION', 'RECLASSEMENT'];
 
 /** L'icône d'une ligne dit la nature de la demande. */
 const ICONES_TYPE = {
-  CONGE: CalendarDays, MUTATION: ArrowLeftRight, AVANCEMENT: ArrowUp, TITULARISATION: BadgeCheck, RETRAITE: Palmtree,
+  CONGE: CalendarDays, MUTATION: ArrowLeftRight, AVANCEMENT: ArrowUp, TITULARISATION: BadgeCheck, RECLASSEMENT: GraduationCap, RETRAITE: Palmtree,
 };
 
 function formatDate(value) {
