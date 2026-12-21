@@ -18,6 +18,8 @@ import CarrieresPage from '../../pages/Carrieres/CarrieresPage';
 import DocumentsPage from '../../pages/Documents/DocumentsPage';
 import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
 import MesActivitesPage from '../../pages/Activites/MesActivitesPage';
+import ActivitesAgentsPage from '../../pages/Activites/ActivitesAgentsPage';
+import ActivitesUtilisateurPage from '../../pages/Activites/ActivitesUtilisateurPage';
 import AdministrationPage from '../../pages/Administration/AdministrationPage';
 import DirectionsPage from '../../pages/Administration/DirectionsPage';
 import ServicesPage from '../../pages/Administration/ServicesPage';
@@ -168,7 +170,13 @@ export default function AppRouter({
 
       <Route
         path="/activites"
-        element={ <MesActivitesPage />}
+        // Le chef voit les activités de tous les comptes ; les autres, les leurs.
+        element={user?.role === 'SPERS_CHEF' ? <ActivitesAgentsPage user={user} /> : <MesActivitesPage />}
+      />
+
+      <Route
+        path="/activites/:utilisateurId"
+        element={<AdminOnly user={user}><ActivitesUtilisateurPage /></AdminOnly>}
       />
   
         <Route

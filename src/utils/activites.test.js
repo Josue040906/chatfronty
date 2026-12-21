@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decouperDescription } from './activites';
+import { decouperDescription, nomDuCompte } from './activites';
 
 describe('decouperDescription', () => {
   it('sépare le titre du détail au premier « : » ou « — », et lit les dates', () => {
@@ -10,5 +10,13 @@ describe('decouperDescription', () => {
   it('garde une description courte entière', () => {
     expect(decouperDescription('Application de la demande DOC-2026-00004')).toEqual({ titre: 'Application de la demande DOC-2026-00004', detail: '' });
     expect(decouperDescription('')).toEqual({ titre: 'Aucune description disponible.', detail: '' });
+  });
+});
+
+describe('nomDuCompte', () => {
+  it("nomme un compte par son agent, sinon par son e-mail", () => {
+    expect(nomDuCompte({ prenom: 'Faly', nom: 'RAKOTO', email: 'f@exemple.mg' })).toBe('Faly RAKOTO');
+    expect(nomDuCompte({ email: 'f@exemple.mg' })).toBe('f@exemple.mg');
+    expect(nomDuCompte(null)).toBe('Compte sans nom');
   });
 });

@@ -110,7 +110,7 @@ export default function Header({
   useEffect(() => ecouterEtatBandiakam(setAssistant), []);
   const chemin = useLocation().pathname;
   const nom = useSyncExternalStore(suivreNomPage, nomPage);
-  const fil = filAriane(chemin).map((maillon, index, liste) => (
+  const fil = filAriane(chemin, user?.role).map((maillon, index, liste) => (
     index === liste.length - 1 && nom.label && nom.chemin === chemin ? { ...maillon, label: nom.label } : maillon));
 
   const chargerNotifications = useCallback(async (signal, showLoading = false) => {

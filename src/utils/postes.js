@@ -85,20 +85,25 @@ export function divisionsDesPostes(postes) {
         valeur,
         nom: valeur === 'SERVICE' ? 'Rattaché directement au service' : poste.division || 'Division sans nom',
         libres: 0,
+        seLibere: null,
       });
     }
-    vues.get(valeur).libres += Number(poste.libres || 0);
+    const vue = vues.get(valeur);
+    vue.libres += Number(poste.libres || 0);
+    // La première date où un poste complet de la division se libère.
+    const date = poste.statut === 'SE_LIBERE' && poste.se_libere_le ? String(poste.se_libere_le).slice(0, 10) : null;
+    if (date && (!vue.seLibere || date < vue.seLibere)) vue.seLibere = date;
   });
   return [...vues.values()].sort((a, b) => (a.valeur === 'SERVICE') - (b.valeur === 'SERVICE')
     || a.nom.localeCompare(b.nom, 'fr'));
 }
 
-/** « Division Gestion des carrières — 2 places libres ». */
+/** « Division Gestion des carrières — 2 places libres », « — se libère le 18/03/2027 » ou « — complet ». */
 export function libelleDivision(option) {
   if (!option) return '';
   return option.libres > 0
     ? `${option.nom} — ${option.libres} place${option.libres > 1 ? 's' : ''} libre${option.libres > 1 ? 's' : ''}`
-    : `${option.nom} — complet`;
+    : option.seLibere ? `${option.nom} — se libère le ${formatJour(option.seLibere)}` : `${option.nom} — complet`;
 }
 
 /**

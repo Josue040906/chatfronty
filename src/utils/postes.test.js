@@ -35,6 +35,15 @@ describe('postes', () => {
     expect(libelleDivision(options[1])).toBe('Paie — 2 places libres');
     expect(libelleDivision(options[2])).toBe('Rattaché directement au service — complet');
   });
+
+  it('dit quand une division complète voit une place se libérer', () => {
+    const [budget] = divisionsDesPostes([
+      { id: 1, division_id: 3, division: 'Budget', libres: 0, statut: 'SE_LIBERE', se_libere_le: '2027-06-01' },
+      { id: 2, division_id: 3, division: 'Budget', libres: 0, statut: 'SE_LIBERE', se_libere_le: '2027-03-18' },
+      { id: 3, division_id: 3, division: 'Budget', libres: 0, statut: 'COMPLET' },
+    ]);
+    expect(libelleDivision(budget)).toBe('Budget — se libère le 18/03/2027');
+  });
 });
 
 describe('natureDepart', () => {

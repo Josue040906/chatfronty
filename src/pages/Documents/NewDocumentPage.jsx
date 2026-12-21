@@ -682,7 +682,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
     {prefilled.length > 0 && (
       <p className="bandy-prefill-notice" role="status">
         {demandeCarriere?.origine === 'postes'
-          ? 'Les champs surlignés en vert viennent de la Gestion des postes. Vérifiez-les, complétez la date d’effet, puis enregistrez : aucune demande n’est créée avant.'
+          ? 'Les champs surlignés en vert viennent de la Gestion des postes. Vérifiez-les, puis enregistrez : aucune demande n’est créée avant.'
           : 'Band’IAkam a prérempli les champs surlignés en vert. Vérifiez-les, puis enregistrez : aucun document n’est créé avant.'}
       </p>
     )}
@@ -1086,7 +1086,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
         surtitre="Nouvelle demande"
         titre={selectedType?.libelle || 'Nouveau document'}
         taille="grande"
-        className="nouvelle-demande"
+        className={`nouvelle-demande${demandeCarriere?.origine === 'postes' ? ' prefill-postes' : ''}`}
         occupee={saving}
         onClose={onClose}
         onSubmit={handleSubmit}
@@ -1119,7 +1119,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   }
 
   return (
-    <div className="rf-page new-document-screen">
+    <div className={`rf-page new-document-screen${demandeCarriere?.origine === 'postes' ? ' prefill-postes' : ''}`}>
       <header className="rf-head">
         <div>
           <p className="rf-eyebrow">Nouveau document</p>

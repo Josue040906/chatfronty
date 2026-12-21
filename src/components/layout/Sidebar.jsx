@@ -52,6 +52,8 @@ const SECTIONS = [
 ];
 
 const ACTIVITES = { path: '/activites', label: 'Mes activités', icon: Activity };
+// Le chef y voit les activités de tous les comptes.
+const ACTIVITES_AGENTS = { ...ACTIVITES, label: 'Activités des agents' };
 
 function LienMenu({ page, nombre, onNavigate }) {
   const Icon = page.icon;
@@ -131,7 +133,7 @@ export default function Sidebar({ user, open, onClose, onLogout }) {
         </nav>
 
         <div className="sidebar-footer">
-          <LienMenu page={ACTIVITES} nombre={0} onNavigate={apresNavigation} />
+          <LienMenu page={isChef ? ACTIVITES_AGENTS : ACTIVITES} nombre={0} onNavigate={apresNavigation} />
           <MenuUtilisateur user={user} onNavigate={apresNavigation} onLogout={onLogout} />
         </div>
       </aside>

@@ -32,13 +32,16 @@ const PAGES = [
   [/^\/administration\/destinataires$/, [ADMINISTRATION, PARAMETRAGE, { label: 'Destinataires' }]],
   [/^\/administration\/pieces$/, [ADMINISTRATION, PARAMETRAGE, { label: 'Pièces justificatives' }]],
   [/^\/activites$/, [ESPACE, { label: 'Mes activités' }]],
+  [/^\/activites\/\d+$/, [ADMINISTRATION, { label: 'Activités des agents', to: '/activites' }, { label: 'Activités du compte' }]],
   [/^\/profil$/, [ESPACE, { label: 'Mon profil' }]],
   [/^\/assistant$/, [{ label: 'Band’IAkam' }]],
 ];
 
 /** Les maillons de l'adresse ; liste vide pour une page inconnue. */
-export function filAriane(chemin) {
+export function filAriane(chemin, role) {
   const adresse = String(chemin || '').replace(/(.)\/+$/, '$1');
+  // Le chef voit, sous /activites, les activités de tous les comptes.
+  if (adresse === '/activites' && role === 'SPERS_CHEF') return [ADMINISTRATION, { label: 'Activités des agents' }];
   return PAGES.find(([motif]) => motif.test(adresse))?.[1] || [];
 }
 

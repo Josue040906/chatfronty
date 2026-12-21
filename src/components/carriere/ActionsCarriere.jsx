@@ -385,7 +385,7 @@ export default function ActionsCarriere({
           agentNom={agentNom}
           operation={dossierPieces.type_code}
           dateEffet={String(dossierPieces.date_effet).slice(0, 10)}
-          origine={{ decisionId: dossierPieces.id }}
+          origine={dossierPieces.documentId ? { documentId: dossierPieces.documentId } : { decisionId: dossierPieces.id }}
           onClose={() => setDossierPieces(null)}
           onChange={onChanged}
         />
@@ -490,6 +490,12 @@ export default function ActionsCarriere({
                   >
                     Annuler
                   </button>
+                  {acceptee && demande.date_effet && demande.type_document_code && (
+                    // Une demande acceptée : ses pièces se complètent avant comme après son effet.
+                    <BoutonPieces onClick={() => setDossierPieces({
+                      type_code: demande.type_document_code, date_effet: demande.date_effet, documentId: demande.id,
+                    })} />
+                  )}
                   {bloquee ? null : acceptee ? (
                     <button
                       type="button"

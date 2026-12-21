@@ -14,6 +14,12 @@ describe('filAriane', () => {
     expect(noms('/carrieres/12/analyse')).toEqual(['Personnel', 'Carrières', 'Analyse de carrière']);
   });
 
+  it('montre au chef les activités des agents', () => {
+    expect(noms('/activites')).toEqual(['Votre espace', 'Mes activités']);
+    expect(filAriane('/activites', 'SPERS_CHEF').map((m) => m.label)).toEqual(['Administration', 'Activités des agents']);
+    expect(filAriane('/activites/7')[1]).toEqual({ label: 'Activités des agents', to: '/activites' });
+  });
+
   it('reste vide pour une adresse inconnue', () => {
     expect(filAriane('/ailleurs')).toEqual([]);
     expect(filAriane(undefined)).toEqual([]);
