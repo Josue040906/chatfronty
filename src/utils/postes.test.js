@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { divisionsDesPostes, libelleDivision, libellePoste, natureDepart, totauxPostes, trierPostes } from './postes';
+import { divisionsDesPostes, libelleDivision, libellePoste, natureDepart, placePourAgent, totauxPostes, trierPostes } from './postes';
 
 const libre = { intitule: 'Testeur', statut: 'LIBRE', libres: 1, occupes: 0, nombre_places: 1, occupants: [] };
 const complet = { intitule: 'Comptable', statut: 'COMPLET', libres: 0, occupes: 2, nombre_places: 2, occupants: [{}, {}] };
@@ -42,5 +42,28 @@ describe('natureDepart', () => {
     expect(natureDepart('DEMANDE_MUTATION')).toBe('mutation demandée');
     expect(natureDepart('DROIT_RETRAITE')).toBe('droit à la retraite');
     expect(natureDepart(null)).toBe('');
+  });
+});
+
+describe('placePourAgent', () => {
+  const poste = (occupants, places = 1) => ({ nombre_places: places, occupants });
+  it('libre s’il reste une place, ou si c’est déjà le poste de l’agent', () => {
+    expect(placePourAgent(poste([]), 5)).toEqual({ libre: true });
+    expect(placePourAgent(poste([{ id: 5 }]), 5)).toEqual({ libre: true });
+  });
+  it('libre le jour du départ annoncé du titulaire', () => {
+    expect(placePourAgent(poste([{ id: 1, depart_prevu: '2027-03-01', motif_depart: 'DEMANDE_MUTATION' }]), 5))
+      .toEqual({ le: '2027-03-01' });
+  });
+  it('complet si le titulaire n’a que son droit à la retraite', () => {
+    expect(placePourAgent(poste([{ id: 1, depart_prevu: '2027-03-01', motif_depart: 'DROIT_RETRAITE' }]), 5))
+      .toEqual({ complet: true });
+  });
+  it('attend autant de départs qu’il en faut pour libérer une place', () => {
+    expect(placePourAgent(poste([
+      { id: 1, depart_prevu: '2027-06-01', motif_depart: 'DEPART_PROGRAMME' },
+      { id: 2, depart_prevu: '2027-03-01', motif_depart: 'DEMANDE_RETRAITE' },
+      { id: 3 },
+    ], 2), 5)).toEqual({ le: '2027-06-01' });
   });
 });

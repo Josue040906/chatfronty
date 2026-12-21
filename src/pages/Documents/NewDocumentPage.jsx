@@ -20,7 +20,7 @@ import Combobox from '../../components/ui/Combobox';
 import VilleField from '../../components/forms/VilleField';
 import useValidationImmediate from '../../hooks/useValidationImmediate';
 import { getPostesByService } from '../../api/postes';
-import { libelleDivision, libellePoste, posteReserve, trierPostes } from '../../utils/postes';
+import { libelleDivision, libellePoste, placePourAgent, posteReserve, trierPostes } from '../../utils/postes';
 import useDivisionPoste from '../../hooks/useDivisionPoste';
 import { getServices } from '../../api/services';
 import {
@@ -215,9 +215,13 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
     && Boolean(formData.serviceSouhaiteId)
     && String(formData.serviceSouhaiteId) !== String(selectedAgent?.service_id ?? '');
   const aVenir = isAdvancementRequest || isMutationRequest || isTitularisationRequest || isReclassementRequest;
+  // Mutation vers un poste complet dont un titulaire part : pas avant son départ.
+  const posteVise = isMutationRequest ? postes.find((poste) => String(poste.id) === formData.posteSouhaiteId) : null;
+  const placeVisee = posteVise ? placePourAgent(posteVise, formData.employeId) : null;
   // Chaque champ est vérifié dès qu'on le quitte ; les mêmes messages bloquent l'enregistrement.
   const premierJour = isAdvancementRequest
     ? (String(avancement?.employeId) === formData.employeId ? avancement?.jour : null)
+    : isMutationRequest ? placeVisee?.le || null
     : isTitularisationRequest && titularisation && !titularisation.possible ? titularisation.programmable?.des || null : null;
   const regles = {
     destinataire: (v) => (v.destinataire.trim() ? '' : 'Le destinataire du document est obligatoire.'),
@@ -233,8 +237,10 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
       if (v.dateEffetSouhaitee < todayInputValue()) {
         return 'La date d’effet ne peut pas être passée : une demande vise l’avenir.';
       }
-      return premierJour && v.dateEffetSouhaitee < premierJour
-        ? `Les conditions seront remplies le ${formatJour(premierJour)} : choisissez ce jour ou un jour suivant.` : '';
+      if (!premierJour || v.dateEffetSouhaitee >= premierJour) return '';
+      return isMutationRequest
+        ? `Le poste se libère le ${formatJour(premierJour)} : choisissez ce jour ou un jour suivant.`
+        : `Les conditions seront remplies le ${formatJour(premierJour)} : choisissez ce jour ou un jour suivant.`;
     },
     dateDepartSouhaitee: (v) => (isRetirementRequest
       && (!v.dateDepartSouhaitee || v.dateDepartSouhaitee < todayInputValue())
@@ -414,6 +420,12 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
       if (name === 'employeId' || name === 'typeDocumentId') {
         suivant.dateEffetSouhaitee = '';
         suivant.dateDepartSouhaitee = '';
+      }
+      // Mutation vers un poste qui se libère : la date d'effet proposée est le jour du départ.
+      if (name === 'posteSouhaiteId' && !current.dateEffetSouhaitee) {
+        const poste = postes.find((ligne) => String(ligne.id) === value);
+        const le = poste ? placePourAgent(poste, current.employeId).le : null;
+        if (le) suivant.dateEffetSouhaitee = le;
       }
       // Changer de type change le destinataire proposé, sauf s'il a été choisi à la main.
       if (name === 'typeDocumentId'
@@ -859,7 +871,10 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
                 />
                 {aide('dateEffetSouhaitee')}
                 {premierJour && premierJour > todayInputValue() && !erreur('dateEffetSouhaitee') && (
-                  <small>Conditions remplies le {formatJour(premierJour)}. La demande se prépare dès maintenant et s’applique à sa date.</small>
+                  <small>
+                    {isMutationRequest ? `Le poste se libère le ${formatJour(premierJour)}` : `Conditions remplies le ${formatJour(premierJour)}`}.
+                    {' '}La demande se prépare dès maintenant et s’applique à sa date.
+                  </small>
                 )}
               </div>
             )}
@@ -972,7 +987,11 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
                         : 'Choisissez d’abord un service'}
                     </option>
                     {trierPostes(postesProposes).map((poste) => (
-                      <option key={poste.id} value={poste.id} disabled={posteReserve(poste, selectedAgent?.peut_diriger)}>
+                      <option
+                        key={poste.id}
+                        value={poste.id}
+                        disabled={posteReserve(poste, selectedAgent?.peut_diriger) || Boolean(placePourAgent(poste, formData.employeId).complet)}
+                      >
                         {choixDivision.avecDivisions && !choixDivision.division && poste.division
                           ? `${libellePoste(poste)} · ${poste.division}`
                           : libellePoste(poste)}

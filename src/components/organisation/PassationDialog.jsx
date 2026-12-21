@@ -210,11 +210,16 @@ export default function PassationDialog({ poste, onClose, onChange }) {
   const designeEnregistre = Boolean(plan && choix && plan.successeur_id === choix.id);
 
   /** Ouvre une demande de mutation préremplie : rien n'est créé avant « Enregistrer ». */
+  // Un simple droit à la retraite ne libère pas la place : il faut d'abord la demande de retraite.
+  const departDecide = Boolean(partant?.depart_prevu && partant.motif_depart && partant.motif_depart !== 'DROIT_RETRAITE');
+
   function preparerMutation() {
     const champs = {
       directionSouhaiteeId: poste.direction_id,
       serviceSouhaiteId: poste.service_id,
       posteSouhaiteId: poste.poste_id,
+      // Le successeur arrive le jour où le titulaire part (départ demandé ou décidé).
+      dateEffetSouhaitee: !libre && departDecide ? String(partant.depart_prevu).slice(0, 10) : null,
       motif: libre
         ? `Occuper le poste libre de ${poste.poste}${poste.service ? `, ${poste.service}` : ''}.`
         : `Préparer la relève de ${partant?.nom || 'l’actuel titulaire'} au poste de ${poste.poste}${poste.service ? `, ${poste.service}` : ''}.`,
@@ -395,6 +400,9 @@ export default function PassationDialog({ poste, onClose, onChange }) {
                   <small>
                     Elle suit le circuit habituel : lettre signée, réponse, application. Quand {choix.prenom} prendra
                     le poste, ce plan se fermera tout seul.
+                    {!libre && departDecide && ` Elle prendra effet le ${formatJour(partant.depart_prevu)}, jour du départ de ${partant.nom}.`}
+                    {!libre && partant && !departDecide
+                      && ` ${partant.nom} n’a encore ni demande ni décision de départ : la demande de mutation ne sera possible qu’une fois ce départ demandé ou décidé.`}
                   </small>
                 </span>
                 <button type="button" className="rf-btn rf-btn-sm rf-btn-primary" onClick={preparerMutation} disabled={envoi}>

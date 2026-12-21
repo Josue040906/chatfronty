@@ -37,6 +37,25 @@ export function natureDepart(motif) {
   return NATURES_DEPART[motif] || '';
 }
 
+/**
+ * Quand ce poste aura une place pour cet agent (règle de l'API) :
+ * { libre: true } s'il y en a une aujourd'hui (ou si c'est déjà son poste),
+ * { le: 'AAAA-MM-JJ' } si des départs annoncés (demande ou décision, pas le
+ * simple droit à la retraite) en libèrent une, sinon { complet: true }.
+ */
+export function placePourAgent(poste, employeId) {
+  const occupants = poste?.occupants || [];
+  if (employeId && occupants.some((agent) => String(agent.id) === String(employeId))) return { libre: true };
+  const places = Number(poste?.nombre_places || 0);
+  if (places > occupants.length) return { libre: true };
+  const departs = occupants
+    .filter((agent) => agent.depart_prevu && agent.motif_depart && agent.motif_depart !== 'DROIT_RETRAITE')
+    .map((agent) => String(agent.depart_prevu).slice(0, 10))
+    .sort();
+  const necessaires = occupants.length - places + 1;
+  return departs.length >= necessaires ? { le: departs[necessaires - 1] } : { complet: true };
+}
+
 /** Totaux d'un ensemble de postes : places, occupées, libres, départs annoncés. */
 export function totauxPostes(postes) {
   return (postes || []).reduce((total, poste) => ({
