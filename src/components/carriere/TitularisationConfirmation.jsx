@@ -3,6 +3,8 @@ import Fenetre from '../ui/Fenetre';
 import { titulariser } from '../../api/carrieres';
 import { isoToday } from '../../utils/documentCycle';
 import SignataireChamp from '../documents/SignataireChamp';
+import PiecesOperation from './PiecesOperation';
+import usePiecesOperation from '../../hooks/usePiecesOperation';
 
 /**
  * Titularisation d'un contractuel ou d'un stagiaire : son indice actuel est
@@ -17,6 +19,7 @@ export default function TitularisationConfirmation({ employeId, agentNom, analys
   const [dateEffet, setDateEffet] = useState(minimum);
   const [acte, setActe] = useState({ signataire: '' });
   const [envoi, setEnvoi] = useState({ running: false, error: '' });
+  const pieces = usePiecesOperation('TITULARISATION');
 
   const actuelle = analyse.situationActuelle || {};
   const options = analyse.options || [];
@@ -29,7 +32,8 @@ export default function TitularisationConfirmation({ employeId, agentNom, analys
     setEnvoi({ running: true, error: '' });
     try {
       const resultat = await titulariser(employeId, dateEffet, acte);
-      onDone?.(resultat?.programmee ? resultat.message : undefined);
+      const complement = await pieces.envoyer({ employeId, dateEffet, origine: { decisionId: resultat?.decisionId } });
+      onDone?.((resultat?.programmee ? resultat.message : 'Titularisation enregistrée : l’agent est fonctionnaire.') + complement);
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'La titularisation n’a pas pu être enregistrée.' });
     }
@@ -75,6 +79,13 @@ export default function TitularisationConfirmation({ employeId, agentNom, analys
         <input type="date" value={dateEffet} min={minimum} onChange={(event) => setDateEffet(event.target.value)} />
       </label>
       <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={envoi.running} />
+      <PiecesOperation
+        pieces={pieces.pieces}
+        choix={pieces.choix}
+        onChange={pieces.setChoix}
+        manquantes={pieces.manquantes}
+        disabled={envoi.running}
+      />
       <p className="titularisation-note">
         Il devient fonctionnaire à ce grade à la date d’effet, aujourd’hui ou à venir ; sa période actuelle se ferme
         la veille. Une date à venir est programmée et appliquée automatiquement ce jour-là.

@@ -4,12 +4,14 @@ import Fenetre from '../ui/Fenetre';
 import { deciderDocument } from '../../api/documents';
 import { isoToday } from '../../utils/documentCycle';
 import SignataireChamp from './SignataireChamp';
+import PiecesOperation from '../carriere/PiecesOperation';
+import usePiecesOperation from '../../hooks/usePiecesOperation';
 
 /**
  * La réponse reçue sur papier à une demande : acceptée (signataire, acte, date
  * d'effet accordée) ou refusée (signataire, motif). L'API garde qui l'a saisie.
  */
-export default function ReponseDemande({ document, intitule, typeCode, onDone, onCancel }) {
+export default function ReponseDemande({ document, employeId, intitule, typeCode, onDone, onCancel }) {
   const today = isoToday();
   const [form, setForm] = useState({
     decision: 'ACCEPTE',
@@ -22,6 +24,9 @@ export default function ReponseDemande({ document, intitule, typeCode, onDone, o
   const acceptee = form.decision === 'ACCEPTE';
   // Les dates d'un congé sont celles de la demande.
   const dateAccordee = acceptee && typeCode !== 'CONGE';
+  // Un accord : les pièces de l'opération (décision signée, justificatifs) se joignent ici.
+  const pieces = usePiecesOperation(acceptee ? typeCode : null);
+  const agentId = employeId ?? document.employeId;
 
   function changer(event) {
     const { name, value } = event.target;
@@ -39,7 +44,11 @@ export default function ReponseDemande({ document, intitule, typeCode, onDone, o
         motif: acceptee ? null : form.motif || null,
         dateEffet: dateAccordee ? form.dateEffet || null : null,
       });
-      onDone?.(form.decision, dateAccordee && form.dateEffet ? form.dateEffet : document.dateEffet);
+      const effet = dateAccordee && form.dateEffet ? form.dateEffet : document.dateEffet;
+      const complement = acceptee && agentId && effet
+        ? await pieces.envoyer({ employeId: agentId, dateEffet: String(effet).slice(0, 10), origine: { documentId: document.id } })
+        : '';
+      onDone?.(form.decision, effet, complement);
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'La réponse n’a pas pu être enregistrée.' });
     }
@@ -97,6 +106,15 @@ export default function ReponseDemande({ document, intitule, typeCode, onDone, o
           <span className="rf-label">Motif du refus</span>
           <textarea name="motif" value={form.motif} onChange={changer} rows={2} maxLength={2000} />
         </label>
+      )}
+      {acceptee && (
+        <PiecesOperation
+          pieces={pieces.pieces}
+          choix={pieces.choix}
+          onChange={pieces.setChoix}
+          manquantes={pieces.manquantes}
+          disabled={envoi.running}
+        />
       )}
       {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
     </Fenetre>

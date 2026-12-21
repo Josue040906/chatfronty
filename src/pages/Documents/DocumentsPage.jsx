@@ -458,7 +458,7 @@ export default function DocumentsPage({ user }) {
   }
 
   /** Après une réponse saisie : la liste est relue, le détail suit. */
-  async function reponseEnregistree(documentData, decision) {
+  async function reponseEnregistree(documentData, decision, complement = '') {
     try {
       const lignes = await getDocumentRequests();
       setDocuments(lignes);
@@ -469,7 +469,7 @@ export default function DocumentsPage({ user }) {
     }
     setCycle({ running: '', error: '', message: '', repondre: false });
     void proposerApres(documentData.employeId, decision === 'ACCEPTE'
-      ? 'Accord enregistré : la demande s’appliquera à sa date d’effet.'
+      ? `Accord enregistré : la demande s’appliquera à sa date d’effet.${complement}`
       : 'Refus enregistré : la demande ne prendra pas effet.');
   }
 
@@ -794,7 +794,8 @@ export default function DocumentsPage({ user }) {
                       intitule={`${selectedType?.libelle || 'Demande'} de ${getAgentName(selectedDocument)} · ${selectedDocument.referenceDocument || ''}`}
                       document={selectedDocument}
                       typeCode={selectedType?.code}
-                      onDone={(decision) => reponseEnregistree(selectedDocument, decision)}
+                      employeId={selectedDocument.employeId}
+                      onDone={(decision, effet, complement) => reponseEnregistree(selectedDocument, decision, complement)}
                       onCancel={() => setCycle((current) => ({ ...current, repondre: false }))}
                     />
                   ) : cycle.annuler ? (

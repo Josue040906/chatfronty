@@ -2,6 +2,8 @@ import { useState } from 'react';
 import Fenetre from '../ui/Fenetre';
 import { enregistrerDepart } from '../../api/agents';
 import SignataireChamp from '../documents/SignataireChamp';
+import PiecesOperation from '../carriere/PiecesOperation';
+import usePiecesOperation from '../../hooks/usePiecesOperation';
 import { isoToday } from '../../utils/documentCycle';
 
 // La retraite a son propre parcours (Carrière > Retraite, ou une demande de retraite).
@@ -34,6 +36,7 @@ export default function DepartAgent({ agent, onDone, onClose }) {
   const [signataire, setSignataire] = useState('');
   const [observation, setObservation] = useState('');
   const [envoi, setEnvoi] = useState({ running: false, error: '' });
+  const pieces = usePiecesOperation('DEPART');
   const nom = [agent.prenom, agent.nom].filter(Boolean).join(' ');
   const bornes = bornesDate(motif, agent.date_embauche, isoToday());
 
@@ -42,7 +45,10 @@ export default function DepartAgent({ agent, onDone, onClose }) {
     setEnvoi({ running: true, error: '' });
     try {
       const resultat = await enregistrerDepart(agent.id, { motif, dateDepart: date, signataire, observation });
-      onDone(resultat?.programmee ? `${resultat.message} (${nom})` : `Départ de ${nom} enregistré.`);
+      const complement = await pieces.envoyer({
+        employeId: agent.id, dateEffet: date, origine: { decisionId: resultat?.decisionId },
+      });
+      onDone((resultat?.programmee ? `${resultat.message} (${nom})` : `Départ de ${nom} enregistré.`) + complement);
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'Le départ n’a pas pu être enregistré.' });
     }
@@ -88,6 +94,13 @@ export default function DepartAgent({ agent, onDone, onClose }) {
           )}
         </label>
         <SignataireChamp value={signataire} onChange={setSignataire} disabled={envoi.running} />
+        <PiecesOperation
+          pieces={pieces.pieces}
+          choix={pieces.choix}
+          onChange={pieces.setChoix}
+          manquantes={pieces.manquantes}
+          disabled={envoi.running}
+        />
         <label className="rf-field">
           <span className="rf-label">Observation (facultatif)</span>
           <textarea rows={2} maxLength={1000} value={observation} disabled={envoi.running}

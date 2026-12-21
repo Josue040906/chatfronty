@@ -4,6 +4,8 @@ import { applyPrefill, prefillClass, readPrefill, readPrefillScan } from '../../
 import { deposerPieceScannee } from '../../api/piecesScannees';
 import PieceScanneeLinks from '../../components/PieceScanneeLinks';
 import ActionsCarriere from '../../components/carriere/ActionsCarriere';
+import PiecesOperation from '../../components/carriere/PiecesOperation';
+import usePiecesOperation from '../../hooks/usePiecesOperation';
 import SignataireChamp from '../../components/documents/SignataireChamp';
 import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
@@ -250,6 +252,8 @@ export default function CareerAnalysisPage({ user }) {
   const toast = useToast();
   const { proposerApres } = useMessageAgent();
   const [dialog, setDialog] = useState('');
+  // Les pièces justificatives de l'opération ouverte, envoyées une fois l'opération enregistrée.
+  const piecesOperation = usePiecesOperation({ mutation: 'MUTATION', reclassement: 'RECLASSEMENT', avancement: 'AVANCEMENT' }[dialog] || null);
   const [diplomaForm, setDiplomaForm] = useState(EMPTY_DIPLOMA_FORM);
   // Champs du diplôme proposés par Bandy (lus sur une pièce), à vérifier avant d'enregistrer.
   const [diplomaPrefilled, setDiplomaPrefilled] = useState([]);
@@ -702,7 +706,10 @@ export default function CareerAnalysisPage({ user }) {
         observation: assignmentForm.observation,
         ...acte,
       });
-      const successMessage = result?.message || 'Affectation modifiée avec succès.';
+      const successMessage = (result?.message || 'Affectation modifiée avec succès.')
+        + await piecesOperation.envoyer({
+          employeId: id, dateEffet: assignmentForm.dateEffet, origine: { decisionId: result?.decisionId },
+        });
       setDialog('');
       void proposerApres(id, successMessage);
       try {
@@ -751,14 +758,18 @@ export default function CareerAnalysisPage({ user }) {
     setSaving(true);
     try {
       let successMessage;
+      let result;
       if (dialog === 'reclassement') {
-        const result = await confirmReclassement(id, effectDate, acte);
+        result = await confirmReclassement(id, effectDate, acte);
         successMessage = result?.message
           || 'Le reclassement a été enregistré.';
       } else {
-        const result = await confirmAvancement(id, effectDate, acte);
+        result = await confirmAvancement(id, effectDate, acte);
         successMessage = result?.programmee ? result.message : 'L’avancement d’échelon a été enregistré.';
       }
+      successMessage += await piecesOperation.envoyer({
+        employeId: id, dateEffet: effectDate, origine: { decisionId: result?.decisionId },
+      });
       setDialog('');
       setProposal(null);
       void proposerApres(id, successMessage);
@@ -1294,6 +1305,13 @@ export default function CareerAnalysisPage({ user }) {
                   )}
                 {formError && <p className="career-inline-error" role="alert">{formError}</p>}
                 <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={saving} />
+                <PiecesOperation
+                  pieces={piecesOperation.pieces}
+                  choix={piecesOperation.choix}
+                  onChange={piecesOperation.setChoix}
+                  manquantes={piecesOperation.manquantes}
+                  disabled={saving}
+                />
                 </div>
                 <div className="fenetre-pied">
                   <button type="button" className="rf-btn rf-btn-ghost" onClick={closeDialog} disabled={saving}>Annuler</button>
@@ -1471,6 +1489,13 @@ export default function CareerAnalysisPage({ user }) {
                           <small>Aujourd’hui : appliquée tout de suite. Date à venir : programmée, appliquée automatiquement ce jour-là, avec un rappel un mois puis une semaine avant.</small>
                         </label>
                         <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={saving} />
+                        <PiecesOperation
+                          pieces={piecesOperation.pieces}
+                          choix={piecesOperation.choix}
+                          onChange={piecesOperation.setChoix}
+                          manquantes={piecesOperation.manquantes}
+                          disabled={saving}
+                        />
                       </>
                     )}
                   </>

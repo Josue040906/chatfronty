@@ -28,6 +28,8 @@ import SignataireChamp from '../documents/SignataireChamp';
 import { useToast } from '../ui/toastContext';
 import { useMessageAgent } from '../messages/messageAgentContext';
 import TitularisationConfirmation from './TitularisationConfirmation';
+import PiecesOperation from './PiecesOperation';
+import usePiecesOperation from '../../hooks/usePiecesOperation';
 import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
 
 /** Le jour où la durée minimale dans l'échelon actuel est atteinte, s'il est connu. */
@@ -88,6 +90,8 @@ export default function ActionsCarriere({
   const [ouvertes, setOuvertes] = useState([]);
   const [programmees, setProgrammees] = useState([]);
   const [envoi, setEnvoi] = useState({ running: false, error: '', message: '' });
+  // Les pièces de la retraite, choisies dans sa fenêtre.
+  const pieces = usePiecesOperation(ouvert === 'retraite' ? 'RETRAITE' : null);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,13 +143,13 @@ export default function ActionsCarriere({
   }
 
   /** La réponse vient d'être saisie : une demande acceptée dont la date est atteinte s'applique aussitôt. */
-  async function reponseSaisie(demande, decision, dateEffet) {
+  async function reponseSaisie(demande, decision, dateEffet, complement = '') {
     if (decision !== 'ACCEPTE') {
       termine(`Refus enregistré : la demande ${demande.reference_document} ne prendra pas effet.`);
       return;
     }
     if (dateEffet && joursJusqua(dateEffet, today) > 0) {
-      termine(`Accord enregistré : la demande ${demande.reference_document} s’appliquera le ${formatJour(dateEffet)}.`);
+      termine(`Accord enregistré : la demande ${demande.reference_document} s’appliquera le ${formatJour(dateEffet)}.${complement}`);
       return;
     }
     await appliquer(demande);
@@ -174,7 +178,10 @@ export default function ActionsCarriere({
     setEnvoi({ running: true, error: '', message: '' });
     try {
       const resultat = await prendreRetraite(employeId, dateDepart, acte);
-      termine(resultat?.message || 'Départ à la retraite enregistré.');
+      const complement = await pieces.envoyer({
+        employeId, dateEffet: dateDepart, origine: { decisionId: resultat?.decisionId },
+      });
+      termine((resultat?.message || 'Départ à la retraite enregistré.') + complement);
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'Le départ n’a pas pu être enregistré.', message: '' });
     }
@@ -402,6 +409,13 @@ export default function ActionsCarriere({
               onChange={(event) => setDateDepart(event.target.value)} />
           </label>
           <SignataireChamp value={acte.signataire} onChange={(signataire) => setActe({ signataire })} disabled={envoi.running} />
+          <PiecesOperation
+            pieces={pieces.pieces}
+            choix={pieces.choix}
+            onChange={pieces.setChoix}
+            manquantes={pieces.manquantes}
+            disabled={envoi.running}
+          />
           {envoi.error && <p className="rf-error" role="alert">{envoi.error}</p>}
         </Fenetre>
       )}
@@ -469,7 +483,8 @@ export default function ActionsCarriere({
                       intitule={[demande.type_document, agentNom, demande.reference_document].filter(Boolean).join(' · ')}
                       document={{ id: demande.id, dateEffet: demande.date_effet, dateDocument: demande.date_document }}
                       typeCode={demande.type_document_code}
-                      onDone={(decision, dateEffet) => reponseSaisie(demande, decision, dateEffet)}
+                      employeId={employeId}
+                      onDone={(decision, dateEffet, complement) => reponseSaisie(demande, decision, dateEffet, complement)}
                       onCancel={() => setOuvert('')}
                     />
                   )}

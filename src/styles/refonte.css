@@ -5518,3 +5518,23 @@ html.a-fenetre { overflow: hidden; scrollbar-gutter: stable; }
 /* Hauteur de secours : jamais plus haute que l'écran, quel que soit le parent. */
 .fenetre-fond.is-panneau > .fenetre { max-height: 100vh; }
 .fenetre-fond:not(.is-panneau) > .fenetre { max-height: calc(100vh - 64px); max-height: min(100%, calc(100vh - 64px)); }
+
+/* Pièces justificatives dans une fenêtre d'opération : une ligne par pièce. */
+.pieces-operation { display: grid; gap: 8px; }
+.pieces-operation .rf-eyebrow { margin: 0; }
+.pieces-operation ul { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+.pieces-operation li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; }
+.pieces-operation li + li { border-top: 1px solid var(--color-border); }
+.pieces-operation li.is-recue { background: var(--color-brand-soft); }
+.pieces-operation-nom { flex: 1 1 220px; min-width: 0; color: var(--color-text); font-size: 13.5px; }
+.pieces-operation-nom b { color: var(--color-danger); font-weight: 600; }
+.pieces-operation-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pieces-operation-actions label.rf-btn { cursor: pointer; }
+.pieces-operation-actions label.is-desactive { opacity: 0.55; pointer-events: none; }
+.pieces-operation-etat { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--color-success); font-size: 12.5px; font-weight: 500; }
+.pieces-operation-etat > span { overflow: hidden; max-width: 220px; text-overflow: ellipsis; white-space: nowrap; }
+.pieces-operation-etat button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-text-muted); cursor: pointer; }
+.pieces-operation-etat button:hover { background: var(--color-surface); color: var(--color-danger); }
+.pieces-operation-alerte { margin: 0; padding: 8px 12px; border-radius: var(--radius-control); background: var(--color-accent-soft); color: var(--color-accent-strong); font-size: 12.5px; }
+/* « Joindre » reste un bouton sur une ligne, même dans les formulaires dont les libellés s'empilent. */
+.fenetre .pieces-operation label.rf-btn { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; color: var(--color-text); font: 500 12.5px var(--font-ui); }
