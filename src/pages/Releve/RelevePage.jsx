@@ -5,8 +5,8 @@ import {
   AlarmClock, CalendarClock, CircleAlert, CircleCheck, CircleDashed, ClipboardCheck,
   ClipboardList, DoorOpen, HelpCircle, Hourglass, Sprout, UserPlus,
 } from 'lucide-react';
-import { getReleve } from '../../api/releve';
-import { Segmented } from '../../components/ui';
+import { getReleve, retirerReleve } from '../../api/releve';
+import { Segmented, useToast } from '../../components/ui';
 import { formatJour } from '../../utils/documentCycle';
 import { natureDepart } from '../../utils/postes';
 import PassationDialog from '../../components/organisation/PassationDialog';
@@ -196,6 +196,22 @@ export default function RelevePage() {
   const [passation, setPassation] = useState(null);
   const [version, setVersion] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
+  const toast = useToast();
+  const [retrait, setRetrait] = useState(null);
+
+  // Un choix dont le départ n'est plus annoncé : on le retire s'il ne vaut plus.
+  async function retirerChoix(plan) {
+    setRetrait(plan.poste_id);
+    try {
+      await retirerReleve(plan.poste_id);
+      toast.succes(`Plus aucun agent n’est choisi pour le poste ${plan.poste}.`);
+      setVersion((v) => v + 1);
+    } catch (err) {
+      toast.erreur(err?.message || 'Le choix n’a pas pu être retiré.');
+    } finally {
+      setRetrait(null);
+    }
+  }
 
   useEffect(() => {
     let actif = true;
@@ -257,7 +273,7 @@ export default function RelevePage() {
       {aide && (
         <div id="depart-aide" className="depart-aide">
           <p><strong>Libres aujourd’hui</strong> : les postes qui ont une place sans titulaire.</p>
-          <p><strong>Libres bientôt</strong> : les postes dont le titulaire part à la retraite dans 1, 2 ou 5 ans. Les plus urgents sont en haut.</p>
+          <p><strong>Libres bientôt</strong> : les postes dont le titulaire part dans 1, 2 ou 5 ans : retraite, mutation vers un autre poste ou départ, demandés ou décidés. Les plus urgents sont en haut.</p>
           <p><strong>Choisir un agent</strong> : SYGPERS recommande des agents et explique pourquoi, mais vous pouvez choisir n’importe qui. Personne n’est muté : la mutation se fait ensuite par une demande, préparée depuis la même fenêtre.</p>
         </div>
       )}
@@ -323,6 +339,37 @@ export default function RelevePage() {
             </ul>
           )}
         </>
+      )}
+
+      {tableau?.plans_en_attente?.length > 0 && (
+        <section className="rf-card depart-attente" aria-labelledby="depart-attente-titre">
+          <h2 id="depart-attente-titre">Choix en attente</h2>
+          <p className="rf-note">Un agent est choisi pour ces postes, mais aucun départ n’est annoncé d’ici {horizon} an{horizon > 1 ? 's' : ''}.</p>
+          <ul>
+            {tableau.plans_en_attente.map((plan) => (
+              <li key={plan.poste_id}>
+                <span className="tableau-textes">
+                  <strong>{plan.poste}{plan.service ? ` · ${plan.service}` : ''}</strong>
+                  <small>
+                    {plan.releve?.successeur_prenom} {plan.releve?.successeur_nom} choisi.
+                    {' '}
+                    {plan.depart_prevu
+                      ? `Départ prévu le ${formatJour(plan.depart_prevu)}, au-delà de la période affichée.`
+                      : `Plus aucun départ annoncé : ${(plan.titulaires || []).join(', ') || 'le titulaire'} reste en poste.`}
+                  </small>
+                </span>
+                <button
+                  type="button"
+                  className="rf-btn rf-btn-sm"
+                  onClick={() => retirerChoix(plan)}
+                  disabled={retrait === plan.poste_id}
+                >
+                  Retirer le choix
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {ouvert && (

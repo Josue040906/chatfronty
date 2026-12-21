@@ -5194,6 +5194,13 @@ input[type='search']:has(~ button)::-webkit-search-cancel-button { appearance: n
 .app-shell .exigence-indispensable input[type='checkbox'] { flex: none; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--color-success); }
 .org-admin-form-champs :is(input, textarea) { box-sizing: border-box; width: 100%; min-width: 0; }
 .depart-aide + .depart-resume { margin-top: 24px; }
+
+/* Choix en attente : un successeur choisi pour un poste dont le départ n'est plus annoncé. */
+.depart-attente { margin-top: 24px; padding: 20px 24px; }
+.depart-attente h2 { margin: 0 0 4px; font-size: 1rem; }
+.depart-attente ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.depart-attente li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--color-border); }
+.depart-attente li small { color: var(--color-text-muted); }
 .org-admin code { border-radius: 4px; background: var(--color-surface-sunken); color: var(--color-text-muted); }
 
 /* ---------- Profil : mot de passe ---------- */
