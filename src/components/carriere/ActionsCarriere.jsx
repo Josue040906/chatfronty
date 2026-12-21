@@ -29,6 +29,8 @@ import { useToast } from '../ui/toastContext';
 import { useMessageAgent } from '../messages/messageAgentContext';
 import TitularisationConfirmation from './TitularisationConfirmation';
 import PiecesOperation from './PiecesOperation';
+import BoutonPieces from './BoutonPieces';
+import DossierPieces from './DossierPieces';
 import usePiecesOperation from '../../hooks/usePiecesOperation';
 import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
 
@@ -92,6 +94,8 @@ export default function ActionsCarriere({
   const [envoi, setEnvoi] = useState({ running: false, error: '', message: '' });
   // Les pièces de la retraite, choisies dans sa fenêtre.
   const pieces = usePiecesOperation(ouvert === 'retraite' ? 'RETRAITE' : null);
+  // Les pièces d'une décision programmée, ouvertes depuis sa ligne.
+  const [dossierPieces, setDossierPieces] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -359,6 +363,18 @@ export default function ActionsCarriere({
     ))}
 
     <section className="actions-carriere-fenetres">
+      {dossierPieces && (
+        <DossierPieces
+          employeId={Number(employeId)}
+          agentNom={agentNom}
+          operation={dossierPieces.type_code}
+          dateEffet={String(dossierPieces.date_effet).slice(0, 10)}
+          origine={{ decisionId: dossierPieces.id }}
+          onClose={() => setDossierPieces(null)}
+          onChange={onChanged}
+        />
+      )}
+
       {demandeOuverte && (
         <NewDocumentPage
           enFenetre
@@ -529,6 +545,7 @@ export default function ActionsCarriere({
                   <strong>{OPERATIONS[decision.type_code] || decision.type_code} · effet le {formatJour(decision.date_effet)}</strong>
                   <small>{decision.reference_acte} · rappels un mois puis une semaine avant</small>
                 </span>
+                <BoutonPieces onClick={() => setDossierPieces(decision)} />
                 <button
                   type="button"
                   className="rf-btn rf-btn-ghost"

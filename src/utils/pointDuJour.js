@@ -15,6 +15,7 @@ const LIBELLES = {
   demandes_sans_reponse: (n) => pluriel(n, 'réponse signée à saisir', 'réponses signées à saisir'),
   demandes_applicables: (n) => pluriel(n, 'demande à appliquer', 'demandes à appliquer'),
   dossiers_incomplets: (n) => pluriel(n, 'dossier incomplet', 'dossiers incomplets'),
+  pieces_manquantes: (n) => pluriel(n, 'opération sans toutes ses pièces', 'opérations sans toutes leurs pièces'),
   demandes_impossibles: (n) => pluriel(n, 'demande impossible', 'demandes impossibles'),
   releve_a_organiser: (n) => pluriel(n, 'poste sans successeur', 'postes sans successeur'),
   anciennetes_du_mois: (n) => pluriel(n, 'ancienneté ce mois-ci', 'anciennetés ce mois-ci'),
@@ -28,6 +29,7 @@ const DETAILS = {
   demandes_sans_reponse: 'Demandes revenues signées sur papier : enregistrez la décision reçue.',
   demandes_applicables: 'Demandes acceptées dont la date d’effet est atteinte.',
   dossiers_incomplets: 'Une information obligatoire manque dans le dossier de l’agent.',
+  pieces_manquantes: 'Une pièce justificative obligatoire manque : à joindre ou à indiquer au dossier papier.',
   demandes_impossibles: 'Ne peut plus produire son effet : à annuler ou corriger.',
   releve_a_organiser: 'Titulaires qui partent bientôt, sans successeur choisi.',
   anciennetes_du_mois: 'Agents qui atteignent la durée exigée dans leur échelon.',
@@ -36,7 +38,7 @@ const DETAILS = {
 };
 
 export const GROUPES = [
-  { id: 'traiter', titre: 'À traiter', codes: ['comptes_en_attente', 'demandes_sans_reponse', 'demandes_applicables', 'dossiers_incomplets'] },
+  { id: 'traiter', titre: 'À traiter', codes: ['comptes_en_attente', 'demandes_sans_reponse', 'demandes_applicables', 'dossiers_incomplets', 'pieces_manquantes'] },
   { id: 'surveiller', titre: 'À surveiller', codes: ['demandes_impossibles', 'releve_a_organiser'] },
   { id: 'venir', titre: 'À venir', codes: ['anciennetes_du_mois', 'retraites_de_l_annee', 'postes_se_liberent'] },
 ];

@@ -19,6 +19,7 @@ const PAGES = [
   [/^\/carrieres$/, [PERSONNEL, { label: 'Carrières' }]],
   [/^\/carrieres\/[^/]+\/analyse$/, [PERSONNEL, CARRIERES, { label: 'Analyse de carrière' }]],
   [/^\/postes$/, [PERSONNEL, { label: 'Gestion des postes' }]],
+  [/^\/pieces-manquantes$/, [PERSONNEL, { label: 'Pièces manquantes' }]],
   [/^\/documents$/, [{ label: 'Documents' }]],
   [/^\/documents\/nouveau$/, [DOCUMENTS, { label: 'Nouveau document' }]],
   [/^\/administration$/, [{ label: 'Administration' }, { label: 'Paramétrage' }]],

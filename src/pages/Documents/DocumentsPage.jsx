@@ -44,9 +44,15 @@ import {
 import { DemandeEffet, DemandeFrise } from '../../components/documents/DemandeSuivi';
 import ReponseDemande from '../../components/documents/ReponseDemande';
 import NewDocumentPage from './NewDocumentPage';
+import BoutonPieces from '../../components/carriere/BoutonPieces';
+import DossierPieces from '../../components/carriere/DossierPieces';
+
 import AnnulerDemande from '../../components/documents/AnnulerDemande';
 import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
+
+// Les types de demande qui sont des opérations avec des pièces justificatives.
+const OPERATIONS_PIECES = ['CONGE', 'MUTATION', 'AVANCEMENT', 'RETRAITE', 'TITULARISATION'];
 
 /** L'icône d'une ligne dit la nature de la demande. */
 const ICONES_TYPE = {
@@ -237,6 +243,8 @@ export default function DocumentsPage({ user }) {
   const [demandeCreee] = useState(() => location.state?.demandeCreee || null);
   // La fenêtre « Nouvelle demande », ouverte sans quitter la liste.
   const [nouvelle, setNouvelle] = useState(false);
+  // Le dossier de pièces d'une demande acceptée, ouvert depuis son volet.
+  const [dossierPieces, setDossierPieces] = useState(null);
   const demandeCreeeOuverte = useRef(false);
 
   useEffect(() => {
@@ -762,6 +770,11 @@ export default function DocumentsPage({ user }) {
             </details>
 
             <PieceScanneeLinks cibleType="DOCUMENT" cibleId={selectedDocument.id} />
+            {/* Une demande acceptée est une opération : ses pièces justificatives se suivent ici. */}
+            {['ACCEPTE', 'APPLIQUE'].includes(selectedDocument.statut) && OPERATIONS_PIECES.includes(selectedType?.code)
+              && selectedDocument.dateEffet && (
+              <BoutonPieces onClick={() => setDossierPieces(selectedDocument)} />
+            )}
 
             {!canOpenPdf(selectedType) && (
               <p className="rf-note">
@@ -900,6 +913,16 @@ export default function DocumentsPage({ user }) {
           </aside>
         )}
       </div>
+      {dossierPieces && (
+        <DossierPieces
+          employeId={dossierPieces.employeId}
+          agentNom={`${getAgentName(dossierPieces)} · ${dossierPieces.referenceDocument || ''}`}
+          operation={types.find((type) => String(type.id) === String(dossierPieces.typeDocumentId))?.code || selectedType?.code}
+          dateEffet={String(dossierPieces.dateEffet).slice(0, 10)}
+          origine={{ documentId: dossierPieces.id }}
+          onClose={() => setDossierPieces(null)}
+        />
+      )}
       {nouvelle && (
         <NewDocumentPage enFenetre onClose={() => setNouvelle(false)} onCreee={demandeAjoutee} />
       )}

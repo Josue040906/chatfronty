@@ -5538,3 +5538,16 @@ html.a-fenetre { overflow: hidden; scrollbar-gutter: stable; }
 .pieces-operation-alerte { margin: 0; padding: 8px 12px; border-radius: var(--radius-control); background: var(--color-accent-soft); color: var(--color-accent-strong); font-size: 12.5px; }
 /* « Joindre » reste un bouton sur une ligne, même dans les formulaires dont les libellés s'empilent. */
 .fenetre .pieces-operation label.rf-btn { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; color: var(--color-text); font: 500 12.5px var(--font-ui); }
+
+/* Le bouton des pièces d'une opération, sous sa ligne d'historique. */
+.bouton-pieces { display: inline-flex; align-items: center; gap: 5px; justify-self: start; margin-top: 6px; padding: 3px 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: var(--color-text-muted); font: 500 12px var(--font-ui); cursor: pointer; }
+.bouton-pieces:hover { border-color: var(--color-success); color: var(--color-text); }
+.bouton-pieces.is-incomplet { border-color: transparent; background: var(--color-accent-soft); color: var(--color-accent-strong); }
+.pieces-operation-nom small { display: block; margin-top: 2px; color: var(--color-text-muted); font-size: 12px; }
+.pieces-operation-complet { margin: 0; padding: 8px 12px; border-radius: var(--radius-control); background: var(--color-success-soft); color: var(--color-success); font-size: 12.5px; }
+.pieces-manquantes { --colonnes: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; }
+.pieces-manquantes .tableau-ligne { padding-block: 12px; }
+.pieces-manquantes .bouton-pieces { margin: 0; }
+.pieces-manquantes-liste { color: var(--color-text); font-size: 13px; line-height: 1.45; }
+@media (max-width: 700px) { .pieces-manquantes { --colonnes: minmax(0, 1fr); } }
+.pieces-operation-etat button.rf-btn { display: inline-flex; flex-direction: row; gap: 5px; width: auto; height: 30px; padding: 0 10px; color: var(--color-text); font: 500 12.5px var(--font-ui); }

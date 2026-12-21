@@ -6,6 +6,9 @@ import PieceScanneeLinks from '../../components/PieceScanneeLinks';
 import ActionsCarriere from '../../components/carriere/ActionsCarriere';
 import PiecesOperation from '../../components/carriere/PiecesOperation';
 import usePiecesOperation from '../../hooks/usePiecesOperation';
+import BoutonPieces from '../../components/carriere/BoutonPieces';
+import DossierPieces from '../../components/carriere/DossierPieces';
+import usePiecesIncompletes from '../../hooks/usePiecesIncompletes';
 import SignataireChamp from '../../components/documents/SignataireChamp';
 import { useToast } from '../../components/ui/toastContext';
 import { useMessageAgent } from '../../components/messages/messageAgentContext';
@@ -225,6 +228,8 @@ export default function CareerAnalysisPage({ user }) {
   const location = useLocation();
   const navigate = useNavigate();
   const canManageHr = ['SPERS_AGENT', 'SPERS_CHEF'].includes(user?.role);
+  // Les opérations de cet agent auxquelles il manque une pièce obligatoire.
+  const piecesIncompletes = usePiecesIncompletes(id, canManageHr);
 
   const [agent, setAgent] = useState(null);
   const [analysis, setAnalysis] = useState(null);
@@ -252,6 +257,8 @@ export default function CareerAnalysisPage({ user }) {
   const toast = useToast();
   const { proposerApres } = useMessageAgent();
   const [dialog, setDialog] = useState('');
+  // Le dossier de pièces ouvert depuis l'historique : { operation, dateEffet }.
+  const [dossierPieces, setDossierPieces] = useState(null);
   // Les pièces justificatives de l'opération ouverte, envoyées une fois l'opération enregistrée.
   const piecesOperation = usePiecesOperation({ mutation: 'MUTATION', reclassement: 'RECLASSEMENT', avancement: 'AVANCEMENT' }[dialog] || null);
   const [diplomaForm, setDiplomaForm] = useState(EMPTY_DIPLOMA_FORM);
@@ -711,6 +718,7 @@ export default function CareerAnalysisPage({ user }) {
           employeId: id, dateEffet: assignmentForm.dateEffet, origine: { decisionId: result?.decisionId },
         });
       setDialog('');
+      piecesIncompletes.recharger();
       void proposerApres(id, successMessage);
       try {
         await refreshCareerData();
@@ -772,6 +780,7 @@ export default function CareerAnalysisPage({ user }) {
       });
       setDialog('');
       setProposal(null);
+      piecesIncompletes.recharger();
       void proposerApres(id, successMessage);
       try {
         await Promise.all([refreshCareerData(), refreshDiplomas(), getReclassementHistory(id).then((result) => setReclassementHistory(Array.isArray(result) ? result : []))]);
@@ -1024,7 +1033,7 @@ export default function CareerAnalysisPage({ user }) {
         analysis={analysis}
         canManageHr={canManageHr}
         dateDepartAgent={agent.date_depart}
-        onChanged={() => { void refreshCareerData(); }}
+        onChanged={() => { void refreshCareerData(); piecesIncompletes.recharger(); }}
         onAvancement={() => openProposal('avancement')}
         onMutation={openAssignmentDialog}
         onReclassement={() => openProposal('reclassement')}
@@ -1048,6 +1057,13 @@ export default function CareerAnalysisPage({ user }) {
               {[...history].reverse().map((item, index, liste) => {
                 // Le type d'emploi s'affiche là où il change : entrée, contrat, titularisation.
                 const changement = item.typeEmploi && item.typeEmploi !== liste[index + 1]?.typeEmploi;
+                // L'opération qui a ouvert cette période : reclassement (même date), titularisation
+                // (devient fonctionnaire), sinon avancement ; la toute première période est l'entrée.
+                const precedent = liste[index + 1];
+                const operation = !precedent ? null
+                  : reclassementHistory.some((r) => String(r.date_effet).slice(0, 10) === String(item.dateDebut).slice(0, 10)) ? 'RECLASSEMENT'
+                    : item.typeEmploi === 'Fonctionnaire' && precedent.typeEmploi !== 'Fonctionnaire' ? 'TITULARISATION'
+                      : 'AVANCEMENT';
                 return (
                   <div className={`career-timeline-item ${classeTypeEmploi(item.typeEmploi)}`} key={item.historiqueId}>
                     <div className="career-timeline-marker" />
@@ -1060,6 +1076,10 @@ export default function CareerAnalysisPage({ user }) {
                         {changement && <TypeEmploiBadge type={item.typeEmploi} />}
                         {item.categorieCode && <>Catégorie {item.categorieCode} · {indiceLabel(item.indice)}</>}
                       </p>
+                      {canManageHr && operation && (
+                        <BoutonPieces manquantes={piecesIncompletes.manquantes(operation, item.dateDebut)}
+                          onClick={() => setDossierPieces({ operation, dateEffet: item.dateDebut })} />
+                      )}
                     </div>
                   </div>
                 );
@@ -1082,6 +1102,10 @@ export default function CareerAnalysisPage({ user }) {
                       <span>{formatDate(item.date_effet)}</span>
                     </div>
                     <p>{item.activite_description || 'Reclassement enregistré'}</p>
+                    {canManageHr && (
+                      <BoutonPieces manquantes={piecesIncompletes.manquantes('RECLASSEMENT', item.date_effet)}
+                        onClick={() => setDossierPieces({ operation: 'RECLASSEMENT', dateEffet: item.date_effet })} />
+                    )}
                   </div>
                 </div>
               ))}
@@ -1121,6 +1145,10 @@ export default function CareerAnalysisPage({ user }) {
                           {[item.reference_acte, item.observation !== item.reference_acte ? item.observation : null]
                             .filter(Boolean).join(' · ')}
                         </p>
+                      )}
+                      {canManageHr && precedente && (
+                        <BoutonPieces manquantes={piecesIncompletes.manquantes('MUTATION', item.date_debut)}
+                          onClick={() => setDossierPieces({ operation: 'MUTATION', dateEffet: item.date_debut })} />
                       )}
                     </div>
                   </div>
@@ -1169,6 +1197,17 @@ export default function CareerAnalysisPage({ user }) {
         </section>
       </div>
       </div>
+
+      {dossierPieces && (
+        <DossierPieces
+          employeId={Number(id)}
+          agentNom={[formatName(agent), agent?.matricule].filter(Boolean).join(' · ')}
+          operation={dossierPieces.operation}
+          dateEffet={String(dossierPieces.dateEffet).slice(0, 10)}
+          onClose={() => setDossierPieces(null)}
+          onChange={piecesIncompletes.recharger}
+        />
+      )}
 
       {dialog && (
         <div className="fenetre-fond" onMouseDown={(event) => {

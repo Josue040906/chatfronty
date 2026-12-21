@@ -27,6 +27,7 @@ import ParcoursPage from '../../pages/Administration/ParcoursPage';
 import DestinatairesPage from '../../pages/Administration/DestinatairesPage';
 import RelevePage from '../../pages/Releve/RelevePage';
 import ProfilPage from '../../pages/Profil/ProfilPage';
+import PiecesManquantesPage from '../../pages/Pieces/PiecesManquantesPage';
 import DemandesInscriptionPage from '../../pages/Administration/DemandesInscriptionPage';
 
 
@@ -208,6 +209,11 @@ export default function AppRouter({
         <Route
           path="/releve"
           element={<Navigate to="/postes" replace />}
+        />
+
+        <Route
+          path="/pieces-manquantes"
+          element={<PiecesManquantesPage />}
         />
 
         {/* Les e-mails aux agents se préparent depuis les notifications et la fiche de l'agent. */}
