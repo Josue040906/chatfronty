@@ -30,6 +30,7 @@ const PAGES = [
   [/^\/administration\/postes$/, [ADMINISTRATION, PARAMETRAGE, { label: 'Postes' }]],
   [/^\/administration\/parcours$/, [ADMINISTRATION, PARAMETRAGE, { label: 'Parcours' }]],
   [/^\/administration\/destinataires$/, [ADMINISTRATION, PARAMETRAGE, { label: 'Destinataires' }]],
+  [/^\/administration\/pieces$/, [ADMINISTRATION, PARAMETRAGE, { label: 'Pièces justificatives' }]],
   [/^\/activites$/, [ESPACE, { label: 'Mes activités' }]],
   [/^\/profil$/, [ESPACE, { label: 'Mon profil' }]],
   [/^\/assistant$/, [{ label: 'Band’IAkam' }]],

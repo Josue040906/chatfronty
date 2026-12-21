@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPostFormData } from './client';
+import { apiDelete, apiGet, apiPost, apiPostFormData, apiPut } from './client';
 
 // Pièces justificatives des opérations de carrière (avancement, reclassement,
 // titularisation, mutation, retraite, congé, départ). Une opération d'un agent
@@ -10,6 +10,17 @@ const BASE = '/api/pieces-justificatives';
 export async function getPiecesRequises(operation, { signal } = {}) {
   const reponse = await apiGet(`${BASE}?operation=${encodeURIComponent(operation)}`, { signal });
   return Array.isArray(reponse) ? reponse : [];
+}
+
+/** Toutes les listes, pour le Paramétrage : [{ operation, nom, pieces: [{ id, libelle, obligatoire, ordre, active }] }]. */
+export async function getListesPieces({ signal } = {}) {
+  const reponse = await apiGet(BASE, { signal });
+  return Array.isArray(reponse) ? reponse : [];
+}
+
+/** Remplace la liste d'une opération (chef du Service du Personnel) : pieces = [{ id?, libelle, obligatoire }]. */
+export async function enregistrerListePieces(operation, pieces) {
+  return apiPut(`${BASE}/${encodeURIComponent(operation)}`, { pieces });
 }
 
 /** Le dossier d'une opération : { pieces: [{ pieceRequiseId, libelle, obligatoire, etat… }], complet }. */

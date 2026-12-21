@@ -25,6 +25,7 @@ import PostesPage from '../../pages/Administration/PostesPage';
 import DivisionsChefsPage from '../../pages/Administration/DivisionsChefsPage';
 import ParcoursPage from '../../pages/Administration/ParcoursPage';
 import DestinatairesPage from '../../pages/Administration/DestinatairesPage';
+import PiecesJustificativesPage from '../../pages/Administration/PiecesJustificativesPage';
 import RelevePage from '../../pages/Releve/RelevePage';
 import ProfilPage from '../../pages/Profil/ProfilPage';
 import PiecesManquantesPage from '../../pages/Pieces/PiecesManquantesPage';
@@ -225,6 +226,11 @@ export default function AppRouter({
         <Route
           path="/administration/destinataires"
           element={<DestinatairesPage user={user} />}
+        />
+
+        <Route
+          path="/administration/pieces"
+          element={<PiecesJustificativesPage user={user} />}
         />
 
         <Route

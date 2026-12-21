@@ -5551,3 +5551,25 @@ html.a-fenetre { overflow: hidden; scrollbar-gutter: stable; }
 .pieces-manquantes-liste { color: var(--color-text); font-size: 13px; line-height: 1.45; }
 @media (max-width: 700px) { .pieces-manquantes { --colonnes: minmax(0, 1fr); } }
 .pieces-operation-etat button.rf-btn { display: inline-flex; flex-direction: row; gap: 5px; width: auto; height: 30px; padding: 0 10px; color: var(--color-text); font: 500 12.5px var(--font-ui); }
+
+/* Paramétrage des pièces justificatives : une carte par opération. */
+.pieces-parametrage-listes { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 20px; align-items: start; }
+.pieces-parametrage-carte { display: grid; gap: 12px; padding: 20px 22px; }
+.pieces-parametrage-carte > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pieces-parametrage-carte h2 { margin: 0; font: 600 16px var(--font-ui); }
+.pieces-parametrage-carte > header small { color: var(--color-text-muted); font-size: 12px; }
+.pieces-parametrage-carte ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: piece; }
+.pieces-parametrage-carte li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.pieces-parametrage-carte li > input[type='text'] { flex: 1 1 200px; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font: 400 13.5px var(--font-ui); }
+.pieces-parametrage-carte li > input[type='text']:focus { outline: none; border-color: var(--color-success); box-shadow: 0 0 0 3px var(--color-brand-soft); }
+.pieces-parametrage-obligatoire { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text); font-size: 12.5px; white-space: nowrap; }
+.pieces-parametrage-gestes { display: inline-flex; gap: 2px; }
+.pieces-parametrage-gestes .rf-icon-btn { width: 32px; height: 32px; }
+.pieces-parametrage-nom { flex: 1; font-size: 13.5px; }
+.pieces-parametrage-tag { padding: 2px 8px; border-radius: 4px; background: var(--color-accent-soft); color: var(--color-accent-strong); font-size: 11.5px; font-weight: 500; }
+.pieces-parametrage-retirees { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--color-text-muted); font-size: 12px; }
+.pieces-parametrage-retirees button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px dashed var(--color-border-strong); border-radius: 6px; background: none; color: var(--color-text-muted); font: 400 12px var(--font-ui); cursor: pointer; }
+.pieces-parametrage-retirees button:hover:not(:disabled) { border-style: solid; color: var(--color-text); }
+.pieces-parametrage-carte > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+.pieces-parametrage-carte > footer > span { display: inline-flex; gap: 6px; }
+@media (max-width: 700px) { .pieces-parametrage-listes { grid-template-columns: minmax(0, 1fr); } }
