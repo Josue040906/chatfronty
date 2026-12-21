@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, F
 import { analyserCandidat, getReleve as getCandidats } from '../../api/postes';
 import { designerReleve, retirerReleve } from '../../api/releve';
 import { formatJour } from '../../utils/documentCycle';
+import { natureDepart } from '../../utils/postes';
 import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
 import PersonPhoto from '../agents/PersonPhoto';
 import SelecteurAgent from './SelecteurAgent';
@@ -257,7 +258,8 @@ export default function PassationDialog({ poste, onClose, onChange }) {
                 ? `${poste.libres} place${poste.libres > 1 ? 's' : ''} libre${poste.libres > 1 ? 's' : ''} sur ${poste.places}, dès maintenant.`
                 : partant && (
                   <>
-                    <LienAgent id={partant.id} nom={partant.nom} photo={partant.photo} /> part le {formatJour(partant.depart_prevu)}, {delai(partant.depart_prevu)}.
+                    <LienAgent id={partant.id} nom={partant.nom} photo={partant.photo} /> part le {formatJour(partant.depart_prevu)}, {delai(partant.depart_prevu)}
+                    {natureDepart(partant.motif_depart) ? ` (${natureDepart(partant.motif_depart)})` : ''}.
                     {poste.titulaires_partants.length > 1 ? (poste.titulaires_partants.length > 2 ? ` ${poste.titulaires_partants.length - 1} autres titulaires partent aussi.` : ' Un autre titulaire part aussi.') : ''}
                   </>
                 )}

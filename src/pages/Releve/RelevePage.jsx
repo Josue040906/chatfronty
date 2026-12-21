@@ -8,6 +8,7 @@ import {
 import { getReleve } from '../../api/releve';
 import { Segmented } from '../../components/ui';
 import { formatJour } from '../../utils/documentCycle';
+import { natureDepart } from '../../utils/postes';
 import PassationDialog from '../../components/organisation/PassationDialog';
 import useUrlFilter from '../../hooks/useUrlFilter';
 
@@ -46,7 +47,8 @@ function quandPoste(poste, enRetard) {
   const premier = poste.titulaires_partants?.[0];
   if (!premier) return null;
   if (enRetard.has(premier.id)) return { ton: 'urgent', Icone: AlarmClock, texte: 'Départ possible', titre: 'Le droit à la retraite est déjà atteint : départ possible dès maintenant' };
-  return { ton: 'bientot', Icone: Hourglass, texte: `Part le ${formatJour(premier.depart_prevu)}` };
+  const nature = natureDepart(premier.motif_depart);
+  return { ton: 'bientot', Icone: Hourglass, texte: `Part le ${formatJour(premier.depart_prevu)}${nature.startsWith('mutation') ? ' · mutation' : ''}`, titre: nature ? `Départ : ${nature}` : undefined };
 }
 
 /** Où en est la décision pour ce poste. */

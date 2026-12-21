@@ -1,5 +1,5 @@
 // État d'un poste tel que l'API le calcule : LIBRE (une place au moins),
-// SE_LIBERE (complet, un départ annoncé dans l'année) ou COMPLET.
+// SE_LIBERE (complet, un départ annoncé : retraite, mutation ou départ) ou COMPLET.
 
 import { formatJour } from './documentCycle';
 
@@ -21,6 +21,20 @@ export function libellePoste(poste) {
   if (poste?.statut === 'SE_LIBERE') return `${nom} — se libère le ${formatJour(poste.se_libere_le)}`;
   if (poste?.statut === 'COMPLET') return `${nom} — complet (${poste.occupes}/${poste.nombre_places})`;
   return nom;
+}
+
+const NATURES_DEPART = {
+  DEMANDE_RETRAITE: 'retraite demandée',
+  RETRAITE_PROGRAMMEE: 'retraite programmée',
+  DROIT_RETRAITE: 'droit à la retraite',
+  DEMANDE_MUTATION: 'mutation demandée',
+  MUTATION_PROGRAMMEE: 'mutation programmée',
+  DEPART_PROGRAMME: 'départ programmé',
+};
+
+/** Pourquoi un titulaire quitte son poste : « mutation demandée », « droit à la retraite »… ou ''. */
+export function natureDepart(motif) {
+  return NATURES_DEPART[motif] || '';
 }
 
 /** Totaux d'un ensemble de postes : places, occupées, libres, départs annoncés. */

@@ -4,7 +4,7 @@ import { Armchair, ChevronRight, Hourglass, Palmtree, Search, UserRoundSearch, X
 import { getEtatPostes } from '../../api/postes';
 import CandidatsReleve from './CandidatsReleve';
 import { formatJour } from '../../utils/documentCycle';
-import { totauxPostes } from '../../utils/postes';
+import { natureDepart, totauxPostes } from '../../utils/postes';
 import { classeTypeEmploi } from '../../utils/typeEmploi';
 import { getEmployeeInitials, getEmployeePhotoUrl } from '../../utils/employee';
 import { estServicePersonnel } from '../../utils/session';
@@ -174,7 +174,10 @@ export default function PlanDesPostes({ serviceId, directionId, divisionId, agen
                           {fonction && <span className="is-chef">{fonction}</span>}
                           {agent.en_conge_jusquau && <span className="is-conge"><Palmtree size={12} aria-hidden="true" />En congé</span>}
                           {agent.depart_prevu && (
-                            <span className="is-depart"><Hourglass size={12} aria-hidden="true" />Se libère le {formatJour(agent.depart_prevu)}</span>
+                            <span className="is-depart" title={natureDepart(agent.motif_depart) ? `Départ : ${natureDepart(agent.motif_depart)}` : undefined}>
+                              <Hourglass size={12} aria-hidden="true" />Se libère le {formatJour(agent.depart_prevu)}
+                              {natureDepart(agent.motif_depart).startsWith('mutation') ? ' (mutation)' : ''}
+                            </span>
                           )}
                         </span>
                         <ChevronRight size={15} aria-hidden="true" className="pa-fleche" />

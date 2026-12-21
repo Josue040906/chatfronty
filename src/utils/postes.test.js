@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { divisionsDesPostes, libelleDivision, libellePoste, totauxPostes, trierPostes } from './postes';
+import { divisionsDesPostes, libelleDivision, libellePoste, natureDepart, totauxPostes, trierPostes } from './postes';
 
 const libre = { intitule: 'Testeur', statut: 'LIBRE', libres: 1, occupes: 0, nombre_places: 1, occupants: [] };
 const complet = { intitule: 'Comptable', statut: 'COMPLET', libres: 0, occupes: 2, nombre_places: 2, occupants: [{}, {}] };
@@ -34,5 +34,13 @@ describe('postes', () => {
     expect(options.map((o) => o.valeur)).toEqual(['5', '7', 'SERVICE']);
     expect(libelleDivision(options[1])).toBe('Paie — 2 places libres');
     expect(libelleDivision(options[2])).toBe('Rattaché directement au service — complet');
+  });
+});
+
+describe('natureDepart', () => {
+  it('nomme la raison du départ', () => {
+    expect(natureDepart('DEMANDE_MUTATION')).toBe('mutation demandée');
+    expect(natureDepart('DROIT_RETRAITE')).toBe('droit à la retraite');
+    expect(natureDepart(null)).toBe('');
   });
 });
