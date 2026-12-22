@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { formatJours } from '../../utils/documentCycle';
 import { applyPrefill, prefillClass, readPrefill, readPrefillScan } from '../../utils/bandyPrefill';
 import { deposerPieceScannee } from '../../api/piecesScannees';
 import PieceScanneeLinks from '../../components/PieceScanneeLinks';
@@ -50,6 +51,7 @@ import {
   getEmployeeDiplomas,
   getReclassementProposal,
   getAffectationsHistory,
+  getCongesHistory,
   getCareerHistory,
   getReclassementHistory,
   getRetraiteAnalyse,
@@ -237,6 +239,9 @@ export default function CareerAnalysisPage({ user }) {
   const [reclassementHistory, setReclassementHistory] = useState([]);
   const [reclassementHistoryError, setReclassementHistoryError] = useState('');
   const [affectations, setAffectations] = useState([]);
+  // Les congés pris (commencés ou passés) : leurs pièces se suivent depuis l'onglet « Congés ».
+  const [conges, setConges] = useState([]);
+  const [congesError, setCongesError] = useState('');
   const [affectationsError, setAffectationsError] = useState('');
   // Augmente après chaque changement de carrière : les historiques se relisent.
   const [historiqueVersion, setHistoriqueVersion] = useState(0);
@@ -415,6 +420,24 @@ export default function CareerAnalysisPage({ user }) {
       .catch(() => { if (actif) setRetraite(null); });
     return () => { actif = false; };
   }, [id, historiqueVersion]);
+
+  useEffect(() => {
+    if (!canManageHr) return undefined;
+    let cancelled = false;
+    getCongesHistory(id)
+      .then((result) => {
+        if (!cancelled) {
+          setConges(result);
+          setCongesError('');
+        }
+      })
+      .catch((loadError) => {
+        if (!cancelled) setCongesError(loadError.message || 'Impossible de charger les congés de l’agent.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canManageHr, id, historiqueVersion]);
 
   useEffect(() => {
     if (!canManageHr) return undefined;
@@ -906,10 +929,11 @@ export default function CareerAnalysisPage({ user }) {
     { cle: 'reclassements', titre: 'Reclassements', nombre: reclassementHistory.length },
     // La première affectation est la prise de poste : les suivantes sont des mutations.
     { cle: 'mutations', titre: 'Mutations', nombre: Math.max(affectations.length - 1, 0) },
+    { cle: 'conges', titre: 'Congés', nombre: conges.length || null },
     { cle: 'diplomes', titre: 'Diplômes', nombre: diplomas.length || null },
   ];
   const titresHistorique = {
-    carriere: 'Historique de carrière', diplomes: 'Diplômes', reclassements: 'Reclassements', mutations: 'Affectations et mutations',
+    carriere: 'Historique de carrière', diplomes: 'Diplômes', reclassements: 'Reclassements', mutations: 'Affectations et mutations', conges: 'Congés pris',
   };
   const ongletActif = canManageHr ? onglet : 'carriere';
 
@@ -1174,6 +1198,29 @@ export default function CareerAnalysisPage({ user }) {
                   </div>
                 );
               })}
+            </div>
+          ))}
+          {ongletActif === 'conges' && (congesError ? (
+            <div className="career-inline-error" role="alert">{congesError}</div>
+          ) : conges.length === 0 ? (
+            <div className="career-history-empty">Aucun congé pris par cet agent.</div>
+          ) : (
+            <div className="career-timeline">
+              {conges.map((item) => (
+                <div className="career-timeline-item is-affectation" key={item.id}>
+                  <div className="career-timeline-marker" />
+                  <div className="career-timeline-content">
+                    <div className="career-timeline-top">
+                      <strong>Congé de {formatJours(item.jours)} jour{Number(item.jours) > 1 ? 's' : ''}</strong>
+                      <span>{formatDate(item.date_debut)}</span>
+                    </div>
+                    <p>Du {formatDate(item.date_debut)} au {formatDate(item.date_fin)} · {item.reference_document || 'Saisie directe'}</p>
+                    {/* Le dossier d'un congé : son premier jour, qui est la date d'effet de sa demande. */}
+                    <BoutonPieces manquantes={piecesIncompletes.manquantes('CONGE', item.date_debut)}
+                      onClick={() => setDossierPieces({ operation: 'CONGE', dateEffet: item.date_debut })} />
+                  </div>
+                </div>
+              ))}
             </div>
           ))}
           {ongletActif === 'diplomes' && (

@@ -141,6 +141,12 @@ export async function getAffectationsHistory(employeId) {
   return Array.isArray(response) ? response : response?.value || [];
 }
 
+/** Tous les congés pris par l'agent (commencés ou passés), le plus récent d'abord. */
+export async function getCongesHistory(employeId) {
+  const response = await apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/conges/historique`);
+  return Array.isArray(response) ? response : [];
+}
+
 /** Le premier jour où un congé de cette durée peut commencer (null s'il n'y en a pas d'ici la fin de l'année prochaine). */
 export async function getPremierJourConge(employeId, jours) {
   const reponse = await apiGet(`/api/carrieres/employes/${employeId}/conges/premier-jour?jours=${jours}`);
