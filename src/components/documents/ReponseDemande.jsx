@@ -37,7 +37,7 @@ export default function ReponseDemande({ document, employeId, intitule, typeCode
     event.preventDefault();
     setEnvoi({ running: true, error: '' });
     try {
-      await deciderDocument(document.id, {
+      const resultat = await deciderDocument(document.id, {
         decision: form.decision,
         signataire: form.signataire,
         dateDecision: form.dateDecision,
@@ -48,7 +48,7 @@ export default function ReponseDemande({ document, employeId, intitule, typeCode
       const complement = acceptee && agentId && effet
         ? await pieces.envoyer({ employeId: agentId, dateEffet: String(effet).slice(0, 10), origine: { documentId: document.id } })
         : '';
-      onDone?.(form.decision, effet, complement);
+      onDone?.(form.decision, effet, complement, resultat);
     } catch (err) {
       setEnvoi({ running: false, error: err?.message || 'La réponse n’a pas pu être enregistrée.' });
     }

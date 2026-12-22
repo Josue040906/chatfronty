@@ -35,12 +35,12 @@ import {
   APPLICABLE,
   BLOQUE,
   DOCUMENT_STATUSES,
-  delaiLabel,
   decisionLabel,
   documentActions,
   documentEffect,
   documentPhase,
   formatJour,
+  messageAccord,
 } from '../../utils/documentCycle';
 import { DemandeEffet, DemandeFrise } from '../../components/documents/DemandeSuivi';
 import ReponseDemande from '../../components/documents/ReponseDemande';
@@ -467,7 +467,7 @@ export default function DocumentsPage({ user }) {
   }
 
   /** Après une réponse saisie : la liste est relue, le détail suit. */
-  async function reponseEnregistree(documentData, decision, complement = '') {
+  async function reponseEnregistree(documentData, decision, complement = '', effet = null, resultat = null) {
     try {
       const lignes = await getDocumentRequests();
       setDocuments(lignes);
@@ -478,7 +478,7 @@ export default function DocumentsPage({ user }) {
     }
     setCycle({ running: '', error: '', message: '', repondre: false });
     void proposerApres(documentData.employeId, decision === 'ACCEPTE'
-      ? `Accord enregistré : la demande s’appliquera à sa date d’effet.${complement}`
+      ? `${messageAccord(documentData.referenceDocument, effet, resultat)}${complement}`
       : 'Refus enregistré : la demande ne prendra pas effet.');
   }
 
@@ -796,7 +796,6 @@ export default function DocumentsPage({ user }) {
 
             {(() => {
               const actions = documentActions(selectedDocument, user);
-              const phase = documentPhase(selectedDocument);
               if (!actions.repondre && !actions.appliquer && !actions.appliquerPlusTard
                 && !actions.annuler && !actions.archiver && !canOpenPdf(selectedType)) {
                 return null;
@@ -809,7 +808,7 @@ export default function DocumentsPage({ user }) {
                       document={selectedDocument}
                       typeCode={selectedType?.code}
                       employeId={selectedDocument.employeId}
-                      onDone={(decision, effet, complement) => reponseEnregistree(selectedDocument, decision, complement)}
+                      onDone={(decision, effet, complement, resultat) => reponseEnregistree(selectedDocument, decision, complement, effet, resultat)}
                       onCancel={() => setCycle((current) => ({ ...current, repondre: false }))}
                     />
                   ) : cycle.annuler ? (
@@ -871,10 +870,10 @@ export default function DocumentsPage({ user }) {
                           type="button"
                           className={`rf-btn rf-btn-primary${actions.appliquer ? ' demande-appliquer-pret' : ''}`}
                           disabled={!actions.appliquer || Boolean(cycle.running)}
-                          title={actions.appliquerPlusTard ? `Applicable ${delaiLabel(phase.jours)}` : undefined}
+                          title={actions.appliquerPlusTard ? 'SYGPERS l’appliquera seul ce jour-là : rien à faire.' : undefined}
                           onClick={() => setCycle({ running: '', message: '', error: '', confirmer: true })}
                         >
-                          {actions.appliquer ? 'Appliquer' : `Applicable ${delaiLabel(phase.jours)}`}
+                          {actions.appliquer ? 'Appliquer' : `S’applique seule le ${formatJour(selectedDocument.dateEffet)}`}
                         </button>
                       )}
                       {canOpenPdf(selectedType) && (

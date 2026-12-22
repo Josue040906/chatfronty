@@ -3,13 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import LienAgent from '../../components/agents/LienAgent';
 import {
   AlarmClock, CalendarClock, CircleAlert, CircleCheck, CircleDashed, ClipboardCheck,
-  ClipboardList, DoorOpen, HelpCircle, Hourglass, Sprout, UserPlus,
+  ClipboardList, DoorOpen, HelpCircle, Hourglass, Repeat, Sprout, UserPlus,
 } from 'lucide-react';
 import { getReleve, retirerReleve } from '../../api/releve';
 import { Segmented, useToast } from '../../components/ui';
 import { formatJour } from '../../utils/documentCycle';
 import { natureDepart } from '../../utils/postes';
 import PassationDialog from '../../components/organisation/PassationDialog';
+import EchangePostes from '../../components/carriere/EchangePostes';
 import useUrlFilter from '../../hooks/useUrlFilter';
 
 const HORIZONS = [
@@ -198,6 +199,8 @@ export default function RelevePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const [retrait, setRetrait] = useState(null);
+  // L'échange de postes entre deux agents, ouvert depuis l'en-tête.
+  const [echange, setEchange] = useState(false);
 
   // Un choix dont le départ n'est plus annoncé : on le retire s'il ne vaut plus.
   async function retirerChoix(plan) {
@@ -257,6 +260,10 @@ export default function RelevePage() {
           <h1 className="rf-title">Gestion des postes</h1>
         </div>
         <div className="depart-outils">
+          <button type="button" className="rf-btn" onClick={() => setEchange(true)}>
+            <Repeat size={18} aria-hidden="true" />
+            Échanger deux agents
+          </button>
           <button
             type="button"
             className="rf-btn depart-aide-btn"
@@ -274,6 +281,7 @@ export default function RelevePage() {
         <div id="depart-aide" className="depart-aide">
           <p><strong>Libres aujourd’hui</strong> : les postes qui ont une place sans titulaire.</p>
           <p><strong>Libres bientôt</strong> : les postes dont le titulaire part dans 1, 2 ou 5 ans : retraite, mutation vers un autre poste ou départ, demandés ou décidés. Les plus urgents sont en haut.</p>
+          <p><strong>Échanger deux agents</strong> : chacun prend le poste de l’autre, même si les deux postes sont complets. Les deux demandes de mutation se préparent ensemble et s’appliquent ensemble, automatiquement, à la date d’effet.</p>
           <p><strong>Choisir un agent</strong> : SYGPERS recommande des agents et explique pourquoi, mais vous pouvez choisir n’importe qui. Personne n’est muté : la mutation se fait ensuite par une demande, préparée depuis la même fenêtre.</p>
         </div>
       )}
@@ -370,6 +378,20 @@ export default function RelevePage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {echange && (
+        <EchangePostes
+          onCancel={() => setEchange(false)}
+          onDone={(crees, autre, premier) => {
+            setEchange(false);
+            toast.succes(`Échange préparé entre ${[premier?.prenom, premier?.nom].filter(Boolean).join(' ')} et `
+              + `${[autre?.prenom, autre?.nom].filter(Boolean).join(' ')} : `
+              + `${crees.map((demande) => demande.referenceDocument).filter(Boolean).join(' et ')}. `
+              + 'Faites signer les deux lettres ; acceptées, les deux mutations s’appliqueront ensemble.');
+            setVersion((valeur) => valeur + 1);
+          }}
+        />
       )}
 
       {ouvert && (

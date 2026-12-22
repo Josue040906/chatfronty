@@ -22,7 +22,7 @@ import {
   prendreRetraite,
 } from '../../api/carrieres';
 import { appliquerDocument, getDemandesAgent } from '../../api/documents';
-import { formatJour, formatJours, isoToday, joursJusqua } from '../../utils/documentCycle';
+import { formatJour, formatJours, isoToday, joursJusqua, messageAccord } from '../../utils/documentCycle';
 import AnnulerDemande from '../documents/AnnulerDemande';
 import Fenetre from '../ui/Fenetre';
 import ReponseDemande from '../documents/ReponseDemande';
@@ -154,17 +154,16 @@ export default function ActionsCarriere({
     }
   }
 
-  /** La réponse vient d'être saisie : une demande acceptée dont la date est atteinte s'applique aussitôt. */
-  async function reponseSaisie(demande, decision, dateEffet, complement = '') {
+  /**
+   * La réponse vient d'être saisie. L'API applique aussitôt une demande acceptée dont
+   * la date d'effet est atteinte ; sinon, elle s'appliquera seule ce jour-là.
+   */
+  function reponseSaisie(demande, decision, dateEffet, complement = '', resultat = null) {
     if (decision !== 'ACCEPTE') {
       termine(`Refus enregistré : la demande ${demande.reference_document} ne prendra pas effet.`);
       return;
     }
-    if (dateEffet && joursJusqua(dateEffet, today) > 0) {
-      termine(`Accord enregistré : la demande ${demande.reference_document} s’appliquera le ${formatJour(dateEffet)}.${complement}`);
-      return;
-    }
-    await appliquer(demande);
+    termine(`${messageAccord(demande.reference_document, dateEffet, resultat, today)}${complement}`);
   }
 
   function termine(message) {
@@ -525,7 +524,7 @@ export default function ActionsCarriere({
                       disabled={!prete || envoi.running}
                       onClick={() => appliquer(demande)}
                     >
-                      {prete ? 'Appliquer' : `S’appliquera le ${formatJour(demande.date_effet)}`}
+                      {prete ? 'Appliquer' : `S’applique seule le ${formatJour(demande.date_effet)}`}
                     </button>
                   ) : (
                     <button
@@ -544,7 +543,7 @@ export default function ActionsCarriere({
                       document={{ id: demande.id, dateEffet: demande.date_effet, dateDocument: demande.date_document }}
                       typeCode={demande.type_document_code}
                       employeId={employeId}
-                      onDone={(decision, dateEffet, complement) => reponseSaisie(demande, decision, dateEffet, complement)}
+                      onDone={(decision, dateEffet, complement, resultat) => reponseSaisie(demande, decision, dateEffet, complement, resultat)}
                       onCancel={() => setOuvert('')}
                     />
                   )}

@@ -5,23 +5,49 @@ import SelecteurAgent from '../organisation/SelecteurAgent';
 import { creerEchangePostes, getDocumentTypes } from '../../api/documents';
 import { isoToday } from '../../utils/documentCycle';
 
+const nomDe = (agent) => [agent?.prenom, agent?.nom].filter(Boolean).join(' ');
+
+/** Le contexte de classement du sélecteur : le poste actuel d'un agent (même division d'abord). */
+const contexteDe = (agent) => ({
+  division: agent?.division, service_id: agent?.service_id, service: agent?.service,
+  direction_id: agent?.direction_id, direction: agent?.direction, responsable: false,
+});
+
+/** Un agent choisi, avec de quoi changer d'avis. */
+function AgentChoisi({ agent, disabled, onRetirer }) {
+  return (
+    <div className="echange-postes-choix">
+      <span>
+        <strong>{nomDe(agent)}</strong>
+        <small>{[agent.poste, agent.division || agent.service].filter(Boolean).join(' · ')}</small>
+      </span>
+      <button type="button" className="rf-icon-btn" aria-label="Choisir un autre agent"
+        disabled={disabled} onClick={onRetirer}>
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 /**
- * L'échange de postes entre l'agent et un autre agent : deux demandes de mutation
- * croisées, à la même date, créées ensemble (chacune compte le départ de l'autre).
- * Acceptées, elles s'appliquent ensemble à leur date.
+ * L'échange de postes entre deux agents : deux demandes de mutation croisées, à la
+ * même date, créées ensemble (chacune compte le départ de l'autre). Acceptées, elles
+ * s'appliquent ensemble à leur date. Depuis la page carrière, le premier agent est
+ * connu (employeId) ; depuis la Gestion des postes, on choisit les deux.
  */
 export default function EchangePostes({ employeId, agentNom, agent, onDone, onCancel }) {
   // Les deux mutations s'appliquent ensemble à une date à venir.
   const [demain] = useState(() => isoToday(new Date(Date.now() + 86400000)));
+  const [premierChoisi, setPremierChoisi] = useState(null);
   const [autre, setAutre] = useState(null);
   const [form, setForm] = useState({ dateEffet: '', motif: 'Échange de postes', destinataire: '' });
   const [envoi, setEnvoi] = useState({ running: false, error: '' });
-  const exclus = useMemo(() => new Set([Number(employeId)]), [employeId]);
-  // Le classement des agents part du poste actuel de l'agent : même division d'abord.
-  const contexte = useMemo(() => ({
-    division: agent?.division, service_id: agent?.service_id, service: agent?.service,
-    direction_id: agent?.direction_id, direction: agent?.direction, responsable: false,
-  }), [agent]);
+
+  const premier = employeId ? { ...agent, id: Number(employeId) } : premierChoisi;
+  const nomPremier = employeId ? agentNom : nomDe(premierChoisi);
+  const exclusPremier = useMemo(() => new Set(autre ? [autre.id] : []), [autre]);
+  const premierId = premier?.id;
+  const exclusAutre = useMemo(() => new Set(premierId ? [premierId] : []), [premierId]);
 
   useEffect(() => {
     let annule = false;
@@ -45,27 +71,23 @@ export default function EchangePostes({ employeId, agentNom, agent, onDone, onCa
 
   async function enregistrer(event) {
     event.preventDefault();
-    if (!autre) {
-      setEnvoi({ running: false, error: 'Choisissez l’agent avec qui échanger.' });
+    if (!premier?.id || !autre) {
+      setEnvoi({ running: false, error: 'Choisissez les deux agents de l’échange.' });
       return;
     }
     setEnvoi({ running: true, error: '' });
     try {
-      const resultat = await creerEchangePostes({
-        employeId: Number(employeId), autreEmployeId: autre.id, ...form,
-      });
-      onDone?.(resultat?.demandes || [], autre);
+      const resultat = await creerEchangePostes({ employeId: premier.id, autreEmployeId: autre.id, ...form });
+      onDone?.(resultat?.demandes || [], autre, premier);
     } catch (erreur) {
       setEnvoi({ running: false, error: erreur?.message || 'L’échange n’a pas pu être préparé.' });
     }
   }
 
-  const nomAutre = autre ? [autre.prenom, autre.nom].filter(Boolean).join(' ') : '';
-
   return (
     <Fenetre
       titre="Échange de postes"
-      detail={agentNom}
+      detail={employeId ? agentNom : 'Deux agents prennent chacun le poste de l’autre'}
       taille="moyenne"
       className="echange-postes"
       occupee={envoi.running}
@@ -74,7 +96,7 @@ export default function EchangePostes({ employeId, agentNom, agent, onDone, onCa
       pied={(
         <>
           <button type="button" className="rf-btn rf-btn-ghost" disabled={envoi.running} onClick={onCancel}>Revenir</button>
-          <button type="submit" className="rf-btn rf-btn-primary" disabled={envoi.running || !autre}>
+          <button type="submit" className="rf-btn rf-btn-primary" disabled={envoi.running || !premier?.id || !autre}>
             <ArrowLeftRight size={16} aria-hidden="true" />
             {envoi.running ? 'Enregistrement…' : 'Préparer les deux demandes'}
           </button>
@@ -83,32 +105,37 @@ export default function EchangePostes({ employeId, agentNom, agent, onDone, onCa
     >
       <p className="fenetre-note">
         <ArrowLeftRight size={16} aria-hidden="true" />
-        Chacun demande le poste de l’autre, à la même date. Les deux lettres suivent le circuit
-        habituel ; acceptées, les deux mutations s’appliquent ensemble.
+        Chacun demande le poste de l’autre, à la même date, même si les deux postes sont complets.
+        Les deux lettres suivent le circuit habituel ; acceptées, les deux mutations s’appliquent
+        ensemble, automatiquement, à la date d’effet.
       </p>
 
+      {!employeId && (
+        <div className="rf-field">
+          <span className="rf-label">Premier agent <b>*</b></span>
+          {premierChoisi ? (
+            <AgentChoisi agent={premierChoisi} disabled={envoi.running} onRetirer={() => setPremierChoisi(null)} />
+          ) : (
+            <SelecteurAgent poste={contexteDe(autre)} exclus={exclusPremier}
+              onChoisir={(id, choisi) => setPremierChoisi(choisi)} disabled={envoi.running} />
+          )}
+        </div>
+      )}
+
       <div className="rf-field">
-        <span className="rf-label">Échanger avec <b>*</b></span>
+        <span className="rf-label">{employeId ? 'Échanger avec' : 'Second agent'} <b>*</b></span>
         {autre ? (
-          <div className="echange-postes-choix">
-            <span>
-              <strong>{nomAutre}</strong>
-              <small>{[autre.poste, autre.division || autre.service].filter(Boolean).join(' · ')}</small>
-            </span>
-            <button type="button" className="rf-icon-btn" aria-label="Choisir un autre agent"
-              disabled={envoi.running} onClick={() => setAutre(null)}>
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
+          <AgentChoisi agent={autre} disabled={envoi.running} onRetirer={() => setAutre(null)} />
         ) : (
-          <SelecteurAgent poste={contexte} exclus={exclus} onChoisir={(id, choisi) => setAutre(choisi)} disabled={envoi.running} />
+          <SelecteurAgent poste={contexteDe(premier)} exclus={exclusAutre}
+            onChoisir={(id, choisi) => setAutre(choisi)} disabled={envoi.running} />
         )}
       </div>
 
-      {autre && (
+      {premier?.id && autre && (
         <p className="echange-postes-resume">
-          {agentNom} prendra le poste « {autre.poste || 'poste non renseigné'} » ; {nomAutre} prendra
-          celui de {agentNom}{agent?.poste ? ` (« ${agent.poste} »)` : ''}.
+          {nomPremier} prendra le poste « {autre.poste || 'poste non renseigné'} » ; {nomDe(autre)} prendra
+          celui de {nomPremier}{premier.poste ? ` (« ${premier.poste} »)` : ''}.
         </p>
       )}
 

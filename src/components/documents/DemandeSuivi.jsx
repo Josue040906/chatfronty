@@ -3,7 +3,7 @@ import { delaiLabel, documentEffect, documentPhase, formatJour as formatDate, is
 
 /**
  * Frise d'une demande : Créée → Réponse (acceptée ou refusée, sur papier) →
- * Applicable (date d'effet accordée) → Appliquée. L'étape en cours est mise en
+ * Date d'effet → Appliquée (automatiquement, ce jour-là). L'étape en cours est mise en
  * avant ; une demande refusée ou annulée s'arrête en rouge.
  */
 export function DemandeFrise({ document, today = isoToday() }) {
@@ -33,7 +33,7 @@ export function DemandeFrise({ document, today = isoToday() }) {
       },
       {
         cle: 'applicable',
-        titre: 'Applicable',
+        titre: 'Date d’effet',
         detail: document.dateEffet
           ? `${acceptee && dateAtteinte ? 'Depuis le' : 'Le'} ${formatDate(document.dateEffet)}`
           : 'Dès l’accord',
@@ -43,7 +43,8 @@ export function DemandeFrise({ document, today = isoToday() }) {
       {
         cle: 'appliquee',
         titre: 'Appliquée',
-        detail: appliquee ? 'Effet produit' : 'Par le Service du Personnel',
+        // SYGPERS applique la demande seul, le jour de sa date d'effet.
+        detail: appliquee ? 'Effet produit' : 'Automatiquement, à la date d’effet',
         etat: appliquee ? 'fait' : 'attente',
       },
     );

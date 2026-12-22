@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   APPLICABLE, delaiLabel, documentActions, documentEffect, documentPhase, formatJours, joursConge, joursJusqua,
+  messageAccord,
 } from './documentCycle';
 
 const today = '2026-11-10';
@@ -105,5 +106,23 @@ describe('titularisation', () => {
       avant: ['Catégorie III', '2C1E · indice 540'],
       apres: ['Catégorie V', 'A2C1E · indice 560'],
     });
+  });
+});
+
+describe('messageAccord', () => {
+  it("dit si la demande est appliquée, le sera seule plus tard, ou attend encore", () => {
+    expect(messageAccord('DOC-1', '2026-12-22', { applique: true }, '2026-12-22'))
+      .toBe('Accord enregistré : la demande DOC-1 est appliquée, son effet est produit.');
+    expect(messageAccord('DOC-1', '2027-01-15', { applique: false, date_effet: '2027-01-15' }, '2026-12-22'))
+      .toBe('Accord enregistré : la demande DOC-1 s’appliquera automatiquement le 15/01/2027.');
+    expect(messageAccord('DOC-1', '2026-12-22', { applique: false, raison: 'Le poste est complet.' }, '2026-12-22'))
+      .toBe('Accord enregistré : la demande DOC-1 n’a pas encore pu s’appliquer : Le poste est complet. SYGPERS réessaiera seul chaque heure.');
+  });
+
+  it("parle de l'échange de postes pour une demande d'échange", () => {
+    expect(messageAccord('DOC-1', '2026-12-22', { applique: true, echange: true }, '2026-12-22'))
+      .toBe('Accord enregistré : la demande DOC-1 est appliquée avec l’autre demande de l’échange de postes, les deux agents ont changé de poste.');
+    expect(messageAccord('DOC-1', '2026-12-22', { applique: false, echange: true, raison: 'Le poste est complet.' }, '2026-12-22'))
+      .toBe('Accord enregistré : la demande DOC-1 s’appliquera avec l’autre demande de l’échange de postes, automatiquement, dès que celle-ci sera acceptée.');
   });
 });

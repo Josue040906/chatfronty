@@ -184,3 +184,26 @@ export function documentEffect(document, typeCode) {
   }
   return null;
 }
+
+/**
+ * Le message après un accord, selon la réponse de l'API : appliquée aussitôt (date
+ * d'effet atteinte), à appliquer seule plus tard, ou pas encore applicable (raison).
+ */
+export function messageAccord(reference, dateEffet, resultat, today = isoToday()) {
+  const ref = reference ? ` ${reference}` : '';
+  if (resultat?.applique && resultat?.echange) {
+    return `Accord enregistré : la demande${ref} est appliquée avec l’autre demande de l’échange de postes, les deux agents ont changé de poste.`;
+  }
+  if (resultat?.applique) return `Accord enregistré : la demande${ref} est appliquée, son effet est produit.`;
+  const effet = resultat?.date_effet || dateEffet;
+  if (resultat?.echange) {
+    return `Accord enregistré : la demande${ref} s’appliquera avec l’autre demande de l’échange de postes, automatiquement, dès que celle-ci sera acceptée.`;
+  }
+  if (resultat?.raison) {
+    return `Accord enregistré : la demande${ref} n’a pas encore pu s’appliquer : ${resultat.raison} SYGPERS réessaiera seul chaque heure.`;
+  }
+  if (effet && joursJusqua(effet, today) > 0) {
+    return `Accord enregistré : la demande${ref} s’appliquera automatiquement le ${formatJour(effet)}.`;
+  }
+  return `Accord enregistré : la demande${ref} s’applique à sa date d’effet.`;
+}
