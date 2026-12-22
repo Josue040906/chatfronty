@@ -4716,7 +4716,7 @@ body { font-size: 14px; line-height: 1.43; }
 .action-etat.is-en-cours { background: var(--color-info-soft); color: var(--color-info); }
 .action-etat:is(.is-bientot, .is-programmee) { background: var(--color-accent-soft); color: var(--color-accent-strong); }
 .action-etat.is-gelee { background: var(--color-danger-soft); color: var(--color-danger); }
-.action-etat.is-indisponible { background: var(--color-surface-sunken); color: var(--color-text-muted); }
+.action-etat:is(.is-indisponible, .is-a-jour) { background: var(--color-surface-sunken); color: var(--color-text-muted); }
 .actions-carriere-vide svg { flex: none; }
 
 /* --- Fiche agent --- */

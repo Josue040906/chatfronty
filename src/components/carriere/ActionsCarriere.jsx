@@ -64,12 +64,13 @@ function premierJour(possible, today) {
 }
 
 // L'état d'une ligne, dit en clair et en couleur.
-const ORDRE_ETATS = ['disponible', 'en-cours', 'bientot', 'programmee', 'gelee', 'indisponible'];
+const ORDRE_ETATS = ['disponible', 'en-cours', 'bientot', 'programmee', 'a-jour', 'gelee', 'indisponible'];
 function etatLigne(ligne) {
   if (ligne.gelee) return { cle: 'gelee', libelle: 'Gelée' };
   if (ligne.enCours) return { cle: 'en-cours', libelle: 'En cours' };
   if (ligne.programmee) return { cle: 'programmee', libelle: 'Programmée' };
-  if (ligne.desactive) return { cle: 'indisponible', libelle: 'Indisponible' };
+  if (ligne.aJour) return { cle: 'a-jour', libelle: 'À jour' };
+  if (ligne.desactive || ligne.indisponible) return { cle: 'indisponible', libelle: 'Indisponible' };
   return ligne.maintenant ? { cle: 'disponible', libelle: 'Disponible' } : { cle: 'bientot', libelle: 'Bientôt' };
 }
 
@@ -92,6 +93,7 @@ function quand(date, today) {
  */
 export default function ActionsCarriere({
   employeId, agentNom, agent, analysis, canManageHr, onChanged, onAvancement, onMutation, onReclassement, dateDepartAgent,
+  actualisation = 0,
 }) {
   const toast = useToast();
   const { proposerApres } = useMessageAgent();
@@ -140,7 +142,7 @@ export default function ActionsCarriere({
       })
       .catch(() => { if (!cancelled) setProgrammees([]); });
     return () => { cancelled = true; };
-  }, [employeId, version]);
+  }, [employeId, version, actualisation]);
 
   // La demande à faire signer s'écrit dans une fenêtre, sans quitter la carrière de l'agent.
   const [demandeOuverte, setDemandeOuverte] = useState('');
@@ -242,6 +244,22 @@ export default function ActionsCarriere({
     ? `Vers la catégorie ${categorieVisee || 'du diplôme'}`
     : propositionReclassement ? 'Déjà classé selon ses diplômes'
       : reclassement?.erreur || 'Selon le diplôme le plus élevé';
+  // La ligne directe suit la réponse de l'API, comme la demande. Elle reste cliquable :
+  // sa fenêtre sert aussi à ajouter un diplôme, qui peut rendre l'agent reclassable.
+  const categorieActuelle = propositionReclassement?.situationActuelle?.categorieCode;
+  const diplomeRetenu = propositionReclassement?.diplomeRetenu?.intitule;
+  const reclassementOperation = reclassable
+    ? { detail: reclassementDetail }
+    : propositionReclassement
+      ? {
+          detail: categorieActuelle
+            ? `Catégorie ${categorieActuelle}, conforme ${diplomeRetenu ? `à : ${diplomeRetenu}` : 'à son diplôme'}`
+            : 'Déjà classé selon ses diplômes',
+          aJour: true,
+        }
+      : reclassement?.erreur
+        ? { detail: reclassement.erreur, indisponible: true }
+        : { detail: 'Vérification…', indisponible: true };
   const congeDetail = conges
     ? conges.enCongeJusquau
       ? `En congé jusqu’au ${formatJour(conges.enCongeJusquau)}`
@@ -302,7 +320,7 @@ export default function ActionsCarriere({
     }),
     viaDemande('RECLASSEMENT', {
       nom: 'reclassement', titre: 'Reclassement', icone: GraduationCap,
-      detail: reclassable ? reclassementDetail : 'Selon le diplôme le plus élevé',
+      ...reclassementOperation, pret: reclassable,
       onClick: onReclassement, visible: !dejaRetraite,
     }),
     viaDemande('TITULARISATION', {
@@ -325,7 +343,7 @@ export default function ActionsCarriere({
     }),
   ].filter((action) => action.visible).map(viaGel).map((action) => ({
     ...viaDecision(action.nom.toUpperCase(), action),
-    maintenant: !action.gelee && (Boolean(action.pret) || ['mutation', 'reclassement'].includes(action.nom)),
+    maintenant: !action.gelee && (Boolean(action.pret) || action.nom === 'mutation'),
   }));
 
   const demandes = [

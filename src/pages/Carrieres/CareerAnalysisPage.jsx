@@ -240,6 +240,9 @@ export default function CareerAnalysisPage({ user }) {
   const [affectationsError, setAffectationsError] = useState('');
   // Augmente après chaque changement de carrière : les historiques se relisent.
   const [historiqueVersion, setHistoriqueVersion] = useState(0);
+  // Augmente à chaque opération ou diplôme enregistré : le bloc des actions recharge alors
+  // ce qu'il a chargé lui-même (proposition de reclassement, titularisation, demandes…).
+  const [actualisation, setActualisation] = useState(0);
   const [retraite, setRetraite] = useState(null);
   const [diplomas, setDiplomas] = useState([]);
   const [diplomaOptions, setDiplomaOptions] = useState(EMPTY_DIPLOMA_OPTIONS);
@@ -293,6 +296,7 @@ export default function CareerAnalysisPage({ user }) {
 
   async function refreshCareerData() {
     setHistoriqueVersion((version) => version + 1);
+    setActualisation((version) => version + 1);
     const [agentResult, analysisResult] = await Promise.all([
       getAgentById(id),
       analyseOuParcours(id),
@@ -306,6 +310,7 @@ export default function CareerAnalysisPage({ user }) {
 
   async function refreshDiplomas() {
     if (!canManageHr) return false;
+    setActualisation((version) => version + 1);
     setDiplomasLoading(true);
     setDiplomasError('');
     try {
@@ -1042,6 +1047,7 @@ export default function CareerAnalysisPage({ user }) {
         analysis={analysis}
         canManageHr={canManageHr}
         dateDepartAgent={agent.date_depart}
+        actualisation={actualisation}
         onChanged={() => { void refreshCareerData(); piecesIncompletes.recharger(); }}
         onAvancement={() => openProposal('avancement')}
         onMutation={openAssignmentDialog}
