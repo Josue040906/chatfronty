@@ -63,6 +63,16 @@ function premierJour(possible, today) {
   return possible && String(possible).slice(0, 10) > today ? String(possible).slice(0, 10) : today;
 }
 
+// L'état d'une ligne, dit en clair et en couleur.
+const ORDRE_ETATS = ['disponible', 'en-cours', 'bientot', 'programmee', 'gelee', 'indisponible'];
+function etatLigne(ligne) {
+  if (ligne.gelee) return { cle: 'gelee', libelle: 'Gelée' };
+  if (ligne.enCours) return { cle: 'en-cours', libelle: 'En cours' };
+  if (ligne.programmee) return { cle: 'programmee', libelle: 'Programmée' };
+  if (ligne.desactive) return { cle: 'indisponible', libelle: 'Indisponible' };
+  return ligne.maintenant ? { cle: 'disponible', libelle: 'Disponible' } : { cle: 'bientot', libelle: 'Bientôt' };
+}
+
 function quand(date, today) {
   if (!date) return null;
   return joursJusqua(date, today) <= 0 ? 'dès aujourd’hui' : `le ${formatJour(date)}`;
@@ -252,6 +262,7 @@ export default function ActionsCarriere({
         : `Demande ${demande.reference_document} ${demande.statut === 'ACCEPTE' ? 'acceptée' : 'sans réponse'}`,
       pret: demande.statut === 'ACCEPTE' && !demande.empechement,
       desactive: false,
+      enCours: true,
       onClick: () => ouvrir(`demande-${demande.id}`),
       actif: ouvert === `demande-${demande.id}`,
     };
@@ -275,6 +286,7 @@ export default function ActionsCarriere({
       detail: `Décision programmée au ${formatJour(decision.date_effet)}`,
       pret: false,
       desactive: true,
+      programmee: true,
       aide: 'Une décision programmée attend sa date d’effet : annulez-la pour en enregistrer une autre.',
     };
   };
@@ -333,24 +345,24 @@ export default function ActionsCarriere({
     if (demande.code === 'ECHANGE') {
       const mutation = demandeEnCours('MUTATION');
       return mutation
-        ? { ...demande, detail: `Mutation déjà en cours : ${mutation.reference_document}`, desactive: true }
+        ? { ...demande, detail: `Mutation déjà en cours : ${mutation.reference_document}`, desactive: true, enCours: true }
         : { ...demande, onClick: () => ouvrir('echange') };
     }
     const enCours = demandeEnCours(demande.code);
     // Plusieurs congés peuvent se préparer, sur des dates différentes.
-    if (enCours && demande.code !== 'CONGE') return { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true };
+    if (enCours && demande.code !== 'CONGE') return { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true, enCours: true };
     return { ...demande, onClick: () => preparer(demande.code) };
   });
 
   // Deux blocs : les opérations (décision déjà signée, réservées au Service du Personnel)
   // et les demandes (la lettre à faire signer). Chacun : ce qui est possible, puis ce qui vient.
-  const grouper = (lignes) => [
-    { titre: 'Possible maintenant', lignes: lignes.filter((ligne) => ligne.maintenant) },
-    { titre: 'Bientôt', venir: true, lignes: lignes.filter((ligne) => !ligne.maintenant) },
-  ];
+  // Chaque ligne porte son état, en couleur : ce qui est possible d'abord, puis le reste.
+  const trier = (lignes) => lignes
+    .map((ligne) => ({ ...ligne, etat: etatLigne(ligne) }))
+    .sort((a, b) => ORDRE_ETATS.indexOf(a.etat.cle) - ORDRE_ETATS.indexOf(b.etat.cle));
   const blocs = [
-    ...(canManageHr ? [{ cle: 'operations', titre: 'Opérations', aide: 'Décision déjà signée. Une date à venir la programme.', groupes: grouper(actions) }] : []),
-    { cle: 'demandes', titre: 'Demandes', aide: 'Lettre à faire signer.', groupes: grouper(demandes) },
+    ...(canManageHr ? [{ cle: 'operations', titre: 'Opérations', aide: 'Décision déjà signée. Une date à venir la programme.', lignes: trier(actions) }] : []),
+    { cle: 'demandes', titre: 'Demandes', aide: 'Lettre à faire signer.', lignes: trier(demandes) },
   ];
 
   // Un agent parti (retraite comprise) n'a plus d'opération ni de demande de carrière.
@@ -367,16 +379,16 @@ export default function ActionsCarriere({
         </div>
       </div>
 
-      {bloc.groupes.map((groupe) => groupe.lignes.length > 0 && (
-        <div className="actions-carriere-groupe" key={groupe.titre}>
-          <p className={`actions-carriere-libelle${groupe.venir ? ' is-venir' : ''}`}>{groupe.titre}</p>
-          {groupe.lignes.map((action) => {
+      {bloc.lignes.length > 0 && (
+        <div className="actions-carriere-groupe">
+          {bloc.lignes.map((action) => {
             const Icone = action.icone;
+            const venir = !['disponible', 'en-cours'].includes(action.etat.cle);
             return (
               <button
                 key={action.nom || action.code}
                 type="button"
-                className={`action-directe${groupe.venir ? ' is-venir' : ''}${action.actif ? ' is-actif' : ''}`}
+                className={`action-directe${venir ? ' is-venir' : ''}${action.actif ? ' is-actif' : ''}`}
                 onClick={action.onClick}
                 disabled={action.desactive}
                 title={action.aide}
@@ -387,12 +399,13 @@ export default function ActionsCarriere({
                   <strong>{action.titre}</strong>
                   <small>{action.detail}</small>
                 </span>
+                <span className={`action-etat is-${action.etat.cle}`}>{action.etat.libelle}</span>
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
             );
           })}
         </div>
-      ))}
+      )}
     </section>
     ))}
 

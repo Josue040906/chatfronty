@@ -4710,6 +4710,13 @@ body { font-size: 14px; line-height: 1.43; }
 .action-directe-texte strong { color: var(--color-text); font-size: 14px; font-weight: 500; }
 .action-directe-texte small { color: var(--color-text-muted); font-size: 12px; }
 .action-directe > svg { color: var(--color-text-pale); }
+/* L'état de chaque opération ou demande, en clair et en couleur. */
+.action-etat { flex: none; padding: 2px 8px; border-radius: 999px; font: 500 11px/16px var(--font-ui); white-space: nowrap; }
+.action-etat.is-disponible { background: var(--color-success-soft); color: var(--color-success); }
+.action-etat.is-en-cours { background: var(--color-info-soft); color: var(--color-info); }
+.action-etat:is(.is-bientot, .is-programmee) { background: var(--color-accent-soft); color: var(--color-accent-strong); }
+.action-etat.is-gelee { background: var(--color-danger-soft); color: var(--color-danger); }
+.action-etat.is-indisponible { background: var(--color-surface-sunken); color: var(--color-text-muted); }
 .actions-carriere-vide svg { flex: none; }
 
 /* --- Fiche agent --- */
