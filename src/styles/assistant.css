@@ -1194,6 +1194,16 @@
   .assistant-floating-button { transition: none; }
 }
 
+/* Une question restée sans réponse : dit sobrement, sans points qui tournent. */
+.assistant-sans-reponse {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 2px solid var(--color-accent);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
 /* Sous une réponse : copier, et redemander la dernière. */
 .assistant-message-tools { display: flex; gap: 4px; margin-top: 2px; }
 .assistant-message-tools button {

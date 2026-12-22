@@ -55,7 +55,17 @@ export default function LocaliteField({
         if (cancelled) return;
         setRegions(regionData);
 
-        if (!detail) return;
+        if (!detail) {
+          // Les adresses se limitent à Antananarivo et ses environs : une seule
+          // région, choisie d'office, et l'on commence par le district.
+          if (regionData.length === 1) {
+            const districtData = await getDistricts(regionData[0].id);
+            if (cancelled) return;
+            setDistricts(districtData);
+            setSelection((current) => ({ ...current, regionId: String(regionData[0].id) }));
+          }
+          return;
+        }
 
         const path = detail.cheminAdministratif;
         const region = findByLevel(path, 'REGION');
@@ -272,7 +282,7 @@ export default function LocaliteField({
           ? 'Chargement des localités…'
           : 'Choisissez une commune, puis un quartier/fokontany si disponible.'}
       </p>
-      {!initialSelectedId && currentAddress && !selection.regionId && (
+      {!initialSelectedId && currentAddress && !selection.districtId && (
         <p className="localite-field-hint">
           L’adresse actuelle (« {currentAddress} ») n’est pas liée au
           référentiel; elle sera conservée tant qu’aucune localité n’est

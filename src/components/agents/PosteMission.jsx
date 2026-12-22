@@ -1,4 +1,3 @@
-import { MapPin } from 'lucide-react';
 
 /**
  * Ce que fait le poste d'un agent et l'endroit où il l'exerce, d'après les
@@ -6,7 +5,7 @@ import { MapPin } from 'lucide-react';
  * ce que fait sa division (ou son service, pour un poste rattaché au service).
  */
 export default function PosteMission({
-  poste, service, direction, division, descriptionPoste, descriptionService, descriptionDivision, lieuTravail,
+  poste, service, direction, division, descriptionPoste, descriptionService, descriptionDivision,
 }) {
   if (!poste) return null;
   const descriptionLieu = division ? descriptionDivision : descriptionService;
@@ -21,7 +20,6 @@ export default function PosteMission({
         {descriptionLieu && (
           <p className="poste-mission-direction">{division ? 'La division' : 'Le service'} : {descriptionLieu}</p>
         )}
-        {lieuTravail && <p className="poste-mission-lieu"><MapPin size={14} aria-hidden="true" />{lieuTravail}</p>}
       </div>
     </div>
   );

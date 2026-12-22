@@ -5,6 +5,7 @@ import SignataireChamp from '../documents/SignataireChamp';
 import PiecesOperation from '../carriere/PiecesOperation';
 import usePiecesOperation from '../../hooks/usePiecesOperation';
 import { isoToday } from '../../utils/documentCycle';
+import { avertissementCompteDepart } from '../../utils/compteAgent';
 
 // La retraite a son propre parcours (Carrière > Retraite, ou une demande de retraite).
 const MOTIFS_DEPART = [
@@ -93,6 +94,9 @@ export default function DepartAgent({ agent, onDone, onClose }) {
             </small>
           )}
         </label>
+        {avertissementCompteDepart(agent) && (
+          <p className="compte-avertissement" role="alert">{avertissementCompteDepart(agent)}</p>
+        )}
         <SignataireChamp value={signataire} onChange={setSignataire} disabled={envoi.running} />
         <PiecesOperation
           pieces={pieces.pieces}

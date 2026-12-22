@@ -56,11 +56,11 @@ describe('documentEffect', () => {
 
   it('shows only what a transfer changes', () => {
     const effet = documentEffect({ donnees: {
-      situationActuelle: { service: 'Paie', poste: 'Agent', lieuTravail: 'Antananarivo' },
-      situationDemandee: { lieuTravail: 'Toamasina' },
+      situationActuelle: { service: 'Paie', poste: 'Agent' },
+      situationDemandee: { poste: 'Chef' },
     } }, 'MUTATION');
-    expect(effet.avant).toEqual(['Lieu : Antananarivo']);
-    expect(effet.apres).toEqual(['Lieu : Toamasina']);
+    expect(effet.avant).toEqual(['Poste : Agent']);
+    expect(effet.apres).toEqual(['Poste : Chef']);
   });
 });
 

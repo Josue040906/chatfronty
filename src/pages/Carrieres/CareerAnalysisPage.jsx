@@ -66,6 +66,7 @@ import { libelleDivision, libellePoste, posteReserve, trierPostes } from '../../
 import useDivisionPoste from '../../hooks/useDivisionPoste';
 import AgentPresence from '../../components/agents/AgentPresence';
 import { getServices } from '../../api/services';
+import { avertissementCompteMutation } from '../../utils/compteAgent';
 
 const EMPTY_DIPLOMA_FORM = {
   niveauId: '',
@@ -80,7 +81,6 @@ const EMPTY_ASSIGNMENT_FORM = {
   serviceId: '',
   posteId: '',
   dateEffet: todayInputValue(),
-  lieuTravail: '',
   observation: '',
 };
 
@@ -709,7 +709,6 @@ export default function CareerAnalysisPage({ user }) {
         serviceId: assignmentForm.serviceId,
         posteId: assignmentForm.posteId,
         dateEffet: assignmentForm.dateEffet,
-        lieuTravail: assignmentForm.lieuTravail,
         observation: assignmentForm.observation,
         ...acte,
       });
@@ -953,7 +952,7 @@ export default function CareerAnalysisPage({ user }) {
             <p className="rf-eyebrow career-hero-eyebrow">Analyse de carrière</p>
             <h1><span>{agent.prenom}</span> {agent.nom}</h1>
             <p className="career-hero-poste">
-              {[agent.poste || 'Poste non renseigné', agent.division || agent.service, agent.lieu_travail].filter(Boolean).join(' · ')}
+              {[agent.poste || 'Poste non renseigné', agent.division || agent.service].filter(Boolean).join(' · ')}
             </p>
           </div>
           <div className="career-hero-cote">
@@ -1015,6 +1014,15 @@ export default function CareerAnalysisPage({ user }) {
             <AgentPresence agent={agent} /> Sa carrière s’arrête à cette date : plus aucune situation n’est en cours.
             {history.length > 0 ? ' Son parcours reste consultable ci-dessous.' : ''}
           </p>
+          {/* Après l'effet, les pièces de la retraite ou du départ se suivent ici. */}
+          {canManageHr && (agent.date_retraite || agent.date_depart) && (() => {
+            const operation = agent.date_retraite ? 'RETRAITE' : 'DEPART';
+            const dateEffet = String(agent.date_retraite || agent.date_depart).slice(0, 10);
+            return (
+              <BoutonPieces manquantes={piecesIncompletes.manquantes(operation, dateEffet)}
+                onClick={() => setDossierPieces({ operation, dateEffet })} />
+            );
+          })()}
         </section>
       ) : (
         <section className="career-empty-analysis">
@@ -1102,7 +1110,12 @@ export default function CareerAnalysisPage({ user }) {
                       <strong>Catégorie {item.categorie_avant || '—'} → {item.categorie_apres || '—'}</strong>
                       <span>{formatDate(item.date_effet)}</span>
                     </div>
-                    <p>{item.activite_description || 'Reclassement enregistré'}</p>
+                    <p>
+                      {[
+                        item.diplome && `Selon le diplôme ${item.diplome}`,
+                        item.grade_avant && item.grade_apres && `${item.grade_avant} → ${item.grade_apres}`,
+                      ].filter(Boolean).join(' · ') || 'Reclassement enregistré'}
+                    </p>
                     {canManageHr && (
                       <BoutonPieces manquantes={piecesIncompletes.manquantes('RECLASSEMENT', item.date_effet)}
                         onClick={() => setDossierPieces({ operation: 'RECLASSEMENT', dateEffet: item.date_effet })} />
@@ -1243,8 +1256,13 @@ export default function CareerAnalysisPage({ user }) {
               <form className="career-form" onSubmit={handleAssignmentSave}>
                 <div className="fenetre-corps">
                 <p className="career-form-note">
-                  Choisissez le service et un poste qui lui appartient. Si le lieu de travail reste vide, celui de l’agent sera conservé.
+                  Choisissez le service et un poste qui lui appartient.
                 </p>
+                {avertissementCompteMutation(agent, assignmentForm.serviceId) && (
+                  <p className="compte-avertissement" role="alert">
+                    {avertissementCompteMutation(agent, assignmentForm.serviceId)}
+                  </p>
+                )}
                 {assignmentOptionsLoading && !assignmentServices.length
                   ? <p>Chargement des services…</p>
                   : (
@@ -1314,17 +1332,6 @@ export default function CareerAnalysisPage({ user }) {
                           onChange={(event) => setAssignmentForm((current) => ({
                             ...current,
                             dateEffet: event.target.value,
-                          }))}
-                          disabled={saving}
-                        />
-                      </label>
-                      <label>Lieu de travail (facultatif)
-                        <VilleField
-                          id="career-mutation-lieu-travail"
-                          value={assignmentForm.lieuTravail}
-                          onChange={(event) => setAssignmentForm((current) => ({
-                            ...current,
-                            lieuTravail: event.target.value,
                           }))}
                           disabled={saving}
                         />

@@ -78,7 +78,6 @@ export async function createAgent(data) {
     echelonId: data.echelonId
       ? Number(data.echelonId)
       : null,
-    lieuTravail: data.lieuTravail || null,
     photo: '',
   });
 }
@@ -117,7 +116,6 @@ export async function updateAgentAssignment(id, data) {
       acteurId: data.acteurId ? Number(data.acteurId) : null,
       posteId: Number(data.posteId),
       serviceId: Number(data.serviceId),
-      lieuTravail: data.lieuTravail?.trim() || null,
       dateEffet: data.dateEffet,
       signataire: data.signataire?.trim() || null,
       observation: data.observation?.trim() || null,

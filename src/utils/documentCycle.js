@@ -126,7 +126,6 @@ function situationAffectation(situation) {
     ['Service', situation.service],
     ['Division', situation.division],
     ['Poste', situation.poste],
-    ['Lieu', situation.lieuTravail],
   ].filter(([, valeur]) => valeur);
 }
 

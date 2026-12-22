@@ -385,7 +385,7 @@ function isRequestedSelection(toolResults) {
 export function buildBandyReply(response) {
   const prepared = getPreparedActions(response?.actions);
   const confirmations = getConfirmationActions(response?.actions);
-  const found = getNavigableAgents(response?.toolResults);
+  const found = getNavigableAgents(response?.toolResults, response?.message);
   const proposed = getNavigationActions(response?.actions, found);
   // Les vues accompagnent un résultat : elles ne remplacent pas les cartes d'agents.
   const views = getNavigationActions(response?.actions, found, ['VIEW'])

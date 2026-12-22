@@ -1,3 +1,5 @@
+import { lireSessionBrute } from '../utils/sessionStore';
+
 export const API_BASE_URL = (
   import.meta.env.VITE_API_URL || 'http://localhost:8080'
 ).replace(/\/+$/, '');
@@ -7,7 +9,7 @@ export const BANDY_API_URL = (
 ).replace(/\/+$/, '');
 
 export function getAuthHeaders() {
-  const storedUser = localStorage.getItem('user');
+  const storedUser = lireSessionBrute();
   if (!storedUser) {
     return {};
   }

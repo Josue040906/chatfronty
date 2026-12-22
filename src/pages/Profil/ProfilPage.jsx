@@ -501,7 +501,6 @@ export default function ProfilPage({ user, onUserUpdated }) {
                 ['Service', profil.service],
                 ['Division', profil.division],
                 ['Poste', profil.poste],
-                ['Lieu de travail', profil.lieu_travail],
               ].map(([label, valeur, code]) => (
                 <div key={label}><dt>{label}</dt><dd className={code ? 'is-code' : undefined}>{valeur ?? '—'}</dd></div>
               ))}

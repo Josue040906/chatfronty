@@ -19,6 +19,7 @@ import { getCompetencesConnues, saveProfilComplementaire } from '../../api/profi
 import { PROFIL_VIDE, estVide, fusionnerProposition, lirePropositionComplement, versApi } from '../../utils/profilComplementaire';
 import { applyPrefill, prefillClass } from '../../utils/bandyPrefill';
 import { erreurCin, erreurDatePassee, erreurEmail, erreurMatricule, erreurNom } from '../../utils/validationAgent';
+import { isoToday } from '../../utils/documentCycle';
 import Fenetre from '../../components/ui/Fenetre';
 import TypeEmploiBadge from '../../components/agents/TypeEmploiBadge';
 import { getGrilleIndiciaire, getParcoursGrades } from '../../api/parcours';
@@ -50,7 +51,6 @@ const EMPTY_FORM = {
   typeEmploiId: '',
   categorieId: '',
   echelonId: '',
-  lieuTravail: '',
 };
 
 export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill = null }) {
@@ -317,7 +317,8 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
   // L'âge minimum à l'embauche (donnée du type d'emploi) borne les deux dates ; l'API reste juge.
   const agesMinimum = typesEmploi.map((type) => Number(type.age_minimum_embauche)).filter((age) => age > 0);
   const ageMinimum = Number(typeChoisi?.age_minimum_embauche) || (agesMinimum.length ? Math.min(...agesMinimum) : 0);
-  const aujourdhui = new Date().toISOString().slice(0, 10);
+  // Le jour local (Madagascar) : en UTC, entre minuit et 3 h, ce serait encore la veille.
+  const aujourdhui = isoToday();
   const decalerAnnees = (iso, annees) => (iso ? `${Number(iso.slice(0, 4)) + annees}${iso.slice(4, 10)}` : undefined);
   const embaucheMin = ageMinimum ? decalerAnnees(form.dateNaissance, ageMinimum) : undefined;
   const naissanceMax = ageMinimum ? decalerAnnees(form.dateEmbauche || aujourdhui, -ageMinimum) : aujourdhui;
@@ -669,15 +670,6 @@ export default function CreateAgentModal({ acteurId, onClose, onCreated, prefill
                   {!erreur('dateEmbauche') && ageMinimum > 0 && (
                     <small className="rf-hint">Au moins {ageMinimum} ans à l’embauche.</small>
                   )}
-                </label>
-                <label className={prefillClass('rf-field', 'lieuTravail', prefilled)}>
-                  <span className="rf-label">Lieu de travail</span>
-                  <VilleField
-                    id="lieuTravail"
-                    name="lieuTravail"
-                    value={form.lieuTravail}
-                    onChange={handleChange}
-                  />
                 </label>
                 <label className={prefillClass('rf-field', 'typeEmploiId', prefilled)}>
                   <span className="rf-label">Type d’emploi</span>

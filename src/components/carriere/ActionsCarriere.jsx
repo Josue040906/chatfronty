@@ -24,6 +24,7 @@ import {
 import { appliquerDocument, getDemandesAgent } from '../../api/documents';
 import { formatJour, formatJours, isoToday, joursJusqua, messageAccord } from '../../utils/documentCycle';
 import AnnulerDemande from '../documents/AnnulerDemande';
+import { gelPar } from '../../utils/gelOperations';
 import Fenetre from '../ui/Fenetre';
 import ReponseDemande from '../documents/ReponseDemande';
 import SignataireChamp from '../documents/SignataireChamp';
@@ -36,6 +37,7 @@ import DossierPieces from './DossierPieces';
 import EchangePostes from './EchangePostes';
 import usePiecesOperation from '../../hooks/usePiecesOperation';
 import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
+import { avertissementCompteDepart } from '../../utils/compteAgent';
 
 /** Le jour où la durée minimale dans l'échelon actuel est atteinte, s'il est connu. */
 function dateAvancementPossible(analysis) {
@@ -255,6 +257,13 @@ export default function ActionsCarriere({
     };
   };
 
+  // Une demande ouverte d'un autre type peut geler l'opération (même règle que l'API).
+  const viaGel = (action) => {
+    const code = action.nom.toUpperCase();
+    const gel = demandeEnCours(code) ? null : gelPar(code, ouvertes);
+    return gel ? { ...action, detail: gel.detail, aide: gel.aide, pret: false, desactive: true, gelee: true } : action;
+  };
+
   // Une opération déjà programmée attend son jour : son bouton le dit, sans décision en double.
   const decisionProgrammee = (code) => programmees.find((decision) => decision.type_code === code
     || (code === 'RETRAITE' && decision.type_code === 'DEPART'));
@@ -276,7 +285,7 @@ export default function ActionsCarriere({
       pret: avancementPret, desactive: sansSuite, onClick: onAvancement, visible: !dejaRetraite,
     }),
     viaDemande('MUTATION', {
-      nom: 'mutation', titre: 'Mutation', icone: ArrowLeftRight, detail: 'Service, poste ou lieu',
+      nom: 'mutation', titre: 'Mutation', icone: ArrowLeftRight, detail: 'Service ou poste',
       onClick: onMutation, visible: !dejaRetraite,
     }),
     viaDemande('RECLASSEMENT', {
@@ -302,9 +311,9 @@ export default function ActionsCarriere({
       pret: retraite?.possible && !dejaRetraite, desactive: !retraite?.datePossible || dejaRetraite,
       onClick: () => ouvrir('retraite'), visible: true, actif: ouvert === 'retraite',
     }),
-  ].filter((action) => action.visible).map((action) => ({
+  ].filter((action) => action.visible).map(viaGel).map((action) => ({
     ...viaDecision(action.nom.toUpperCase(), action),
-    maintenant: Boolean(action.pret) || ['mutation', 'reclassement'].includes(action.nom),
+    maintenant: !action.gelee && (Boolean(action.pret) || ['mutation', 'reclassement'].includes(action.nom)),
   }));
 
   const demandes = [
@@ -456,6 +465,9 @@ export default function ActionsCarriere({
             L’affectation et la période de carrière en cours se ferment à la date d’effet. Une date à venir est
             programmée et s’applique seule ce jour-là.
           </p>
+          {avertissementCompteDepart(agent) && (
+            <p className="compte-avertissement" role="alert">{avertissementCompteDepart(agent)}</p>
+          )}
           <label className="rf-field">
             <span className="rf-label">Date d’effet</span>
             <input type="date" value={dateDepart} min={premierJour(retraite?.datePossible, today)}

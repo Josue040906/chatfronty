@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../api/client';
 import { getProfil } from '../api/profil';
+import { adopterSession, ecrireSession, effacerSession } from '../utils/sessionStore';
 
 const getStoredUser = () => {
-  const savedUser = localStorage.getItem('user');
+  const savedUser = adopterSession();
 
   if (!savedUser) {
     return null;
@@ -12,13 +13,13 @@ const getStoredUser = () => {
   try {
     const utilisateur = JSON.parse(savedUser);
     if (!utilisateur?.accessToken) {
-      localStorage.removeItem('user');
+      effacerSession();
       return null;
     }
     return utilisateur;
   } catch (error) {
     console.error('Failed to parse stored user', error);
-    localStorage.removeItem('user');
+    effacerSession();
     return null;
   }
 };
@@ -28,7 +29,7 @@ export function useAuth() {
 
   useEffect(() => {
     const expireSession = () => {
-      localStorage.removeItem('user');
+      effacerSession();
       setUser(null);
     };
 
@@ -63,7 +64,7 @@ export function useAuth() {
             photo: profile.photo || '',
           };
 
-          localStorage.setItem('user', JSON.stringify(updatedUser));
+          ecrireSession(updatedUser);
           return updatedUser;
         });
       } catch (error) {
@@ -132,10 +133,7 @@ export function useAuth() {
         direction: utilisateur.direction,
       };
 
-      localStorage.setItem(
-        'user',
-        JSON.stringify(connectedUser)
-      );
+      ecrireSession(connectedUser, { connexion: true });
 
       setUser(connectedUser);
 
@@ -163,12 +161,12 @@ export function useAuth() {
       ...updates,
     };
 
-    localStorage.setItem('user', JSON.stringify(updatedUser));
+    ecrireSession(updatedUser);
     setUser(updatedUser);
   };
 
   const logout = async () => {
-    localStorage.removeItem('user');
+    effacerSession();
     setUser(null);
   };
 

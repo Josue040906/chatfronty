@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
@@ -143,6 +143,26 @@ function texteDeLaQuestion(contenu) {
 }
 
 /**
+ * Une question restée sans réponse (tour interrompu, délai dépassé, réponse
+ * vide) : on le dit, et la dernière peut être reposée.
+ */
+function SansReponse({ onRetry }) {
+  return (
+    <>
+      <p className="assistant-sans-reponse">Pas de réponse : Band’IAkam n’a pas terminé ce tour.</p>
+      {onRetry && (
+        <div className="assistant-message-tools">
+          <button type="button" onClick={onRetry} aria-label="Reposer la même question" title="Reposer la question">
+            <RotateCcw size={14} aria-hidden="true" />
+            <span>Reposer la question</span>
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
  * Sous une réponse terminée : la copier, et pour la dernière, la redemander
  * (la même question repart, Band'IAkam répond à nouveau).
  */
@@ -191,7 +211,11 @@ const AssistantMessage = memo(function AssistantMessage({ item, onOpenRoute, onS
           <div className="assistant-message-content">{item.content}</div>
         ) : !item.statistics && !item.agents?.length && !item.navigation?.length
           && !item.prepared?.length && !item.confirmations?.length && (
-          <span className="assistant-typing" role="status" aria-label="Band’IAkam écrit"><i /><i /><i /></span>
+          // Les points ne valent que pour la réponse qu'on attend vraiment :
+          // une réponse terminée sans rien le dit, au lieu de « écrire » sans fin.
+          enCours
+            ? <span className="assistant-typing" role="status" aria-label="Band’IAkam écrit"><i /><i /><i /></span>
+            : <SansReponse onRetry={onRetry} />
         )}
         {item.statistics && (
           <div className="assistant-stats">
@@ -1421,17 +1445,36 @@ export default function AssistantFloating({ user }) {
                   {messages.map((item, index) => {
                     const derniere = index === messages.length - 1 && item.role === 'assistant';
                     const question = derniere ? texteDeLaQuestion(messages[index - 1]?.content) : '';
+                    // Une question suivie d'une autre question, ou la dernière quand plus
+                    // rien n'est attendu, n'a pas eu de réponse : la bulle le dit.
+                    const suivante = messages[index + 1];
+                    const sansReponse = item.role === 'user' && (suivante
+                      ? suivante.role === 'user'
+                      : !loading && !pendingInitialMessage && !failedSend);
+                    const reposable = sansReponse && !suivante && !archivedConversation
+                      && texteDeLaQuestion(item.content);
                     return (
-                      <AssistantMessage
-                        key={item.id}
-                        item={item}
-                        onOpenRoute={openRoute}
-                        onSettle={settleConfirmation}
-                        enCours={derniere && loading}
-                        onRetry={derniere && question && !loading && !failedSend && !archivedConversation
-                          ? () => void handleSend(undefined, question)
-                          : undefined}
-                      />
+                      <Fragment key={item.id}>
+                        <AssistantMessage
+                          item={item}
+                          onOpenRoute={openRoute}
+                          onSettle={settleConfirmation}
+                          enCours={derniere && loading}
+                          onRetry={derniere && question && !loading && !failedSend && !archivedConversation
+                            ? () => void handleSend(undefined, question)
+                            : undefined}
+                        />
+                        {sansReponse && (
+                          <div className="assistant-message assistant-message-bot">
+                            <BandyMark small />
+                            <div className="assistant-message-body">
+                              <SansReponse onRetry={reposable
+                                ? () => void handleSend(undefined, texteDeLaQuestion(item.content))
+                                : undefined} />
+                            </div>
+                          </div>
+                        )}
+                      </Fragment>
                     );
                   })}
                   {pendingInitialMessage && (

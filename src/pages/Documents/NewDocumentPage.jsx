@@ -17,7 +17,6 @@ import {
   getDocumentTypes,
 } from '../../api/documents';
 import Combobox from '../../components/ui/Combobox';
-import VilleField from '../../components/forms/VilleField';
 import useValidationImmediate from '../../hooks/useValidationImmediate';
 import { getPostesByService } from '../../api/postes';
 import { libelleDivision, libellePoste, placePourAgent, posteReserve, trierPostes } from '../../utils/postes';
@@ -27,6 +26,7 @@ import {
   getAvancementProposal, getConges, getPremierJourConge, getReclassementProposal, getRetraiteAnalyse, getTitularisation,
 } from '../../api/carrieres';
 import { formatJour, formatJours, joursConge } from '../../utils/documentCycle';
+import { avertissementCompteDepart, avertissementCompteMutation } from '../../utils/compteAgent';
 
 /** La fonction à laquelle ce type de demande s'adresse par défaut (réglée dans l'administration). */
 function destinataireParDefaut(types, typeId) {
@@ -61,7 +61,6 @@ function documentRequest(formData, type) {
             directionSouhaiteeId: formData.directionSouhaiteeId ? Number(formData.directionSouhaiteeId) : null,
             serviceSouhaiteId: formData.serviceSouhaiteId ? Number(formData.serviceSouhaiteId) : null,
             posteSouhaiteId: formData.posteSouhaiteId ? Number(formData.posteSouhaiteId) : null,
-            lieuTravailSouhaite: formData.lieuTravailSouhaite.trim() || null,
             dateEffetSouhaitee: formData.dateEffetSouhaitee || null,
             motif,
           }
@@ -134,7 +133,6 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
     directionSouhaiteeId: '',
     serviceSouhaiteId: '',
     posteSouhaiteId: '',
-    lieuTravailSouhaite: '',
     dateEffetSouhaitee: '',
     dateDepartSouhaitee: '',
   }, readPrefill(etatRecu)));
@@ -210,10 +208,8 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   const selectedAgent = agents.find(
     (agent) => String(agent.id) === formData.employeId
   );
-  // Vers un autre service, une affectation exige un poste (règle de l'API, vérifiée dès la demande).
-  const posteObligatoire = isMutationRequest
-    && Boolean(formData.serviceSouhaiteId)
-    && String(formData.serviceSouhaiteId) !== String(selectedAgent?.service_id ?? '');
+  // Une affectation, c'est un poste : une mutation sans poste ne changerait rien.
+  const posteObligatoire = isMutationRequest;
   const aVenir = isAdvancementRequest || isMutationRequest || isTitularisationRequest || isReclassementRequest;
   // Mutation vers un poste complet dont un titulaire part : pas avant son départ.
   const posteVise = isMutationRequest ? postes.find((poste) => String(poste.id) === formData.posteSouhaiteId) : null;
@@ -246,7 +242,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
       && (!v.dateDepartSouhaitee || v.dateDepartSouhaitee < todayInputValue())
       ? 'Indiquez une date de départ à venir.' : ''),
     posteSouhaiteId: (v) => (posteObligatoire && !v.posteSouhaiteId
-      ? 'Précisez le poste souhaité dans le nouveau service : une affectation exige un poste.' : ''),
+      ? 'Choisissez le poste souhaité.' : ''),
     motif: (v) => (isMutationRequest && !v.motif.trim() ? 'Le motif de la mutation est obligatoire.' : ''),
   };
   const { erreur, verifier, champProps } = useValidationImmediate(formData, regles);
@@ -502,18 +498,8 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
     }
 
     if (isMutationRequest) {
-      if (
-        !formData.directionSouhaiteeId &&
-        !formData.serviceSouhaiteId &&
-        !formData.posteSouhaiteId &&
-        !formData.lieuTravailSouhaite.trim()
-      ) {
-        setError('Indiquez au moins un élément de la situation souhaitée.');
-        return;
-      }
-
-      if (formData.directionSouhaiteeId && !formData.serviceSouhaiteId && !formData.lieuTravailSouhaite.trim()) {
-        setError('Précisez le service et le poste souhaités : une direction seule ne suffit pas.');
+      if (!formData.posteSouhaiteId) {
+        setError('Choisissez le service et le poste souhaités.');
         return;
       }
     }
@@ -910,6 +896,9 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
                     </span>
                   </div>
                 )}
+                {avertissementCompteDepart(selectedAgent) && (
+                  <p className="compte-avertissement" role="alert">{avertissementCompteDepart(selectedAgent)}</p>
+                )}
               </>
             )}
 
@@ -1003,21 +992,15 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
                   {aide('posteSouhaiteId')}
                   {posteObligatoire && (
                     <small id="posteSouhaiteId-aide">
-                      Obligatoire : dans un autre service, l’affectation exige un poste.
+                      Obligatoire : une affectation, c’est un poste.
                     </small>
                   )}
                 </div>
-                <div className={prefillClass('rf-field', 'lieuTravailSouhaite', prefilled)}>
-                  <label htmlFor="lieuTravailSouhaite">Lieu de travail souhaité</label>
-                  <VilleField
-                    id="lieuTravailSouhaite"
-                    name="lieuTravailSouhaite"
-                    value={formData.lieuTravailSouhaite}
-                    onChange={handleChange}
-                    placeholder="Ne pas préciser (lieu actuel)"
-                    disabled={saving}
-                  />
-                </div>
+                {avertissementCompteMutation(selectedAgent, formData.serviceSouhaiteId) && (
+                  <p className="compte-avertissement" role="alert">
+                    {avertissementCompteMutation(selectedAgent, formData.serviceSouhaiteId)}
+                  </p>
+                )}
               </>
             )}
           </div>

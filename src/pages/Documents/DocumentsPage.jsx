@@ -18,7 +18,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { getAgents } from '../../api/agents';
 import useUrlFilter from '../../hooks/useUrlFilter';
@@ -45,8 +45,6 @@ import {
 import { DemandeEffet, DemandeFrise } from '../../components/documents/DemandeSuivi';
 import ReponseDemande from '../../components/documents/ReponseDemande';
 import NewDocumentPage from './NewDocumentPage';
-import BoutonPieces from '../../components/carriere/BoutonPieces';
-import DossierPieces from '../../components/carriere/DossierPieces';
 
 import AnnulerDemande from '../../components/documents/AnnulerDemande';
 import { useToast } from '../../components/ui/toastContext';
@@ -160,7 +158,6 @@ function DocumentDonnees({ document, type }) {
                 ['Direction', situation.direction],
                 ['Service', situation.service],
                 ['Poste', situation.poste],
-                ['Lieu', situation.lieuTravail],
               ];
               display = fields
                 .filter(([, fieldValue]) => fieldValue)
@@ -245,7 +242,6 @@ export default function DocumentsPage({ user }) {
   // La fenêtre « Nouvelle demande », ouverte sans quitter la liste.
   const [nouvelle, setNouvelle] = useState(false);
   // Le dossier de pièces d'une demande acceptée, ouvert depuis son volet.
-  const [dossierPieces, setDossierPieces] = useState(null);
   const demandeCreeeOuverte = useRef(false);
 
   useEffect(() => {
@@ -771,10 +767,13 @@ export default function DocumentsPage({ user }) {
             </details>
 
             <PieceScanneeLinks cibleType="DOCUMENT" cibleId={selectedDocument.id} />
-            {/* Une demande acceptée est une opération : ses pièces justificatives se suivent ici. */}
             {['ACCEPTE', 'APPLIQUE'].includes(selectedDocument.statut) && OPERATIONS_PIECES.includes(selectedType?.code)
-              && selectedDocument.dateEffet && (
-              <BoutonPieces onClick={() => setDossierPieces(selectedDocument)} />
+              && selectedDocument.employeId && (
+              // Les pièces justificatives d'une opération se suivent à un seul endroit : la carrière de l'agent.
+              <p className="rf-note">
+                Ses pièces justificatives se suivent dans{' '}
+                <Link to={`/carrieres/${selectedDocument.employeId}/analyse`}>la carrière de l’agent</Link>.
+              </p>
             )}
 
             {!canOpenPdf(selectedType) && (
@@ -913,16 +912,6 @@ export default function DocumentsPage({ user }) {
           </aside>
         )}
       </div>
-      {dossierPieces && (
-        <DossierPieces
-          employeId={dossierPieces.employeId}
-          agentNom={`${getAgentName(dossierPieces)} · ${dossierPieces.referenceDocument || ''}`}
-          operation={types.find((type) => String(type.id) === String(dossierPieces.typeDocumentId))?.code || selectedType?.code}
-          dateEffet={String(dossierPieces.dateEffet).slice(0, 10)}
-          origine={{ documentId: dossierPieces.id }}
-          onClose={() => setDossierPieces(null)}
-        />
-      )}
       {nouvelle && (
         <NewDocumentPage enFenetre onClose={() => setNouvelle(false)} onCreee={demandeAjoutee} />
       )}

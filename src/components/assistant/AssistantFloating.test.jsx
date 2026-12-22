@@ -88,6 +88,28 @@ describe('getNavigableAgents', () => {
     expect(shown([null, null])).toEqual([null, null]);
   });
 
+  it('ne montre un candidat approché que si la réponse le retient en le nommant', () => {
+    // Cas réel : le CV d'Hanitra Mirana Razafindrakoto, pas encore enregistrée ;
+    // la recherche avait trouvé une homonyme, Voahangy RAZAFINDRAKOTO.
+    const recherche = [{
+      name: 'search_agents',
+      result: { agents: [{ id: 399, prenom: 'Voahangy', nom: 'RAZAFINDRAKOTO', score_correspondance: 0.62 }] },
+    }];
+    const noms = (reponse) => getNavigableAgents(recherche, reponse).map(({ name }) => name);
+
+    expect(noms('Hanitra Mirana Razafindrakoto n’est pas encore enregistrée dans SYGPERS.')).toEqual([]);
+    expect(noms('Une agente au nom proche existe : Voahangy Razafindrakoto.')).toEqual(['Voahangy RAZAFINDRAKOTO']);
+    expect(noms(undefined)).toEqual(['Voahangy RAZAFINDRAKOTO']);
+  });
+
+  it('montre toujours une correspondance exacte et les agents d’un filtre', () => {
+    const recherche = [{
+      name: 'search_agents',
+      result: { agents: [{ id: 3, prenom: 'Toky', nom: 'RAZAFINDRAIBE', score_correspondance: 1 }, { id: 4, prenom: 'Zo', nom: 'RABE' }] },
+    }];
+    expect(getNavigableAgents(recherche, 'Voici le résultat.').map(({ id }) => id)).toEqual(['3', '4']);
+  });
+
   it('does not invent a percentage when the backend score is missing or invalid', () => {
     const agents = getNavigableAgents([{
       name: 'search_agents',

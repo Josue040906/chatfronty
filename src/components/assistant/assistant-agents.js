@@ -46,7 +46,25 @@ function agentsExamines(toolResults) {
     .filter((id) => Number.isSafeInteger(id) && id > 0);
 }
 
-export function getNavigableAgents(toolResults) {
+function sansAccents(texte) {
+  return String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/** La réponse nomme l'agent : son nom et son premier prénom y figurent. */
+function nommeDans(reponse, agent) {
+  const nom = sansAccents(agent.nom).trim();
+  const prenom = sansAccents(agent.prenom).trim().split(/\s+/)[0] || '';
+  return Boolean(nom) && reponse.includes(nom) && (!prenom || reponse.includes(prenom));
+}
+
+/**
+ * Les agents à montrer en cartes sous la réponse. Un candidat approché (nom
+ * proche, sans correspondance exacte) n'est qu'une hypothèse de la recherche :
+ * quand la réponse est connue, il n'est montré que si Band'IAkam le retient en
+ * le nommant. Ainsi un homonyme écarté (« elle n'est pas encore enregistrée »)
+ * ne devient pas un lien vers la fiche d'un autre agent.
+ */
+export function getNavigableAgents(toolResults, reponse) {
   if (!Array.isArray(toolResults)) {
     return [];
   }
@@ -75,13 +93,19 @@ export function getNavigableAgents(toolResults) {
       const typeEmploi = typeof agent.type_emploi === 'string' ? agent.type_emploi : null;
       const meta = [agent.poste, agent.service]
         .filter((part) => typeof part === 'string' && part.trim());
+      const score = validScore(agent);
+      if (typeof reponse === 'string' && score !== null && score < EXACT_SCORE
+        && !nommeDans(sansAccents(reponse), agent)) {
+        continue;
+      }
+
       agents.set(agent.id, {
         id: String(agent.id),
         name,
         meta: meta.join(' · '),
         typeEmploi,
         reason: matchReason(agent, typeEmploi ? [...meta, typeEmploi] : meta),
-        score: validScore(agent),
+        score,
       });
     }
   }

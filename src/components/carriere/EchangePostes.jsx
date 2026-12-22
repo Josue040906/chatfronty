@@ -4,6 +4,7 @@ import Fenetre from '../ui/Fenetre';
 import SelecteurAgent from '../organisation/SelecteurAgent';
 import { creerEchangePostes, getDocumentTypes } from '../../api/documents';
 import { isoToday } from '../../utils/documentCycle';
+import { avertissementCompteMutation } from '../../utils/compteAgent';
 
 const nomDe = (agent) => [agent?.prenom, agent?.nom].filter(Boolean).join(' ');
 
@@ -36,8 +37,8 @@ function AgentChoisi({ agent, disabled, onRetirer }) {
  * connu (employeId) ; depuis la Gestion des postes, on choisit les deux.
  */
 export default function EchangePostes({ employeId, agentNom, agent, onDone, onCancel }) {
-  // Les deux mutations s'appliquent ensemble à une date à venir.
-  const [demain] = useState(() => isoToday(new Date(Date.now() + 86400000)));
+  // Les deux mutations s'appliquent ensemble à leur date : aujourd'hui ou plus tard.
+  const [aujourdhui] = useState(() => isoToday());
   const [premierChoisi, setPremierChoisi] = useState(null);
   const [autre, setAutre] = useState(null);
   const [form, setForm] = useState({ dateEffet: '', motif: 'Échange de postes', destinataire: '' });
@@ -138,10 +139,16 @@ export default function EchangePostes({ employeId, agentNom, agent, onDone, onCa
           celui de {nomPremier}{premier.poste ? ` (« ${premier.poste} »)` : ''}.
         </p>
       )}
+      {premier?.id && autre && [
+        avertissementCompteMutation(premier, autre.service_id),
+        avertissementCompteMutation(autre, premier.service_id),
+      ].filter(Boolean).map((texte) => (
+        <p key={texte} className="compte-avertissement" role="alert">{texte}</p>
+      ))}
 
       <label className="rf-field">
         <span className="rf-label">Date d’effet <b>*</b></span>
-        <input type="date" name="dateEffet" value={form.dateEffet} min={demain} onChange={changer} required />
+        <input type="date" name="dateEffet" value={form.dateEffet} min={aujourdhui} onChange={changer} required />
       </label>
       <label className="rf-field">
         <span className="rf-label">Motif <b>*</b></span>

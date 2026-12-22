@@ -1802,6 +1802,13 @@ button.rf-row {
 }
 .new-document-retraite strong { color: var(--color-text); }
 
+/* Avertissement : le compte SYGPERS d'un agent qui quitte le Service du Personnel sera fermé. */
+.compte-avertissement {
+  grid-column: 1 / -1; margin: 0; padding: 12px 14px; border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-danger); background: var(--color-danger-soft);
+  color: var(--color-text); font-size: 14px; line-height: 1.5;
+}
+
 /* ---------- Présence de l'agent et solde de congé ---------- */
 .agent-presence {
   display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-top: 4px;
@@ -4878,8 +4885,6 @@ body { font-size: 14px; line-height: 1.43; }
 .chefs-agent-ligne { display: flex; align-items: center; justify-content: flex-start; gap: 12px; }
 .chefs-agent-ligne .agent-lien { font-size: 14px; font-weight: 500; }
 .poste-mission { display: block; }
-.poste-mission-lieu { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--color-text); font-size: 12.5px; }
-.poste-mission-lieu svg { color: var(--color-text-muted); }
 
 /* --- Agents --- */
 .agents-aside-tete { position: relative; }

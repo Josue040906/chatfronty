@@ -40,7 +40,7 @@ import { applyPrefill, prefillClass, readPrefill, readPrefillScan } from '../../
 import { deposerPieceScannee } from '../../api/piecesScannees';
 import PieceScanneeLinks from '../../components/PieceScanneeLinks';
 import { useToast } from '../../components/ui/toastContext';
-import { formatJour } from '../../utils/documentCycle';
+import { formatJour, isoToday } from '../../utils/documentCycle';
 import { getRetraiteAnalyse } from '../../api/carrieres';
 import { nommerPage } from '../../utils/filAriane';
 import { ageAgent, delaiJusqua, dureeService, finDeService, formatCin, libelleDuree } from '../../utils/agentFaits';
@@ -530,7 +530,6 @@ export default function AgentProfilePage({ user }) {
                   descriptionPoste={agent.description_poste}
                   descriptionService={agent.description_service}
                   descriptionDivision={agent.description_division}
-                  lieuTravail={agent.lieu_travail}
                 />
               )}
               {items.length > 0 && <dl className="fiche-champs">
@@ -663,7 +662,7 @@ export default function AgentProfilePage({ user }) {
 
                 <div className={prefillClass('rf-field', 'dateNaissance', prefilled)}>
                   <label htmlFor="dateNaissance">Date de naissance</label>
-                  <input id="dateNaissance" name="dateNaissance" type="date" value={form.dateNaissance} max={new Date().toISOString().slice(0, 10)} onChange={handleChange} disabled={saving} />
+                  <input id="dateNaissance" name="dateNaissance" type="date" value={form.dateNaissance} max={isoToday()} onChange={handleChange} disabled={saving} />
                 </div>
 
                 <div className={prefillClass('rf-field rf-field-full', 'lieuNaissance', prefilled)}>
