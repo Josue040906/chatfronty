@@ -400,6 +400,17 @@ describe('getToolTrace', () => {
     ])).toEqual(['Activité des utilisateurs · 2 comptes', 'Activités de Faly RABE']);
   });
 
+  it('names the chief’s new read tools', () => {
+    expect(getToolTrace([
+      { name: 'get_pending_registrations', result: [{ user_id: 12 }] },
+      { name: 'get_agent_leaves', result: { solde: 17.5 } },
+      { name: 'list_scheduled_decisions', result: { value: [{ id: 7 }, { id: 9 }], Count: 2 } },
+    ])).toEqual(['Inscriptions en attente · 1', 'Congés · solde 17,5 j', 'Décisions programmées · 2']);
+    expect(getToolTrace([{ name: 'get_agent_leaves', result: {} }])).toEqual(['Congés']);
+    expect(buildBandyReply({ actions: [{ type: 'VIEW', tool: 'get_pending_registrations',
+      route: '/administration/demandes-inscription' }] }).navigation[0].label).toBe('Ouvrir les inscriptions');
+  });
+
   it('counts the frozen career operations it read', () => {
     expect(getToolTrace([{ name: 'get_career_operations', result: { operations: [
       { operation: 'AVANCEMENT', gel: null },

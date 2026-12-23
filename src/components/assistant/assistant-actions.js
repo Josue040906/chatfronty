@@ -4,6 +4,7 @@
 // de routes du front comme l'API restent juges des droits.
 
 import { getNavigableAgents } from './assistant-agents';
+import { formatJours } from '../../utils/documentCycle';
 
 // Une route interne de l'application : un seul « / » initial, sans schéma,
 // sans espace ni barre oblique inverse. Rien d'autre n'est jamais suivi.
@@ -18,6 +19,8 @@ const ROUTE_LABELS = [
   { pattern: /^\/activites$/, label: 'Ouvrir les activités' },
   { pattern: /^\/activites\/\d+$/, label: 'Ouvrir les activités de cet utilisateur' },
   { pattern: /^\/postes$/, label: 'Ouvrir la Gestion des postes' },
+  { pattern: /^\/pieces-manquantes$/, label: 'Ouvrir les pièces manquantes' },
+  { pattern: /^\/administration\/demandes-inscription$/, label: 'Ouvrir les inscriptions' },
 ];
 
 export function isInternalRoute(route) {
@@ -304,6 +307,14 @@ const TOOL_TRACES = {
   list_diploma_options: () => 'Référentiel des diplômes',
   simulate_career: () => 'Simulation de carrière',
   check_titularisation: () => 'Conditions de titularisation',
+  get_pending_registrations: (result) => (Array.isArray(result)
+    ? `Inscriptions en attente · ${result.length}` : 'Inscriptions en attente'),
+  get_agent_leaves: (result) => (Number.isFinite(Number(result?.solde)) && result?.solde !== null
+    ? `Congés · solde ${formatJours(result.solde)} j` : 'Congés'),
+  list_scheduled_decisions: (result) => {
+    const total = Array.isArray(result) ? result.length : result?.Count ?? result?.value?.length;
+    return Number.isSafeInteger(total) ? `Décisions programmées · ${total}` : 'Décisions programmées';
+  },
   get_career_operations: (result) => {
     const gelees = Array.isArray(result?.operations) ? result.operations.filter((etat) => etat?.gel).length : 0;
     return gelees > 0 ? `Opérations de carrière · ${plural(gelees, 'gelée')}` : 'Opérations de carrière';
