@@ -131,7 +131,7 @@ describe('getNavigationActions', () => {
       { type: 'NAVIGATE', tool: 'open_page', route: '/documents' },
     ])).toEqual([
       { route: '/agents/101', label: 'Ouvrir la fiche de l’agent' },
-      { route: '/activites', label: 'Ouvrir mes activités' },
+      { route: '/activites', label: 'Ouvrir les activités' },
       { route: '/documents', label: 'Ouvrir les documents' },
     ]);
   });
@@ -375,6 +375,13 @@ describe('getToolTrace', () => {
     ])).toEqual(['Recherche d’agents · 2 résultats', 'Fiche d’agent']);
     expect(getToolTrace([{ name: 'search_agents', result: { total: 1 } }])).toEqual(['Recherche d’agents · 1 résultat']);
     expect(getToolTrace(undefined)).toEqual([]);
+  });
+
+  it('names the activity of the users the chef consulted', () => {
+    expect(getToolTrace([
+      { name: 'get_users_activity', result: [{ utilisateur_id: 1 }, { utilisateur_id: 2 }] },
+      { name: 'get_user_activities', result: { prenom: 'Faly', nom: 'RABE', activites: [] } },
+    ])).toEqual(['Activité des utilisateurs · 2 comptes', 'Activités de Faly RABE']);
   });
 });
 

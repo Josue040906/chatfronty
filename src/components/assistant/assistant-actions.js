@@ -13,7 +13,9 @@ const ROUTE_LABELS = [
   { pattern: /^\/agents\/\d+$/, label: 'Ouvrir la fiche de l’agent' },
   { pattern: /^\/agents$/, label: 'Ouvrir la liste des agents' },
   { pattern: /^\/documents$/, label: 'Ouvrir les documents' },
-  { pattern: /^\/activites$/, label: 'Ouvrir mes activités' },
+  // Pour le chef, /activites montre les activités de tous les utilisateurs.
+  { pattern: /^\/activites$/, label: 'Ouvrir les activités' },
+  { pattern: /^\/activites\/\d+$/, label: 'Ouvrir les activités de cet utilisateur' },
   { pattern: /^\/postes$/, label: 'Ouvrir la Gestion des postes' },
 ];
 
@@ -283,6 +285,10 @@ const TOOL_TRACES = {
   get_agent_profile: () => 'Fiche d’agent',
   get_my_profile: () => 'Ton profil',
   get_my_activities: () => 'Tes activités',
+  get_users_activity: (result) => (Array.isArray(result)
+    ? `Activité des utilisateurs · ${plural(result.length, 'compte')}` : 'Activité des utilisateurs'),
+  get_user_activities: (result) => (result?.prenom || result?.nom
+    ? `Activités de ${[result.prenom, result.nom].filter(Boolean).join(' ')}` : 'Activités d’un utilisateur'),
   get_my_tasks: () => 'Le point du jour',
   get_organization_info: () => 'Organisation',
   list_documents: (result) => {
