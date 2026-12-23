@@ -1,39 +1,37 @@
-// Le gel des opérations directes par une demande ouverte d'un autre type,
-// même règle que l'API (DemandesOuvertes) :
-// avancement, reclassement et titularisation changent tous le grade et se
-// gèlent entre eux ; une demande de retraite gèle toute autre opération ;
-// une mutation ne gèle que les mutations (par sa propre demande), un congé rien.
-const GRADE = ['AVANCEMENT', 'RECLASSEMENT', 'TITULARISATION'];
+// Le gel d'une opération de carrière, tel que l'API le décide
+// (GET /api/carrieres/employes/{id}/operations, service ConcurrenceOperations) :
+// une opération engagée (demande ouverte ou décision programmée) gèle les
+// opérations incompatibles. Le front ne connaît pas la règle : il montre
+// seulement ce que l'API lui dit, avec la raison qu'elle donne.
 
 const NOMS = {
-  AVANCEMENT: 'd’avancement',
-  RECLASSEMENT: 'de reclassement',
-  TITULARISATION: 'de titularisation',
-  RETRAITE: 'de retraite',
+  AVANCEMENT: 'avancement',
+  RECLASSEMENT: 'reclassement',
+  TITULARISATION: 'titularisation',
+  MUTATION: 'mutation',
+  RETRAITE: 'retraite',
+  DEPART: 'départ',
+  CONGE: 'congé',
 };
 
-/** Les types de demande, autres que le sien, qui gèlent l'opération directe. */
-export function gelentAussi(code) {
-  if (GRADE.includes(code)) return [...GRADE.filter((autre) => autre !== code), 'RETRAITE'];
-  return code === 'RETRAITE' ? [] : ['RETRAITE'];
+const FEMININS = ['MUTATION', 'TITULARISATION', 'RETRAITE'];
+
+const JOUR = /^(\d{4})-(\d{2})-(\d{2})/;
+function jour(date) {
+  const m = JOUR.exec(String(date || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
-/**
- * La demande ouverte qui gèle l'opération directe `code`, avec la raison :
- * { demande, detail, aide }, ou null.
- */
-export function gelPar(code, ouvertes) {
-  for (const autre of gelentAussi(code)) {
-    const demande = (ouvertes || []).find((item) => item.type_document_code === autre);
-    if (demande) {
-      return {
-        demande,
-        detail: `Gelée : demande ${NOMS[autre]} ${demande.reference_document} en cours`,
-        aide: autre === 'RETRAITE'
-          ? 'Une demande de retraite en cours gèle toute autre opération : traitez-la ou annulez-la d’abord.'
-          : 'Cette demande change aussi le grade : traitez-la ou annulez-la d’abord.',
-      };
-    }
-  }
-  return null;
+/** Ce qui gèle l'opération `code` d'après l'état renvoyé par l'API, ou null. */
+export function gelDe(etats, code) {
+  return (Array.isArray(etats) ? etats : []).find((etat) => etat?.operation === code)?.gel || null;
+}
+
+/** La ligne courte sous le titre : « Gelée : demande DOC-12 (avancement) en cours ». */
+export function detailGel(gel) {
+  if (!gel) return '';
+  const nom = NOMS[gel.operation] || String(gel.operation || '').toLowerCase();
+  return gel.nature === 'DEMANDE'
+    ? `Gelée : demande ${gel.reference} (${nom}) en cours`
+    : `Gelée : ${nom} programmé${FEMININS.includes(gel.operation) ? 'e' : ''}${gel.dateEffet ? ` au ${jour(gel.dateEffet)}` : ''}`;
 }

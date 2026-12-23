@@ -99,6 +99,15 @@ export async function getRetraiteAnalyse(employeId) {
 }
 
 /** Décisions de carrière de l'agent : programmées (à venir) d'abord, puis appliquées, annulées ou en échec. */
+/**
+ * L'état des opérations de carrière de l'agent, décidé par l'API : pour chaque opération,
+ * ce qui est engagé (engagement) et ce qui la gèle (gel, avec sa raison), ou null.
+ */
+export async function getOperationsCarriere(employeId) {
+  const reponse = await apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/operations`);
+  return Array.isArray(reponse?.operations) ? reponse.operations : [];
+}
+
 export async function getDecisionsProgrammees(employeId) {
   const lignes = await apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/decisions-programmees`);
   return Array.isArray(lignes) ? lignes : [];

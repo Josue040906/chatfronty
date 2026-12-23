@@ -16,6 +16,7 @@ import {
   getConges,
   getPremierJourConge,
   getDecisionsProgrammees,
+  getOperationsCarriere,
   getReclassementProposal,
   getRetraiteAnalyse,
   getTitularisation,
@@ -24,7 +25,7 @@ import {
 import { appliquerDocument, getDemandesAgent } from '../../api/documents';
 import { formatJour, formatJours, isoToday, joursJusqua, messageAccord } from '../../utils/documentCycle';
 import AnnulerDemande from '../documents/AnnulerDemande';
-import { gelPar } from '../../utils/gelOperations';
+import { detailGel, gelDe } from '../../utils/gelOperations';
 import Fenetre from '../ui/Fenetre';
 import ReponseDemande from '../documents/ReponseDemande';
 import SignataireChamp from '../documents/SignataireChamp';
@@ -110,6 +111,8 @@ export default function ActionsCarriere({
   const [acte, setActe] = useState({ signataire: '' });
   const [ouvertes, setOuvertes] = useState([]);
   const [programmees, setProgrammees] = useState([]);
+  // Ce que l'API dit de chaque opération : engagée, ou gelée par une autre (avec la raison).
+  const [etatsOperations, setEtatsOperations] = useState([]);
   const [envoi, setEnvoi] = useState({ running: false, error: '', message: '' });
   // Les pièces de la retraite, choisies dans sa fenêtre.
   const pieces = usePiecesOperation(ouvert === 'retraite' ? 'RETRAITE' : null);
@@ -141,6 +144,9 @@ export default function ActionsCarriere({
         if (!cancelled) setProgrammees(lignes.filter((ligne) => ligne.statut === 'PROGRAMMEE'));
       })
       .catch(() => { if (!cancelled) setProgrammees([]); });
+    getOperationsCarriere(employeId)
+      .then((etats) => { if (!cancelled) setEtatsOperations(etats); })
+      .catch(() => { if (!cancelled) setEtatsOperations([]); });
     return () => { cancelled = true; };
   }, [employeId, version, actualisation]);
 
@@ -286,11 +292,11 @@ export default function ActionsCarriere({
     };
   };
 
-  // Une demande ouverte d'un autre type peut geler l'opération (même règle que l'API).
+  // Une autre opération engagée (demande ouverte, décision programmée) peut la geler : l'API le dit.
+  const gelSans = (code) => (demandeEnCours(code) ? null : gelDe(etatsOperations, code));
   const viaGel = (action) => {
-    const code = action.nom.toUpperCase();
-    const gel = demandeEnCours(code) ? null : gelPar(code, ouvertes);
-    return gel ? { ...action, detail: gel.detail, aide: gel.aide, pret: false, desactive: true, gelee: true } : action;
+    const gel = gelSans(action.nom.toUpperCase());
+    return gel ? { ...action, detail: detailGel(gel), aide: gel.raison, pret: false, desactive: true, gelee: true } : action;
   };
 
   // Une opération déjà programmée attend son jour : son bouton le dit, sans décision en double.
@@ -362,13 +368,17 @@ export default function ActionsCarriere({
     // Un échange crée une demande de mutation : une mutation déjà en cours l'empêche.
     if (demande.code === 'ECHANGE') {
       const mutation = demandeEnCours('MUTATION');
-      return mutation
-        ? { ...demande, detail: `Mutation déjà en cours : ${mutation.reference_document}`, desactive: true, enCours: true }
-        : { ...demande, onClick: () => ouvrir('echange') };
+      const gelMutation = gelDe(etatsOperations, 'MUTATION');
+      if (mutation) return { ...demande, detail: `Mutation déjà en cours : ${mutation.reference_document}`, desactive: true, enCours: true };
+      if (gelMutation) return { ...demande, detail: detailGel(gelMutation), aide: gelMutation.raison, desactive: true, gelee: true, maintenant: false };
+      return { ...demande, onClick: () => ouvrir('echange') };
     }
     const enCours = demandeEnCours(demande.code);
     // Plusieurs congés peuvent se préparer, sur des dates différentes.
     if (enCours && demande.code !== 'CONGE') return { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true, enCours: true };
+    // La même règle que les opérations : une demande gelée ne se prépare pas.
+    const gel = gelDe(etatsOperations, demande.code);
+    if (gel) return { ...demande, detail: detailGel(gel), aide: gel.raison, desactive: true, gelee: true, maintenant: false };
     return { ...demande, onClick: () => preparer(demande.code) };
   });
 

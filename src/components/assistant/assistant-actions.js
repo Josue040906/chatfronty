@@ -299,6 +299,10 @@ const TOOL_TRACES = {
   list_diploma_options: () => 'Référentiel des diplômes',
   simulate_career: () => 'Simulation de carrière',
   check_titularisation: () => 'Conditions de titularisation',
+  get_career_operations: (result) => {
+    const gelees = Array.isArray(result?.operations) ? result.operations.filter((etat) => etat?.gel).length : 0;
+    return gelees > 0 ? `Opérations de carrière · ${plural(gelees, 'gelée')}` : 'Opérations de carrière';
+  },
   search_documentation: (result) => (Array.isArray(result?.passages) && result.passages.length === 0
     ? 'Documentation · rien de documenté' : 'Documentation'),
 };

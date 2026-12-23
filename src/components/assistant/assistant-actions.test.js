@@ -383,6 +383,15 @@ describe('getToolTrace', () => {
       { name: 'get_user_activities', result: { prenom: 'Faly', nom: 'RABE', activites: [] } },
     ])).toEqual(['Activité des utilisateurs · 2 comptes', 'Activités de Faly RABE']);
   });
+
+  it('counts the frozen career operations it read', () => {
+    expect(getToolTrace([{ name: 'get_career_operations', result: { operations: [
+      { operation: 'AVANCEMENT', gel: null },
+      { operation: 'RECLASSEMENT', gel: { operation: 'AVANCEMENT' } },
+      { operation: 'TITULARISATION', gel: { operation: 'AVANCEMENT' } },
+    ] } }])).toEqual(['Opérations de carrière · 2 gelées']);
+    expect(getToolTrace([{ name: 'get_career_operations', result: { operations: [] } }])).toEqual(['Opérations de carrière']);
+  });
 });
 
 describe('vues des consultations et pages ouvertes', () => {

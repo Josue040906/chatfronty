@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { gelPar, gelentAussi } from './gelOperations';
+import { detailGel, gelDe } from './gelOperations';
 
-const demande = (type_document_code, reference_document) => ({ type_document_code, reference_document });
+const etats = [
+  { operation: 'AVANCEMENT', engagement: { nature: 'DEMANDE', reference: 'DOC-12' }, gel: null },
+  { operation: 'RECLASSEMENT', engagement: null,
+    gel: { operation: 'AVANCEMENT', nature: 'DEMANDE', reference: 'DOC-12', raison: 'La demande d’avancement DOC-12…' } },
+  { operation: 'MUTATION', engagement: null,
+    gel: { operation: 'RETRAITE', nature: 'DECISION', reference: 'Décision signée par X', dateEffet: '2027-03-01' } },
+];
 
-describe('gel des opérations directes', () => {
-  it('gèle entre elles les opérations qui changent le grade', () => {
-    const ouvertes = [demande('RECLASSEMENT', 'DEM-12')];
-    expect(gelPar('AVANCEMENT', ouvertes)?.detail).toBe('Gelée : demande de reclassement DEM-12 en cours');
-    expect(gelPar('TITULARISATION', ouvertes)).not.toBeNull();
-    expect(gelPar('MUTATION', ouvertes)).toBeNull();
-    expect(gelPar('RECLASSEMENT', ouvertes)).toBeNull();
+describe('gel des opérations, d’après l’API', () => {
+  it('reprend ce que l’API dit, sans règle propre', () => {
+    expect(gelDe(etats, 'RECLASSEMENT')?.raison).toBe('La demande d’avancement DOC-12…');
+    expect(gelDe(etats, 'AVANCEMENT')).toBeNull();
+    expect(gelDe(etats, 'CONGE')).toBeNull();
+    expect(gelDe(undefined, 'CONGE')).toBeNull();
   });
 
-  it('une retraite en cours gèle tout le reste, une mutation ou un congé rien d’autre', () => {
-    expect(['AVANCEMENT', 'RECLASSEMENT', 'TITULARISATION', 'MUTATION']
-      .every((code) => gelPar(code, [demande('RETRAITE', 'DEM-20')]))).toBe(true);
-    expect(gelPar('AVANCEMENT', [demande('MUTATION', 'DEM-30'), demande('CONGE', 'DEM-31')])).toBeNull();
-    expect(gelentAussi('RETRAITE')).toEqual([]);
+  it('dit en une ligne ce qui gèle, demande ou décision programmée', () => {
+    expect(detailGel(gelDe(etats, 'RECLASSEMENT'))).toBe('Gelée : demande DOC-12 (avancement) en cours');
+    expect(detailGel(gelDe(etats, 'MUTATION'))).toBe('Gelée : retraite programmée au 01/03/2027');
+    expect(detailGel(null)).toBe('');
   });
 });
