@@ -109,6 +109,11 @@ export async function archiverDocument(id) {
   return apiPut(`/api/documents/${encodeURIComponent(id)}/archiver`, {});
 }
 
+/** Le document ressort des archives, avec le statut qu'il avait. */
+export async function desarchiverDocument(id) {
+  return apiPut(`/api/documents/${encodeURIComponent(id)}/desarchiver`, {});
+}
+
 /** Les destinataires possibles d'une demande : { poste_id, fonction, titulaire }. */
 export async function getDestinataires() {
   return normalizeResponse(await apiGet('/api/documents/destinataires'));

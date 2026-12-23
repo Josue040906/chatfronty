@@ -2,6 +2,8 @@ import LienAgent from '../../components/agents/LienAgent';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
   ArrowLeftRight,
   ArrowUp,
   BadgeCheck,
@@ -27,6 +29,7 @@ import {
   getDocumentRequests,
   appliquerDocument,
   archiverDocument,
+  desarchiverDocument,
   getDocumentTypes,
 } from '../../api/documents';
 import PieceScanneeLinks from '../../components/PieceScanneeLinks';
@@ -35,10 +38,12 @@ import {
   APPLICABLE,
   BLOQUE,
   DOCUMENT_STATUSES,
+  STATUTS_TERMINES,
   decisionLabel,
   documentActions,
   documentEffect,
   documentPhase,
+  estArchive,
   formatJour,
   messageAccord,
 } from '../../utils/documentCycle';
@@ -211,7 +216,13 @@ function openPdfTab(popup, blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export default function DocumentsPage({ user }) {
+/**
+ * La liste des documents, ou celle des archives (archives) : les demandes
+ * terminées qu'on y a rangées. Un document archivé garde son statut (appliqué,
+ * refusé ou annulé) et peut ressortir des archives ; les deux listes se partagent
+ * les mêmes filtres et le même volet de détail.
+ */
+export default function DocumentsPage({ user, archives = false }) {
   const navigate = useNavigate();
   const [documents, setDocuments] = useState([]);
   const [types, setTypes] = useState([]);
@@ -233,6 +244,20 @@ export default function DocumentsPage({ user }) {
   const agentDemande = params.get('agent') || '';
   const documentDemande = params.get('document') || '';
   const [statusFilter, setStatusFilter] = useUrlFilter('statut', statusCodes, 'TOUS');
+  // Les archives demandées par l'adresse (?archives=OUI, ou l'ancien ?statut=ARCHIVE),
+  // par exemple depuis Band'IAkam, s'ouvrent dans la page des archives.
+  useEffect(() => {
+    const statutArchive = params.get('statut') === 'ARCHIVE';
+    if (archives || !(statutArchive || String(params.get('archives')).toUpperCase() === 'OUI')) return;
+    const suite = new URLSearchParams(params);
+    if (statutArchive) suite.delete('statut');
+    suite.delete('archives');
+    const requete = suite.toString();
+    navigate(`/archives${requete ? `?${requete}` : ''}`, { replace: true });
+  }, [archives, navigate, params]);
+  const statutsVisibles = archives
+    ? DOCUMENT_STATUSES.filter(({ code }) => STATUTS_TERMINES.includes(code))
+    : DOCUMENT_STATUSES;
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [openingPdfId, setOpeningPdfId] = useState(null);
   const [cycle, setCycle] = useState({ running: '', message: '', error: '' });
@@ -342,11 +367,17 @@ export default function DocumentsPage({ user }) {
     [agents]
   );
 
+  // Les documents de cette liste : hors archives, ou archivés.
+  const documentsDeLaListe = useMemo(
+    () => documents.filter((item) => estArchive(item) === archives),
+    [archives, documents]
+  );
+
   const filteredDocuments = useMemo(() => {
     // Chaque mot doit figurer : « Mialy Razanadrakoto » trouve l'agent dans un ordre ou dans l'autre.
     const words = search.trim().toLocaleLowerCase('fr').split(/\s+/).filter(Boolean);
 
-    return documents.filter((item) => {
+    return documentsDeLaListe.filter((item) => {
       const typeMatches =
         typeFilter === 'TOUS' || String(item.typeDocumentId) === typeFilter;
       if (!typeMatches) return false;
@@ -379,7 +410,7 @@ export default function DocumentsPage({ user }) {
 
       return words.every((word) => searchable.includes(word));
     });
-  }, [agentById, documents, employeFilter, periodeAu, periodeDu, search, statusFilter, typeById, typeFilter]);
+  }, [agentById, documentsDeLaListe, employeFilter, periodeAu, periodeDu, search, statusFilter, typeById, typeFilter]);
 
   // L'agent et la période choisis depuis Band'IAkam, dits en clair au-dessus de la liste.
   const filtreAgent = employeFilter ? agentById.get(employeFilter) : null;
@@ -393,8 +424,8 @@ export default function DocumentsPage({ user }) {
     : '';
 
   const statusCounts = useMemo(() => {
-    const counts = { TOUS: documents.length };
-    documents.forEach((item) => {
+    const counts = { TOUS: documentsDeLaListe.length };
+    documentsDeLaListe.forEach((item) => {
       counts[item.statut] = (counts[item.statut] || 0) + 1;
       const phase = documentPhase(item).code;
       if (phase === APPLICABLE || phase === BLOQUE) {
@@ -402,7 +433,8 @@ export default function DocumentsPage({ user }) {
       }
     });
     return counts;
-  }, [documents]);
+  }, [documentsDeLaListe]);
+  const nombreArchives = useMemo(() => documents.filter(estArchive).length, [documents]);
 
   async function telechargerPdf(documentData) {
     setOpeningPdfId(documentData.id);
@@ -447,11 +479,11 @@ export default function DocumentsPage({ user }) {
 
 
   /** Une étape du cycle de vie ; le statut affiché suit la réponse de l'API. */
-  async function runCycle(documentData, etape, appel, statut, message) {
+  async function runCycle(documentData, etape, appel, changements, message) {
     setCycle((current) => ({ ...current, running: etape, message: '', error: '' }));
     try {
       await appel(documentData.id);
-      const update = (item) => (item.id === documentData.id ? { ...item, statut } : item);
+      const update = (item) => (item.id === documentData.id ? { ...item, ...changements } : item);
       setDocuments((current) => current.map(update));
       setSelectedDocument((current) => (current ? update(current) : current));
       setCycle({ running: '', message: '', error: '' });
@@ -482,6 +514,26 @@ export default function DocumentsPage({ user }) {
     setSelectedDocument(null);
   }
 
+  /** Range le document aux archives, ou l'en ressort : il passe dans l'autre liste. */
+  async function changerArchivage(documentData, ranger) {
+    const etape = ranger ? 'archiver' : 'desarchiver';
+    setCycle((current) => ({ ...current, running: etape, message: '', error: '' }));
+    try {
+      await (ranger ? archiverDocument : desarchiverDocument)(documentData.id);
+      const archivage = ranger ? { le: new Date().toISOString() } : null;
+      setDocuments((current) => current.map((item) => (item.id === documentData.id ? { ...item, archivage } : item)));
+      setSelectedDocument(null);
+      setCycle({ running: '', message: '', error: '' });
+      const reference = documentData.referenceDocument || '';
+      toast.succes(ranger
+        ? `Document ${reference} rangé aux archives, avec son statut.`
+        : `Document ${reference} sorti des archives : il est de retour dans les documents.`);
+    } catch (err) {
+      setCycle({ running: '', message: '', error: '' });
+      toast.erreur(err?.message || 'Action impossible.');
+    }
+  }
+
   /** Ouvre le détail d'un document . */
   function selectDocument(documentData) {
     setCycle({ running: '', message: '', error: '' });
@@ -498,10 +550,14 @@ export default function DocumentsPage({ user }) {
   useEffect(() => {
     if (loading || !documentDemande) return;
     const demande = documents.find((item) => String(item.id) === documentDemande);
+    if (demande && estArchive(demande) !== archives) {
+      navigate(`${archives ? '/documents' : '/archives'}?document=${encodeURIComponent(documentDemande)}`, { replace: true });
+      return;
+    }
     if (demande) selectDocument(demande);
     else toast.erreur('Cette demande n’est pas dans la liste.');
     retirerParametres(['document']);
-  }, [loading, documentDemande, documents]);
+  }, [archives, loading, documentDemande, documents, navigate]);
 
   function getAgentName(documentData) {
     const agent = agentById.get(String(documentData.employeId));
@@ -520,17 +576,34 @@ export default function DocumentsPage({ user }) {
       <header className="rf-head">
         <div>
           <p className="rf-eyebrow">Documents</p>
-          <h1 className="rf-title">Documents administratifs</h1>
-          <p className="rf-lead">Demandes, décisions et attestations, de la création à l’application dans le dossier de l’agent.</p>
+          <h1 className="rf-title">{archives ? 'Archives' : 'Documents administratifs'}</h1>
+          <p className="rf-lead">
+            {archives
+              ? 'Les demandes terminées rangées aux archives. Chacune garde son issue (appliquée, refusée ou annulée) et peut en ressortir.'
+              : 'Demandes, décisions et attestations, de la création à l’application dans le dossier de l’agent.'}
+          </p>
         </div>
-        <button
-          type="button"
-          className="rf-btn rf-btn-primary"
-          onClick={() => setNouvelle(true)}
-        >
-          <FilePlus2 size={16} aria-hidden="true" />
-          Nouveau document
-        </button>
+        {archives ? (
+          <Link className="rf-btn" to="/documents">
+            <FileText size={16} aria-hidden="true" />
+            Retour aux documents
+          </Link>
+        ) : (
+          <div className="documents-head-actions">
+            <Link className="rf-btn" to="/archives">
+              <Archive size={16} aria-hidden="true" />
+              Archives{nombreArchives > 0 ? ` (${nombreArchives})` : ''}
+            </Link>
+            <button
+              type="button"
+              className="rf-btn rf-btn-primary"
+              onClick={() => setNouvelle(true)}
+            >
+              <FilePlus2 size={16} aria-hidden="true" />
+              Nouveau document
+            </button>
+          </div>
+        )}
       </header>
 
       {error && (
@@ -547,21 +620,21 @@ export default function DocumentsPage({ user }) {
             placeholder="Rechercher un document, un agent, une référence..."
           />
         </label>
-        {statusFilters.filter((chip) => ['TOUS', APPLICABLE, BLOQUE].includes(chip.code)).map((chip) => (
+        {statusFilters.filter((chip) => (archives ? ['TOUS'] : ['TOUS', APPLICABLE, BLOQUE]).includes(chip.code)).map((chip) => (
           <button key={chip.code} type="button" className="rf-chip" aria-pressed={statusFilter === chip.code}
             onClick={() => setStatusFilter(chip.code)}>
             {chip.label}
             <span>{statusCounts[chip.code] || 0}</span>
           </button>
         ))}
-        <label className={`rf-chip puce-choix${DOCUMENT_STATUSES.some(({ code }) => code === statusFilter) ? ' is-actif' : ''}`}>
+        <label className={`rf-chip puce-choix${statutsVisibles.some(({ code }) => code === statusFilter) ? ' is-actif' : ''}`}>
           <select
-            value={DOCUMENT_STATUSES.some(({ code }) => code === statusFilter) ? statusFilter : 'TOUS'}
+            value={statutsVisibles.some(({ code }) => code === statusFilter) ? statusFilter : 'TOUS'}
             onChange={(event) => setStatusFilter(event.target.value)}
             aria-label="Filtrer par statut"
           >
             <option value="TOUS">Tous les statuts</option>
-            {DOCUMENT_STATUSES.map(({ code, label }) => (
+            {statutsVisibles.map(({ code, label }) => (
               <option key={code} value={code}>{label} ({statusCounts[code] || 0})</option>
             ))}
           </select>
@@ -608,12 +681,14 @@ export default function DocumentsPage({ user }) {
             <div className="rf-card documents-empty">
               <FileText size={42} />
               <h3>
-                {documents.length === 0
-                  ? 'Aucun document créé'
+                {documentsDeLaListe.length === 0
+                  ? (archives ? 'Aucun document aux archives' : 'Aucun document créé')
                   : 'Aucun document trouvé'}
               </h3>
               <p>
-                {documents.length === 0
+                {archives && documentsDeLaListe.length === 0
+                  ? 'Une demande appliquée, refusée ou annulée peut y être rangée depuis son détail.'
+                  : documentsDeLaListe.length === 0
                   ? 'Les documents créés apparaîtront ici.'
                   : 'Modifiez votre recherche ou les filtres.'}
               </p>
@@ -721,6 +796,13 @@ export default function DocumentsPage({ user }) {
                 <X size={16} />
               </button>
             </div>
+            {selectedDocument.archivage && (
+              <p className="documents-archivage">
+                <Archive size={15} aria-hidden="true" />
+                Rangé aux archives le {formatJour(selectedDocument.archivage.le)}
+                {selectedDocument.archivage.parNom ? ` par ${selectedDocument.archivage.parNom}` : ''}
+              </p>
+            )}
             <DemandeEffet document={selectedDocument} typeCode={selectedType?.code} />
             <h3 className="documents-aside-titre">Avancement de la demande</h3>
             <DemandeFrise document={selectedDocument} />
@@ -796,7 +878,7 @@ export default function DocumentsPage({ user }) {
             {(() => {
               const actions = documentActions(selectedDocument, user);
               if (!actions.repondre && !actions.appliquer && !actions.appliquerPlusTard
-                && !actions.annuler && !actions.archiver && !canOpenPdf(selectedType)) {
+                && !actions.annuler && !actions.archiver && !actions.desarchiver && !canOpenPdf(selectedType)) {
                 return null;
               }
               return (
@@ -837,7 +919,7 @@ export default function DocumentsPage({ user }) {
                           type="button"
                           className="rf-btn rf-btn-primary"
                           disabled={Boolean(cycle.running)}
-                          onClick={() => runCycle(selectedDocument, 'appliquer', appliquerDocument, 'APPLIQUE',
+                          onClick={() => runCycle(selectedDocument, 'appliquer', appliquerDocument, { statut: 'APPLIQUE' },
                             'Demande appliquée : son effet est produit ; le chef et l’auteur en sont notifiés.')}
                         >
                           {cycle.running === 'appliquer' ? 'Application…' : 'Confirmer'}
@@ -898,9 +980,21 @@ export default function DocumentsPage({ user }) {
                           type="button"
                           className="rf-btn"
                           disabled={Boolean(cycle.running)}
-                          onClick={() => runCycle(selectedDocument, 'archiver', archiverDocument, 'ARCHIVE', 'Document archivé.')}
+                          onClick={() => changerArchivage(selectedDocument, true)}
                         >
+                          <Archive size={16} aria-hidden="true" />
                           {cycle.running === 'archiver' ? 'Archivage…' : 'Archiver'}
+                        </button>
+                      )}
+                      {actions.desarchiver && (
+                        <button
+                          type="button"
+                          className="rf-btn"
+                          disabled={Boolean(cycle.running)}
+                          onClick={() => changerArchivage(selectedDocument, false)}
+                        >
+                          <ArchiveRestore size={16} aria-hidden="true" />
+                          {cycle.running === 'desarchiver' ? 'Sortie…' : 'Ressortir des archives'}
                         </button>
                       )}
                     </div>

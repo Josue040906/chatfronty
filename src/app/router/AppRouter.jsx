@@ -164,6 +164,11 @@ export default function AppRouter({
       />
 
       <Route
+        path="/archives"
+        element={<DocumentsPage user={user} archives />}
+      />
+
+      <Route
         path="/documents/nouveau"
         element={<NewDocumentPage user={user} />}
       />

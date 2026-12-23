@@ -13,6 +13,7 @@ const ROUTE_LABELS = [
   { pattern: /^\/agents\/\d+$/, label: 'Ouvrir la fiche de l’agent' },
   { pattern: /^\/agents$/, label: 'Ouvrir la liste des agents' },
   { pattern: /^\/documents$/, label: 'Ouvrir les documents' },
+  { pattern: /^\/archives$/, label: 'Ouvrir les archives' },
   // Pour le chef, /activites montre les activités de tous les utilisateurs.
   { pattern: /^\/activites$/, label: 'Ouvrir les activités' },
   { pattern: /^\/activites\/\d+$/, label: 'Ouvrir les activités de cet utilisateur' },
@@ -44,10 +45,12 @@ function navigationTarget(route, knownNames = new Map()) {
         ? 'Voir les anciens agents'
       : path === '/postes' && params.has('poste')
         ? 'Ouvrir ce poste dans la Gestion des postes'
-      : path === '/documents' && params.has('document')
+      : (path === '/documents' || path === '/archives') && params.has('document')
         ? 'Ouvrir cette demande'
       : path === '/documents' && rest
         ? 'Voir ces demandes dans Documents'
+      : path === '/archives' && rest
+        ? 'Voir ces demandes dans les archives'
       : ROUTE_LABELS.find(({ pattern }) => pattern.test(path))?.label || 'Ouvrir la page';
   return { route: rest ? `${path}?${rest}` : path, label };
 }

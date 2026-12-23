@@ -1,5 +1,6 @@
 import {
   Activity,
+  Archive,
   BarChart3,
   Building2,
   FileText,
@@ -40,6 +41,7 @@ const SECTIONS = [
     titre: 'Documents',
     pages: [
       { path: '/documents', label: 'Documents', icon: FileText },
+      { path: '/archives', label: 'Archives', icon: Archive },
     ],
   },
   {

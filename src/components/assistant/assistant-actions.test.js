@@ -309,6 +309,14 @@ describe('getFilteredListAction', () => {
     expect(getFilteredListAction([{ ...search(9), arguments: { criteriaJson: '{oups' } }])).toBeNull();
   });
 
+  it('names the buttons that open the archives', () => {
+    const ouvrir = (route) => buildBandyReply({ actions: [{ type: 'NAVIGATE', tool: 'open_page', route }] }).navigation[0].label;
+
+    expect(ouvrir('/archives')).toBe('Ouvrir les archives');
+    expect(ouvrir('/archives?statut=ANNULE')).toBe('Voir ces demandes dans les archives');
+    expect(ouvrir('/archives?document=12')).toBe('Ouvrir cette demande');
+  });
+
   it('names the button that shows the agents who left', () => {
     const reply = buildBandyReply({
       actions: [{ type: 'NAVIGATE', tool: 'open_page', route: '/agents?presence=partis' }],

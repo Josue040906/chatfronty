@@ -4,7 +4,8 @@
 // applicable à la date d'effet accordée (c'est une date, pas un statut), puis
 // Appliquée par un agent du Personnel : son effet est produit par l'API.
 // Créée ou acceptée, elle peut être Annulée (acceptée : avec un motif) ;
-// appliquée, refusée ou annulée, elle s'Archive. L'API signale aussi, sur une
+// appliquée, refusée ou annulée, elle peut se ranger aux archives sans perdre son
+// statut, et en ressortir (« archivage » : le jour et l'auteur). L'API signale aussi, sur une
 // demande en cours, ce qui l'empêche désormais de produire son effet
 // (« empechement ») : elle est alors bloquée et ne peut plus que s'annuler.
 // Le front ne fait que montrer les actions permises ; l'API reste seule juge.
@@ -15,8 +16,15 @@ export const DOCUMENT_STATUSES = [
   { code: 'REFUSE', label: 'Refusé' },
   { code: 'APPLIQUE', label: 'Appliqué' },
   { code: 'ANNULE', label: 'Annulé' },
-  { code: 'ARCHIVE', label: 'Archivé' },
 ];
+
+/** Les statuts d'une demande terminée : seule une demande terminée se range aux archives. */
+export const STATUTS_TERMINES = ['APPLIQUE', 'REFUSE', 'ANNULE'];
+
+/** Vrai pour un document rangé aux archives (liste des demandes ou liste générale de l'API). */
+export function estArchive(document) {
+  return Boolean(document?.archivage || document?.archive_le);
+}
 
 /** Filtre « à appliquer » : des demandes acceptées dont la date d'effet est atteinte. */
 export const APPLICABLE = 'APPLICABLE';
@@ -84,7 +92,8 @@ export function documentPhase(document, today = isoToday()) {
     return { code: APPLICABLE, label: 'À appliquer', jours: 0 };
   }
   const statut = DOCUMENT_STATUSES.find((item) => item.code === document?.statut);
-  return { code: document?.statut || '', label: statut?.label || document?.statut || '—', jours: null };
+  const label = statut?.label || document?.statut || '—';
+  return { code: document?.statut || '', label: estArchive(document) ? `${label} · archivé` : label, jours: null };
 }
 
 /** Les actions possibles sur cette demande pour l'utilisateur connecté. */
@@ -102,7 +111,8 @@ export function documentActions(document, user, today = isoToday()) {
     // Le bouton reste visible, désactivé, avec le temps qui reste.
     appliquerPlusTard: acceptee && personnel && phase.code === 'EN_ATTENTE',
     annuler: (creee || acceptee) && (estAuteur || chef),
-    archiver: ['APPLIQUE', 'REFUSE', 'ANNULE'].includes(document?.statut),
+    archiver: STATUTS_TERMINES.includes(document?.statut) && !estArchive(document),
+    desarchiver: estArchive(document),
   };
 }
 

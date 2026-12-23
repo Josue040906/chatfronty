@@ -18,13 +18,19 @@ describe('documentPhase', () => {
     expect(documentPhase({ statut: 'CREE', dateEffet: '2025-01-01' }, today).label).toBe('Sans réponse');
     expect(documentPhase({ statut: 'APPLIQUE' }, today).label).toBe('Appliqué');
   });
+
+  it('an archived document keeps its outcome', () => {
+    expect(documentPhase({ statut: 'ANNULE', archivage: { le: '2026-11-09T10:00:00Z' } }, today))
+      .toEqual({ code: 'ANNULE', label: 'Annulé · archivé', jours: null });
+    expect(documentPhase({ statut: 'APPLIQUE', archive_le: '2026-11-09' }, today).label).toBe('Appliqué · archivé');
+  });
 });
 
 describe('documentActions', () => {
   it('lets any staff member record the paper answer of a created request', () => {
     const creee = { statut: 'CREE', auteurId: 5, dateEffet: '2026-12-01' };
     expect(documentActions(creee, autreAgent, today))
-      .toEqual({ repondre: true, appliquer: false, appliquerPlusTard: false, annuler: false, archiver: false });
+      .toEqual({ repondre: true, appliquer: false, appliquerPlusTard: false, annuler: false, archiver: false, desarchiver: false });
     expect(documentActions(creee, auteur, today).annuler).toBe(true);
     expect(documentActions(creee, chef, today).annuler).toBe(true);
     expect(documentActions(creee, { userId: 9, role: 'AGENT' }, today).repondre).toBe(false);
@@ -33,7 +39,7 @@ describe('documentActions', () => {
   it('lets any staff member apply an accepted request once its granted date is reached', () => {
     const attente = { statut: 'ACCEPTE', auteurId: 5, dateEffet: '2026-12-01' };
     expect(documentActions(attente, autreAgent, today))
-      .toEqual({ repondre: false, appliquer: false, appliquerPlusTard: true, annuler: false, archiver: false });
+      .toEqual({ repondre: false, appliquer: false, appliquerPlusTard: true, annuler: false, archiver: false, desarchiver: false });
     expect(documentActions({ ...attente, dateEffet: '2026-11-01' }, autreAgent, today).appliquer).toBe(true);
   });
 
@@ -41,7 +47,14 @@ describe('documentActions', () => {
     expect(documentActions({ statut: 'APPLIQUE', auteurId: 5 }, autreAgent, today).archiver).toBe(true);
     expect(documentActions({ statut: 'REFUSE', auteurId: 5 }, autreAgent, today).archiver).toBe(true);
     expect(documentActions({ statut: 'ANNULE', auteurId: 5 }, autreAgent, today).archiver).toBe(true);
-    expect(documentActions({ statut: 'ARCHIVE', auteurId: 5 }, auteur, today).archiver).toBe(false);
+    expect(documentActions({ statut: 'CREE', auteurId: 5 }, auteur, today).archiver).toBe(false);
+  });
+
+  it('brings an archived document back out, and never archives it twice', () => {
+    const archive = { statut: 'APPLIQUE', auteurId: 5, archivage: { le: '2026-11-09T10:00:00Z' } };
+    expect(documentActions(archive, autreAgent, today)).toMatchObject({ archiver: false, desarchiver: true });
+    expect(documentActions({ statut: 'ANNULE', archive_le: '2026-11-09' }, autreAgent, today).desarchiver).toBe(true);
+    expect(documentActions({ statut: 'ANNULE' }, autreAgent, today).desarchiver).toBe(false);
   });
 });
 

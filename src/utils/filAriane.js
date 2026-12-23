@@ -22,6 +22,7 @@ const PAGES = [
   [/^\/pieces-manquantes$/, [PERSONNEL, { label: 'Pièces manquantes' }]],
   [/^\/documents$/, [{ label: 'Documents' }]],
   [/^\/documents\/nouveau$/, [DOCUMENTS, { label: 'Nouveau document' }]],
+  [/^\/archives$/, [DOCUMENTS, { label: 'Archives' }]],
   [/^\/administration$/, [{ label: 'Administration' }, { label: 'Paramétrage' }]],
   [/^\/administration\/demandes-inscription$/, [{ label: 'Administration' }, { label: 'Demandes d’inscription' }]],
   [/^\/administration\/directions$/, [ADMINISTRATION, PARAMETRAGE, { label: 'Directions' }]],

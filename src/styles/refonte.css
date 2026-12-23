@@ -4210,6 +4210,9 @@ body { font-size: 14px; line-height: 1.43; }
 .documents-aside { flex: 0 1 404px; max-width: 404px; padding: 24px; }
 .documents-aside-head { margin: 0 0 20px; }
 .documents-aside-ref { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-size: 12px; }
+.documents-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Un document rangé aux archives : quand et par qui, au-dessus de son effet. */
+.documents-archivage { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 12px; border-radius: var(--radius-control); background: var(--color-surface-sunken); color: var(--color-text-muted); font-size: 13px; }
 .documents-aside h2 { margin: 0; font: 600 22px/28px var(--font-display); letter-spacing: -0.02em; }
 .documents-aside-agent { margin: 2px 0 0; color: var(--color-text-muted); font-size: 14px; }
 .documents-aside-titre { margin: 24px -24px 0; padding: 20px 24px 0; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font: var(--kicker); letter-spacing: var(--kicker-spacing); text-transform: uppercase; }

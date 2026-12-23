@@ -10,9 +10,10 @@ export function DemandeFrise({ document, today = isoToday() }) {
   const phase = documentPhase(document, today);
   const statut = document.statut;
   const annulee = statut === 'ANNULE';
-  const refusee = statut === 'REFUSE' || (statut === 'ARCHIVE' && document.decision?.acceptee === false);
-  const acceptee = ['ACCEPTE', 'APPLIQUE'].includes(statut) || (statut === 'ARCHIVE' && !annulee && !refusee);
-  const appliquee = statut === 'APPLIQUE' || (statut === 'ARCHIVE' && acceptee);
+  // Un document archivé garde son statut : la frise dit toujours son issue.
+  const refusee = statut === 'REFUSE';
+  const acceptee = ['ACCEPTE', 'APPLIQUE'].includes(statut);
+  const appliquee = statut === 'APPLIQUE';
   const dateAtteinte = phase.code !== 'EN_ATTENTE';
   const decision = document.decision;
 
