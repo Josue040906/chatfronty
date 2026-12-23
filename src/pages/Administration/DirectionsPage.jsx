@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { getAgents } from '../../api/agents';
+import { estParti } from '../../utils/presenceAgent';
 import {
   createDirection,
   deleteDirection,
@@ -74,7 +75,8 @@ export default function DirectionsPage({ user }) {
       .then((agents) => {
         if (cancelled || !Array.isArray(agents)) return;
         const counts = {};
-        agents.forEach((agent) => {
+        // L'effectif : les agents en activité seulement.
+        agents.filter((agent) => !estParti(agent)).forEach((agent) => {
           const key = String(agent?.direction || '').trim().toLowerCase();
           if (key) counts[key] = (counts[key] || 0) + 1;
         });

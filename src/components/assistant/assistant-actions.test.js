@@ -309,6 +309,14 @@ describe('getFilteredListAction', () => {
     expect(getFilteredListAction([{ ...search(9), arguments: { criteriaJson: '{oups' } }])).toBeNull();
   });
 
+  it('names the button that shows the agents who left', () => {
+    const reply = buildBandyReply({
+      actions: [{ type: 'NAVIGATE', tool: 'open_page', route: '/agents?presence=partis' }],
+    });
+
+    expect(reply.navigation).toEqual([{ route: '/agents?presence=partis', label: 'Voir les anciens agents' }]);
+  });
+
   it('lets Band’IAkam open the agents page on a search on request, without a duplicate button', () => {
     const route = `/agents?recherche=${encodeURIComponent(JSON.stringify({ must: criteria.must, limit: 20 }))}`;
     const reply = buildBandyReply({

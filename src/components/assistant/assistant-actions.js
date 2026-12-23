@@ -40,6 +40,8 @@ function navigationTarget(route, knownNames = new Map()) {
     ? `Ouvrir la fiche de ${name}`
     : path === '/agents' && params.has('recherche')
       ? 'Voir ces agents dans la page Agents'
+      : path === '/agents' && params.get('presence') === 'partis'
+        ? 'Voir les anciens agents'
       : path === '/postes' && params.has('poste')
         ? 'Ouvrir ce poste dans la Gestion des postes'
       : path === '/documents' && params.has('document')

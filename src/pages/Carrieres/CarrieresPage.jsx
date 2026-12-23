@@ -9,6 +9,9 @@ import { Link } from 'react-router-dom';
 
 import { getAgents } from '../../api/agents';
 import FiltreTypeGrade from '../../components/agents/FiltreTypeGrade';
+import FiltrePresence from '../../components/agents/FiltrePresence';
+import useUrlFilter from '../../hooks/useUrlFilter';
+import { PRESENCES, filtrerPresence } from '../../utils/presenceAgent';
 import { contientTexte } from '../../utils/structure';
 import PersonPhoto from '../../components/agents/PersonPhoto';
 import {
@@ -50,6 +53,9 @@ export default function CarrieresPage() {
   const [agents, setAgents] = useState([]);
   const [search, setSearch] = useState('');
   const [filtre, setFiltre] = useState({ type: '', grade: '' });
+  // En activité par défaut ; la carrière des anciens agents reste consultable (?presence=partis).
+  const [presenceChoisie, setPresenceChoisie] = useUrlFilter('presence', PRESENCES, '');
+  const presence = presenceChoisie || 'actifs';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -76,7 +82,8 @@ export default function CarrieresPage() {
     loadAgents();
   }, []);
 
-  const filteredAgents = useMemo(() => agents
+  const agentsPresents = useMemo(() => filtrerPresence(agents, presence), [agents, presence]);
+  const filteredAgents = useMemo(() => agentsPresents
     .filter((agent) => !filtre.type || agent.type_emploi === filtre.type)
     .filter((agent) => !filtre.grade || agent.grade_code === filtre.grade)
     .filter((agent) => contientTexte([
@@ -89,7 +96,7 @@ export default function CarrieresPage() {
       agent.service,
       agent.code_service,
       agent.direction,
-    ], search)), [agents, search, filtre]);
+    ], search)), [agentsPresents, search, filtre]);
   const pagination = useAfficherPlus(filteredAgents, 24);
 
   if (loading) {
@@ -135,10 +142,12 @@ export default function CarrieresPage() {
             aria-label="Rechercher un agent"
           />
         </label>
+        <FiltrePresence agents={agents} presence={presence}
+          onChange={(valeur) => setPresenceChoisie(valeur === 'actifs' ? '' : valeur)} />
         <button type="button" className="rf-chip" aria-pressed={!filtre.type} onClick={() => setFiltre({ type: '', grade: '' })}>
-          Tous <span>{agents.length}</span>
+          Tous les types <span>{agentsPresents.length}</span>
         </button>
-        <FiltreTypeGrade agents={agents} type={filtre.type} grade={filtre.grade} onChange={setFiltre} />
+        <FiltreTypeGrade agents={agentsPresents} type={filtre.type} grade={filtre.grade} onChange={setFiltre} />
       </div>
 
       {filteredAgents.length === 0 ? (

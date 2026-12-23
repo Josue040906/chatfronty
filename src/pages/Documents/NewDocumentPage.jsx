@@ -10,6 +10,7 @@ import DocumentPdfPreview from './DocumentPdfPreview';
 import { canOpenPdf } from '../../utils/documentPdf';
 
 import { getAgents } from '../../api/agents';
+import { estParti } from '../../utils/presenceAgent';
 import { getDirections } from '../../api/directions';
 import {
   createDocumentRequest,
@@ -694,7 +695,8 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
             <option value="">
               {loadingOptions ? 'Chargement des agents...' : 'Sélectionner un agent'}
             </option>
-            {agents.map((agent) => (
+            {/* Un ancien agent n'a plus de demande possible ; celui déjà choisi reste affiché. */}
+            {agents.filter((agent) => !estParti(agent) || String(agent.id) === String(formData.employeId)).map((agent) => (
               <option key={agent.id} value={agent.id}>
                 {agent.matricule ? `${agent.matricule} — ` : ''}
                 {[agent.prenom, agent.nom].filter(Boolean).join(' ')}

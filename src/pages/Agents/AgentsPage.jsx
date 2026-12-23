@@ -17,6 +17,8 @@ import { readPrefill } from '../../utils/bandyPrefill';
 
 import { getAgents, searchAgentIds } from '../../api/agents';
 import FiltreTypeGrade from '../../components/agents/FiltreTypeGrade';
+import FiltrePresence from '../../components/agents/FiltrePresence';
+import { PRESENCES, filtrerPresence } from '../../utils/presenceAgent';
 import { TYPES_EMPLOI } from '../../utils/typeEmploi';
 import { contientTexte } from '../../utils/structure';
 import { Skeleton } from '../../components/ui';
@@ -55,6 +57,12 @@ export default function AgentsPage({ user }) {
   const [typeFilter] = useUrlFilter('type', TYPES_EMPLOI, '');
   // Un grade du type choisi (/agents?type=Fonctionnaire&grade=3C2E).
   const [gradeFilter] = useUrlFilter('grade', null, '');
+  // En activité par défaut ; les anciens agents restent au dossier (?presence=partis).
+  // Une sélection de Band'IAkam montre tous ses agents, partis compris, sauf choix contraire.
+  const [presenceChoisie, setPresenceChoisie] = useUrlFilter('presence', PRESENCES, '');
+  const presenceParDefaut = recherche ? 'tous' : 'actifs';
+  const presence = presenceChoisie || presenceParDefaut;
+  const choisirPresence = (valeur) => setPresenceChoisie(valeur === presenceParDefaut ? '' : valeur);
   const [selection, setSelection] = useState({ recherche: '', ids: null, failed: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -130,13 +138,14 @@ export default function AgentsPage({ user }) {
   const selectionReady = !recherche || selection.recherche === recherche;
   const selectedIds = recherche && selectionReady ? selection.ids : null;
 
+  const agentsPresents = useMemo(() => filtrerPresence(agents, presence), [agents, presence]);
   const incompleteCount = useMemo(
-    () => agents.filter((agent) => agent.dossier_complet === false).length,
-    [agents]
+    () => agentsPresents.filter((agent) => agent.dossier_complet === false).length,
+    [agentsPresents]
   );
 
   const filteredAgents = useMemo(() => {
-    const listedAgents = agents
+    const listedAgents = agentsPresents
       .filter((agent) => !selectedIds || selectedIds.has(String(agent.id)))
       .filter((agent) => dossierFilter !== 'incomplet' || agent.dossier_complet === false)
       .filter((agent) => !typeFilter || agent.type_emploi === typeFilter)
@@ -153,11 +162,11 @@ export default function AgentsPage({ user }) {
       agent.division,
       agent.direction,
     ], search));
-  }, [agents, dossierFilter, gradeFilter, search, selectedIds, typeFilter]);
+  }, [agentsPresents, dossierFilter, gradeFilter, search, selectedIds, typeFilter]);
   const pagination = useAfficherPlus(filteredAgents);
 
   // Recherche, dossier ou sélection de Bandy : un clic ramène à la liste complète.
-  const filtered = Boolean(search.trim() || dossierFilter || recherche || typeFilter || gradeFilter);
+  const filtered = Boolean(search.trim() || dossierFilter || recherche || typeFilter || gradeFilter || presenceChoisie);
   // Le type et le grade changent ensemble, en une seule mise à jour de l'adresse.
   function choisirTypeGrade({ type, grade }) {
     setSearchParams((courants) => {
@@ -293,6 +302,7 @@ export default function AgentsPage({ user }) {
             aria-label="Rechercher un agent"
           />
         </label>
+        <FiltrePresence agents={agents} presence={presence} onChange={choisirPresence} />
         <div className="rf-chips" role="group" aria-label="Dossiers">
           <button
             type="button"
@@ -300,8 +310,8 @@ export default function AgentsPage({ user }) {
             aria-pressed={dossierFilter === ''}
             onClick={() => setDossierFilter('')}
           >
-            Tous
-            <span>{agents.length}</span>
+            Tous les dossiers
+            <span>{agentsPresents.length}</span>
           </button>
           <button
             type="button"
@@ -314,7 +324,7 @@ export default function AgentsPage({ user }) {
           </button>
         </div>
         <FiltreTypeGrade
-          agents={agents}
+          agents={agentsPresents}
           type={typeFilter}
           grade={gradeFilter}
           onChange={choisirTypeGrade}
