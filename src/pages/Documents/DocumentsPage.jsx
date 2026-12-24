@@ -107,6 +107,8 @@ const documentFieldLabels = {
   dureeMinAnnees: 'Durée minimale (années)',
   situationActuelle: 'Situation actuelle',
   situationDemandee: 'Situation demandée',
+  suiteDe: 'Suite de',
+  diplome: 'Diplôme',
   dateDepartSouhaitee: 'Départ souhaité',
   // Constaté par Bandy sur la pièce scannée d'où vient la demande, à vérifier.
   constatsPiece: 'Constats sur la pièce scannée',
@@ -122,6 +124,16 @@ function fieldRank(key) {
 
 function formatDocumentValue(key, value) {
   if (value == null || value === '') return '—';
+  if (key === 'suiteDe' && typeof value === 'object') {
+    return `Demande ${value.reference || ''}, effet le ${formatDate(value.dateEffet)}`;
+  }
+  // Une donnée composée (le diplôme, par exemple) : ses valeurs à la suite, sans les identifiants.
+  if (typeof value === 'object') {
+    return Object.entries(value)
+      .filter(([cle, valeur]) => !cle.endsWith('Id') && valeur != null && valeur !== '')
+      .map(([, valeur]) => (/^\d{4}-\d{2}-\d{2}/.test(String(valeur)) ? formatDate(valeur) : String(valeur)))
+      .join(' · ') || '—';
+  }
   if (
     (key === 'dateDebut' ||
       key === 'dateFin' ||

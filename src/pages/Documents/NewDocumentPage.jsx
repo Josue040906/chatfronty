@@ -87,6 +87,13 @@ function readDemandeCarriere(locationState) {
   return demande && demande.typeCode && demande.employeId ? demande : null;
 }
 
+/** Le jour suivant une date AAAA-MM-JJ. */
+function lendemain(date) {
+  const jour = new Date(`${String(date).slice(0, 10)}T00:00:00Z`);
+  jour.setUTCDate(jour.getUTCDate() + 1);
+  return jour.toISOString().slice(0, 10);
+}
+
 /**
  * Une nouvelle demande, en trois étapes : type et agent, saisie, récapitulatif.
  * Page (adresse /documents/nouveau, où Band'IAkam envoie ses formulaires préremplis)
@@ -216,7 +223,9 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   const posteVise = isMutationRequest ? postes.find((poste) => String(poste.id) === formData.posteSouhaiteId) : null;
   const placeVisee = posteVise ? placePourAgent(posteVise, formData.employeId) : null;
   // Chaque champ est vérifié dès qu'on le quitte ; les mêmes messages bloquent l'enregistrement.
-  const premierJour = isAdvancementRequest
+  // Une demande à la suite d'une autre : sa date doit venir après celle de l'autre.
+  const suite = demandeCarriere?.suite || null;
+  const premierJour = suite ? lendemain(suite.apres) : isAdvancementRequest
     ? (String(avancement?.employeId) === formData.employeId ? avancement?.jour : null)
     : isMutationRequest ? placeVisee?.le || null
     : isTitularisationRequest && titularisation && !titularisation.possible ? titularisation.programmable?.des || null : null;
@@ -235,6 +244,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
         return 'La date d’effet ne peut pas être passée : une demande vise l’avenir.';
       }
       if (!premierJour || v.dateEffetSouhaitee >= premierJour) return '';
+      if (suite) return `Choisissez une date après le ${formatJour(suite.apres)}.`;
       return isMutationRequest
         ? `Le poste se libère le ${formatJour(premierJour)} : choisissez ce jour ou un jour suivant.`
         : `Les conditions seront remplies le ${formatJour(premierJour)} : choisissez ce jour ou un jour suivant.`;
@@ -310,6 +320,11 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
       cancelled = true;
     };
   }, [formData.serviceSouhaiteId, isMutationRequest]);
+
+  // Une demande à la suite : la date proposée est le lendemain de l'autre demande.
+  useEffect(() => {
+    if (suite) proposerDate('dateEffetSouhaitee', lendemain(suite.apres));
+  }, [suite]);
 
   /** Remplit une date encore vide avec le premier jour possible (aujourd'hui au plus tôt). */
   function proposerDate(champ, date) {
@@ -583,10 +598,17 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
           ['Date d’effet', formData.dateEffetSouhaitee ? formatJour(formData.dateEffetSouhaitee) : notFilled],
         ]
       : []),
-    ...(isAdvancementRequest
+    // À la suite d'une autre demande : le grade de départ n'est pas encore connu ici (voir la lettre).
+    ...(suite && (isAdvancementRequest || isTitularisationRequest || isReclassementRequest)
+      ? [
+          ['Suite de', `Demande ${suite.reference}`],
+          ['Date d’effet', formData.dateEffetSouhaitee ? formatJour(formData.dateEffetSouhaitee) : notFilled],
+        ]
+      : []),
+    ...(isAdvancementRequest && !suite
       ? [['Date d’effet', formData.dateEffetSouhaitee ? formatJour(formData.dateEffetSouhaitee) : notFilled]]
       : []),
-    ...(isTitularisationRequest
+    ...(isTitularisationRequest && !suite
       ? [
           ['Situation actuelle', titularisation?.situationActuelle?.gradeCode
             ? `${titularisation.typeEmploi} · ${titularisation.situationActuelle.gradeCode} · indice ${titularisation.situationActuelle.indice}`
@@ -596,7 +618,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
           ['Date d’effet', formData.dateEffetSouhaitee ? formatJour(formData.dateEffetSouhaitee) : notFilled],
         ]
       : []),
-    ...(isReclassementRequest
+    ...(isReclassementRequest && !suite
       ? [
           ['Diplôme retenu', propositionReclassement?.diplomeRetenu?.intitule || notFilled],
           ['Situation actuelle', situationReclassement(propositionReclassement?.situationActuelle) || notFilled],
@@ -806,7 +828,13 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
               </>
             )}
 
-            {isTitularisationRequest && (
+            {suite && (isAdvancementRequest || isTitularisationRequest || isReclassementRequest) && (
+              <p className="new-document-retraite" role="status">
+                <span>Le grade de départ sera celui que donnera la demande {suite.reference}. Il est indiqué dans l’aperçu de la lettre.</span>
+              </p>
+            )}
+
+            {isTitularisationRequest && !suite && (
               titularisation && !titularisation.possible ? (
                 <p className="new-document-retraite" role="alert">{titularisation.raison}</p>
               ) : (
@@ -821,7 +849,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
               )
             )}
 
-            {isReclassementRequest && (
+            {isReclassementRequest && !suite && (
               !analyseReclassement ? (
                 <p className="new-document-retraite" role="status"><span>Analyse des diplômes…</span></p>
               ) : propositionReclassement?.eligible ? (
@@ -860,7 +888,9 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
                 {aide('dateEffetSouhaitee')}
                 {premierJour && premierJour > todayInputValue() && !erreur('dateEffetSouhaitee') && (
                   <small>
-                    {isMutationRequest ? `Le poste se libère le ${formatJour(premierJour)}` : `Conditions remplies le ${formatJour(premierJour)}`}.
+                    {suite
+                      ? `Suite de la demande ${suite.reference}, qui prend effet le ${formatJour(suite.apres)}`
+                      : isMutationRequest ? `Le poste se libère le ${formatJour(premierJour)}` : `Conditions remplies le ${formatJour(premierJour)}`}.
                     {' '}La demande se prépare dès maintenant et s’applique à sa date.
                   </small>
                 )}

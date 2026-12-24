@@ -152,7 +152,10 @@ export default function ActionsCarriere({
 
   // La demande à faire signer s'écrit dans une fenêtre, sans quitter la carrière de l'agent.
   const [demandeOuverte, setDemandeOuverte] = useState('');
-  function preparer(typeCode) {
+  const [suiteOuverte, setSuiteOuverte] = useState(null);
+  // suite : la demande en cours que la nouvelle demande va suivre ({ reference, apres }), ou null.
+  function preparer(typeCode, suite = null) {
+    setSuiteOuverte(suite);
     setDemandeOuverte(typeCode);
   }
 
@@ -282,11 +285,14 @@ export default function ActionsCarriere({
   const viaDemande = (code, action) => {
     const demande = demandeEnCours(code);
     if (!demande) return action;
+    // Une demande faite à la suite d'une autre : laquelle.
+    const apres = etatsOperations.find((etat) => etat?.operation === code)?.aLaSuiteDe?.reference;
     return {
       ...action,
       detail: demande.empechement
         ? `Demande ${demande.reference_document} bloquée : à annuler`
-        : `Demande ${demande.reference_document} ${demande.statut === 'ACCEPTE' ? 'acceptée' : 'sans réponse'}`,
+        : `Demande ${demande.reference_document} ${demande.statut === 'ACCEPTE' ? 'acceptée' : 'sans réponse'}`
+          + (apres ? `, après ${apres}` : ''),
       pret: demande.statut === 'ACCEPTE' && !demande.empechement,
       desactive: false,
       enCours: true,
@@ -381,6 +387,16 @@ export default function ActionsCarriere({
     if (enCours && demande.code !== 'CONGE') return { ...demande, detail: `Déjà en cours : ${enCours.reference_document}`, desactive: true, enCours: true };
     // La même règle que les opérations : une demande gelée ne se prépare pas.
     const gel = gelDe(etatsOperations, demande.code);
+    // Gelée par une autre demande sur le grade : elle peut quand même se faire après elle.
+    if (gel?.suitePossibleApres) {
+      return {
+        ...demande,
+        detail: `Possible après le ${formatJour(gel.suitePossibleApres)}`,
+        aide: `À la suite de la demande ${gel.reference}.`,
+        maintenant: false,
+        onClick: () => preparer(demande.code, { reference: gel.reference, apres: gel.suitePossibleApres }),
+      };
+    }
     if (gel) return { ...demande, detail: detailGel(gel), aide: gel.raison, desactive: true, gelee: true, maintenant: false };
     return { ...demande, onClick: () => preparer(demande.code) };
   });
@@ -468,7 +484,7 @@ export default function ActionsCarriere({
       {demandeOuverte && (
         <NewDocumentPage
           enFenetre
-          etat={{ demandeCarriere: { typeCode: demandeOuverte, employeId } }}
+          etat={{ demandeCarriere: { typeCode: demandeOuverte, employeId, suite: suiteOuverte } }}
           onClose={() => setDemandeOuverte('')}
           onCreee={(resultat) => {
             setDemandeOuverte('');
