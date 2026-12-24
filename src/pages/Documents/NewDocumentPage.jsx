@@ -1061,6 +1061,9 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
           {aide('destinataire')}
         </div>
           </div>
+          <p className="rf-note">
+            La lettre passe sous couvert du supérieur de l’agent et porte la signature du Directeur Général. Voir l’aperçu.
+          </p>
         </>
       )}
 

@@ -5403,6 +5403,8 @@ button.arbre-noeud:hover { border-color: var(--color-success); box-shadow: var(-
 .arbre-noeud.is-ministere { width: 200px; border-color: var(--nuit); background: var(--nuit); color: var(--nuit-texte); }
 .arbre-noeud.is-ministere .arbre-noeud-sorte { color: var(--or-clair); }
 .arbre-noeud.is-ministere .arbre-noeud-pied > span { color: var(--nuit-doux); }
+.arbre-noeud.is-ministere small { color: var(--nuit-texte); }
+.arbre-noeud.is-ministere small.is-vacant { color: var(--or-clair); }
 div.arbre-noeud.is-direction { border-style: dashed; background: transparent; }
 
 /* La fenêtre d'une structure */

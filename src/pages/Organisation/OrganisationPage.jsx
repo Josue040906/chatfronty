@@ -94,18 +94,25 @@ function CarteStructure({ niveau, noeud, choisie, onChoisir }) {
 }
 
 /**
- * L'organigramme entier, en racine : ministère, directions, services, divisions.
+ * L'organigramme entier, en racine : la DGBF et son Directeur Général, puis les
+ * directions, services, divisions.
  * Horizontal (de gauche à droite) ou vertical (de haut en bas) ; les traits sont dessinés en CSS.
  */
-function ArbreOrganisation({ directions, totalAgents, sens, zoom, selectedId, onChoisir, arbreRef }) {
+function ArbreOrganisation({ directionGenerale, directions, totalAgents, sens, zoom, selectedId, onChoisir, arbreRef }) {
   const choisie = (niveau, noeud) => selectedId === `${niveau}:${noeud.id}`;
+  const directeurGeneral = chefName(directionGenerale);
   return (
     <div className={`arbre-org is-${sens}`} ref={arbreRef} style={{ zoom }}>
       <ul className="arbre-racine">
         <li>
           <div className="arbre-noeud is-ministere">
-            <span className="arbre-noeud-sorte">Ministère</span>
-            <strong>{MINISTERE}</strong>
+            <span className="arbre-noeud-sorte">{directionGenerale?.sigle || 'Ministère'}</span>
+            <strong>{directionGenerale?.nom || MINISTERE}</strong>
+            {directionGenerale?.chef && (
+              <small className={directeurGeneral ? '' : 'is-vacant'}>
+                {directeurGeneral || 'Directeur Général : poste libre'}
+              </small>
+            )}
             <span className="arbre-noeud-pied"><span><UserRound size={12} aria-hidden="true" />{totalAgents}</span></span>
           </div>
           <ul>
@@ -151,7 +158,9 @@ function ArbreOrganisation({ directions, totalAgents, sens, zoom, selectedId, on
 function FenetreStructure({ selection, structure, agents, chefs, onChoisir, onClose, onAgent }) {
   const { niveau, noeud } = selection;
   const services = structure.flatMap((direction) => direction.services);
+  // Le Directeur Général et les directeurs ne sont pas comptés dans le service de leur poste.
   const directeurs = new Set(structure.map((direction) => String(direction.chef?.agent?.id)));
+  chefs.forEach((fonction, id) => { if (fonction === 'Directeur Général') directeurs.add(id); });
   let parent = null;
   let parentNiveau = null;
   let enfants = [];
@@ -282,12 +291,13 @@ function OrgListe({ directions, onDirection, onService, onDivision }) {
 }
 
 
-/** Les chefs en poste : identifiant d'agent → fonction (« Directeur », « Chef de service »…). */
-function chefsEnPoste(structure) {
+/** Les chefs en poste : identifiant d'agent → fonction (« Directeur Général », « Directeur »…). */
+function chefsEnPoste(structure, directionGenerale) {
   const chefs = new Map();
   const noter = (noeud, fonction) => {
     if (noeud?.chef?.agent?.id != null) chefs.set(String(noeud.chef.agent.id), fonction);
   };
+  noter(directionGenerale, 'Directeur Général');
   structure.forEach((direction) => {
     noter(direction, 'Directeur');
     direction.services.forEach((service) => {
@@ -330,7 +340,10 @@ export default function OrganisationPage() {
     return () => { cancelled = true; };
   }, []);
 
-  const chefs = useMemo(() => chefsEnPoste(data.structure), [data.structure]);
+  const chefs = useMemo(
+    () => chefsEnPoste(data.structure, data.directionGenerale),
+    [data.structure, data.directionGenerale],
+  );
   const choisir = useCallback((niveau, noeud) => setSelection({ niveau, noeud }), []);
 
   // La recherche garde une direction entière si son nom correspond, sinon les
@@ -487,6 +500,7 @@ export default function OrganisationPage() {
         ) : (
           <div className="org-arbre-zone" ref={zoneRef}>
             <ArbreOrganisation
+              directionGenerale={data.directionGenerale}
               directions={visibleDirections}
               totalAgents={data.agents.length}
               sens={sens}

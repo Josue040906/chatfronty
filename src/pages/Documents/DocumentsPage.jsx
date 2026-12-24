@@ -108,6 +108,8 @@ const documentFieldLabels = {
   situationActuelle: 'Situation actuelle',
   situationDemandee: 'Situation demandée',
   suiteDe: 'Suite de',
+  sousCouvertDe: 'Sous couvert de',
+  directeurGeneral: 'Signée par le Directeur Général',
   diplome: 'Diplôme',
   dateDepartSouhaitee: 'Départ souhaité',
   // Constaté par Bandy sur la pièce scannée d'où vient la demande, à vérifier.

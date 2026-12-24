@@ -7,11 +7,12 @@ const FONCTION = {
   DIVISION: 'Chef de division',
   SERVICE: 'Chef de service',
   DIRECTION: 'Directeur',
+  GENERALE: 'Directeur Général',
 };
 
 /**
  * Les supérieurs d'un agent, du plus proche au plus haut : chef de sa division,
- * chef de son service, directeur. Un poste de chef sans titulaire est dit libre.
+ * chef de son service, directeur, Directeur Général. Un poste de chef sans titulaire est dit libre.
  */
 export default function ChefsAgent({ chefs, titre = 'Ses supérieurs' }) {
   const liste = Array.isArray(chefs) ? chefs : [];

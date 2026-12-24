@@ -12,18 +12,27 @@ function normalizeArray(response) {
   return [];
 }
 
-/** Ce qu'il faut à l'organigramme : l'arbre des structures et la liste des agents. */
+/** Ce qu'il faut à l'organigramme : la DGBF, l'arbre des structures et la liste des agents. */
 export async function getOrganisationData() {
-  const [structure, agentsResponse] = await Promise.all([
+  const [directionGenerale, structure, agentsResponse] = await Promise.all([
+    // Sans elle, l'organigramme s'affiche quand même, avec le nom du ministère en haut.
+    getDirectionGenerale().catch(() => null),
     getStructure(),
     apiGet('/api/employes'),
   ]);
 
   return {
+    directionGenerale,
     structure,
     // Les agents partis (retraite, démission…) ne font plus partie de l'organisation.
     agents: normalizeArray(agentsResponse).filter((agent) => !agent.date_depart),
   };
+}
+
+/** La DGBF et son Directeur Général (poste et titulaire, ou poste libre). */
+export async function getDirectionGenerale() {
+  const reponse = await apiGet('/api/organisation/direction-generale');
+  return reponse?.nom ? reponse : null;
 }
 
 /**
