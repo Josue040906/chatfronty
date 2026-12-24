@@ -2,6 +2,7 @@ import TexteAvecAgent from '../agents/TexteAvecAgent';
 import ThemeToggle from './ThemeToggle';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  AlertTriangle,
   Bell,
   CircleCheck,
   CircleX,
@@ -41,6 +42,9 @@ const NATURES = {
   DOCUMENT_APPLIQUE: { Icone: FileCheck2, ton: 'carriere' },
   DOCUMENT_APPLICABLE: { Icone: FileCheck2, ton: 'bientot' },
   DOCUMENT_REFUSE: { Icone: CircleX, ton: 'refus' },
+  DECISION_ECHEC: { Icone: CircleX, ton: 'refus' },
+  // Une descente de niveau ou une rétrogradation : permise, mais signalée.
+  AVERTISSEMENT: { Icone: AlertTriangle, ton: 'refus' },
 };
 
 function formatNotificationDate(value) {

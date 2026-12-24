@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  ArrowDown,
   ArrowUp,
   BadgeCheck,
   CalendarDays,
@@ -20,6 +21,7 @@ import {
   getReclassementProposal,
   getRetraiteAnalyse,
   getTitularisation,
+  getRetrogradation,
   prendreRetraite,
 } from '../../api/carrieres';
 import { appliquerDocument, getDemandesAgent } from '../../api/documents';
@@ -32,6 +34,7 @@ import SignataireChamp from '../documents/SignataireChamp';
 import { useToast } from '../ui/toastContext';
 import { useMessageAgent } from '../messages/messageAgentContext';
 import TitularisationConfirmation from './TitularisationConfirmation';
+import RetrogradationConfirmation from './RetrogradationConfirmation';
 import PiecesOperation from './PiecesOperation';
 import BoutonPieces from './BoutonPieces';
 import DossierPieces from './DossierPieces';
@@ -54,6 +57,7 @@ const OPERATIONS = {
   AVANCEMENT: 'Avancement d’échelon',
   TITULARISATION: 'Titularisation',
   RECLASSEMENT: 'Reclassement',
+  RETROGRADATION: 'Rétrogradation',
   MUTATION: 'Mutation',
   RETRAITE: 'Départ à la retraite',
   DEPART: 'Départ',
@@ -103,6 +107,8 @@ export default function ActionsCarriere({
   const [conges, setConges] = useState(null);
   const [premierConge, setPremierConge] = useState(null);
   const [titularisation, setTitularisation] = useState(null);
+  // Les échelons plus bas où l'agent peut être rétrogradé (vide : déjà au plus bas).
+  const [retrogradation, setRetrogradation] = useState(null);
   // Le reclassement proposé selon le diplôme le plus élevé : { proposition } ou { erreur }.
   const [reclassement, setReclassement] = useState(null);
   const [version, setVersion] = useState(0);
@@ -131,6 +137,7 @@ export default function ActionsCarriere({
       if (Number(resultat?.solde) < 1) getPremierJourConge(employeId, 1).then(garder(setPremierConge)).catch(vider(setPremierConge));
     }).catch(vider(setConges));
     getTitularisation(employeId).then(garder(setTitularisation)).catch(vider(setTitularisation));
+    if (canManageHr) getRetrogradation(employeId).then(garder(setRetrogradation)).catch(vider(setRetrogradation));
     getReclassementProposal(employeId)
       .then((proposition) => { if (!cancelled) setReclassement({ proposition }); })
       .catch((err) => { if (!cancelled) setReclassement({ erreur: err?.message || '' }); });
@@ -148,7 +155,7 @@ export default function ActionsCarriere({
       .then((etats) => { if (!cancelled) setEtatsOperations(etats); })
       .catch(() => { if (!cancelled) setEtatsOperations([]); });
     return () => { cancelled = true; };
-  }, [employeId, version, actualisation]);
+  }, [employeId, version, actualisation, canManageHr]);
 
   // La demande à faire signer s'écrit dans une fenêtre, sans quitter la carrière de l'agent.
   const [demandeOuverte, setDemandeOuverte] = useState('');
@@ -338,6 +345,15 @@ export default function ActionsCarriere({
       ...reclassementOperation, pret: reclassable,
       onClick: onReclassement, visible: !dejaRetraite,
     }),
+    {
+      nom: 'retrogradation', titre: 'Rétrogradation', icone: ArrowDown,
+      detail: retrogradation?.echelons?.length
+        ? `Vers un échelon plus bas que ${retrogradation.actuel?.code || 'l’actuel'}`
+        : retrogradation ? 'Déjà au plus bas échelon du parcours' : 'Vérification…',
+      aide: 'Une descente d’échelon décidée et signée : elle est signalée au chef du Service du Personnel.',
+      pret: Boolean(retrogradation?.echelons?.length), desactive: !retrogradation?.echelons?.length,
+      onClick: () => ouvrir('retrogradation'), visible: !dejaRetraite, actif: ouvert === 'retrogradation',
+    },
     viaDemande('TITULARISATION', {
       nom: 'titularisation', titre: 'Titulariser', icone: BadgeCheck,
       detail: titularisable && programmableDes && !titularisation.possible
@@ -500,6 +516,16 @@ export default function ActionsCarriere({
           analyse={analyseTitularisation}
           premierJour={premierJour(programmableDes, today)}
           onDone={(message) => termine(message || 'Titularisation enregistrée : l’agent est fonctionnaire.')}
+          onCancel={() => setOuvert('')}
+        />
+      )}
+
+      {ouvert === 'retrogradation' && retrogradation?.echelons?.length > 0 && (
+        <RetrogradationConfirmation
+          agentNom={agentNom}
+          employeId={employeId}
+          possibilites={retrogradation}
+          onDone={(message) => termine(message)}
           onCancel={() => setOuvert('')}
         />
       )}

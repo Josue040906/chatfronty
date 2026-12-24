@@ -7,6 +7,7 @@
 const NOMS = {
   AVANCEMENT: 'avancement',
   RECLASSEMENT: 'reclassement',
+  RETROGRADATION: 'rétrogradation',
   TITULARISATION: 'titularisation',
   MUTATION: 'mutation',
   RETRAITE: 'retraite',
@@ -14,7 +15,7 @@ const NOMS = {
   CONGE: 'congé',
 };
 
-const FEMININS = ['MUTATION', 'TITULARISATION', 'RETRAITE'];
+const FEMININS = ['MUTATION', 'TITULARISATION', 'RETRAITE', 'RETROGRADATION'];
 
 const JOUR = /^(\d{4})-(\d{2})-(\d{2})/;
 function jour(date) {

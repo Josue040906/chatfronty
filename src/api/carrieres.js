@@ -139,6 +139,18 @@ export async function titulariser(employeId, dateEffet, acte) {
   return apiPost(`/api/carrieres/employes/${encodeURIComponent(employeId)}/titularisation`, { dateEffet, ...acte });
 }
 
+/** Rétrogradation : l'échelon actuel et les échelons plus bas possibles, chacun avec son avertissement. */
+export async function getRetrogradation(employeId) {
+  return apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/retrogradation`);
+}
+
+/** Rétrogradation : appliquée aujourd'hui, ou programmée à sa date d'effet. Le motif est obligatoire. */
+export async function retrograder(employeId, { echelonId, dateEffet, signataire, motif }) {
+  return apiPost(`/api/carrieres/employes/${encodeURIComponent(employeId)}/retrogradation`, {
+    echelonId: Number(echelonId), dateEffet, signataire: signataire?.trim() || null, motif: motif?.trim() || null,
+  });
+}
+
 /** Simulation indicative de la carrière, jusqu'à la retraite. */
 export async function getSimulation(employeId) {
   return apiGet(`/api/carrieres/employes/${encodeURIComponent(employeId)}/simulation`);

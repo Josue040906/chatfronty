@@ -9,9 +9,10 @@ const annee = (date) => String(date || '').slice(0, 4);
 /**
  * La simulation de carrière en escalier : une marche par grade, haute comme son indice.
  * Plein : parcouru. Or : le grade actuel. Pointillé : projection indicative de l'API
- * (un avancement à chaque durée minimale).
+ * (un avancement à chaque durée minimale). « actualisation » change après chaque
+ * opération enregistrée : la simulation est alors relue.
  */
-export default function SimulationCarriere({ employeId, onSimulation }) {
+export default function SimulationCarriere({ employeId, onSimulation, actualisation = 0 }) {
   const [simulation, setSimulation] = useState(null);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export default function SimulationCarriere({ employeId, onSimulation }) {
       })
       .catch(() => { if (!cancelled) setSimulation(null); });
     return () => { cancelled = true; };
-  }, [employeId, onSimulation]);
+  }, [employeId, onSimulation, actualisation]);
 
   const etapes = (simulation?.etapes || []).filter((etape) => etape.indice != null);
   const marches = etapes.filter((etape) => etape.evenement !== 'RETRAITE');

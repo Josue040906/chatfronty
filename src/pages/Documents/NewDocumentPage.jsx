@@ -22,6 +22,7 @@ import useValidationImmediate from '../../hooks/useValidationImmediate';
 import { getPostesByService } from '../../api/postes';
 import { libelleDivision, libellePoste, placePourAgent, posteReserve, trierPostes } from '../../utils/postes';
 import useDivisionPoste from '../../hooks/useDivisionPoste';
+import useAvertissementMutation from '../../hooks/useAvertissementMutation';
 import { getServices } from '../../api/services';
 import {
   getAvancementProposal, getConges, getPremierJourConge, getReclassementProposal, getRetraiteAnalyse, getTitularisation,
@@ -216,6 +217,8 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
   const selectedAgent = agents.find(
     (agent) => String(agent.id) === formData.employeId
   );
+  // L'agent descendrait-il de niveau sur le poste souhaité ? L'API le dit avant la création.
+  const descenteMutation = useAvertissementMutation(isMutationRequest ? formData.employeId : null, formData.posteSouhaiteId);
   // Une affectation, c'est un poste : une mutation sans poste ne changerait rien.
   const posteObligatoire = isMutationRequest;
   const aVenir = isAdvancementRequest || isMutationRequest || isTitularisationRequest || isReclassementRequest;
@@ -1033,6 +1036,7 @@ export default function NewDocumentPage({ enFenetre = false, etat = null, onClos
                     {avertissementCompteMutation(selectedAgent, formData.serviceSouhaiteId)}
                   </p>
                 )}
+                {descenteMutation && <p className="compte-avertissement" role="alert">{descenteMutation}</p>}
               </>
             )}
           </div>

@@ -41,6 +41,7 @@ import {
   getAgentById,
   updateAgentAssignment,
 } from '../../api/agents';
+import useAvertissementMutation from '../../hooks/useAvertissementMutation';
 import {
   addEmployeeDiploma,
   analyserCarriere,
@@ -275,6 +276,8 @@ export default function CareerAnalysisPage({ user }) {
   // La pièce scannée d'où vient la proposition : jointe au diplôme une fois enregistré.
   const [diplomaScan, setDiplomaScan] = useState(null);
   const [assignmentForm, setAssignmentForm] = useState(EMPTY_ASSIGNMENT_FORM);
+  // L'agent descendrait-il de niveau sur le poste choisi ? L'API le dit avant la confirmation.
+  const descenteMutation = useAvertissementMutation(dialog === 'mutation' ? id : null, assignmentForm.posteId);
   const [establishmentRequest, setEstablishmentRequest] = useState({ nom: '', ville: '' });
   const [establishmentRequestMessage, setEstablishmentRequestMessage] = useState('');
   const [formError, setFormError] = useState('');
@@ -995,7 +998,7 @@ export default function CareerAnalysisPage({ user }) {
           </div>
         </div>
 
-        {analysis.situationActuelle && <SimulationCarriere employeId={id} onSimulation={setSimulation} />}
+        {analysis.situationActuelle && <SimulationCarriere employeId={id} onSimulation={setSimulation} actualisation={actualisation} />}
 
         <dl className="career-hero-faits">
           {heroFaits.map(({ Icone, label, valeur, detail, texte }) => (
@@ -1376,6 +1379,7 @@ export default function CareerAnalysisPage({ user }) {
                           ))}
                         </select>
                       </label>
+                      {descenteMutation && <p className="compte-avertissement" role="alert">{descenteMutation}</p>}
                       <label>Date d’effet
                         <input
                           type="date"

@@ -109,6 +109,14 @@ export async function updateAgent(id, data) {
   );
 }
 
+/** Avant de confirmer une mutation : l'agent descendrait-il de niveau ? Le texte de l'avertissement, ou null. */
+export async function getAvertissementMutation(id, posteId) {
+  const reponse = await apiGet(
+    `/api/employes/${encodeURIComponent(id)}/affectation/avertissement?posteId=${encodeURIComponent(posteId)}`
+  );
+  return reponse?.avertissement || null;
+}
+
 export async function updateAgentAssignment(id, data) {
   return apiPut(
     `/api/employes/${encodeURIComponent(id)}/affectation`,

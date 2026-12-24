@@ -1848,6 +1848,17 @@ button.rf-row {
   font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--color-success);
 }
 .titularisation-explication { margin: 0; font-size: 14px; }
+/* Rétrogradation : on choisit l'échelon plus bas ; le choix est en rouge, c'est une descente. */
+.titularisation-echelle li:has(> .echelle-choix) { padding: 0; }
+.echelle-choix {
+  display: grid; gap: 2px; justify-items: center; width: 100%; padding: 10px 6px;
+  border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.echelle-choix:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.titularisation-echelle.is-descente li.is-propose {
+  background: var(--color-danger-soft); border-color: var(--color-danger); box-shadow: none;
+}
+.titularisation-echelle.is-descente li.is-propose strong { color: var(--color-danger); }
 .titularisation-choix { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 10px; }
 .titularisation-choix label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
 .titularisation-choix select { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface); color: inherit; max-width: 100%; }
