@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BriefcaseBusiness, Building2, Landmark, Mail, Network, Paperclip, TrendingUp } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, Building2, Landmark, Mail, Network, Paperclip, School, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { getDocumentTypes } from '../../api/documents';
 import { getOrganisationData } from '../../api/organisation';
 import { getPostes } from '../../api/postes';
 import { getListesPieces } from '../../api/piecesJustificatives';
+import { getEtablissementsAValider } from '../../api/etablissements';
 import { TYPES_EMPLOI } from '../../utils/typeEmploi';
 
 const GROUPES = [
@@ -26,6 +27,7 @@ const GROUPES = [
       { cle: 'parcours', titre: 'Parcours et grades', detail: 'Consulter les parcours de chaque type d’emploi et leurs grades', Icone: TrendingUp },
       { cle: 'destinataires', titre: 'Destinataires des demandes', detail: 'À qui chaque type de demande s’adresse par défaut', Icone: Mail },
       { cle: 'pieces', titre: 'Pièces justificatives', detail: 'Les pièces demandées pour chaque opération', Icone: Paperclip },
+      { cle: 'etablissements', titre: 'Établissements proposés', detail: 'Valider ou refuser les établissements proposés pour les diplômes', Icone: School },
     ],
   },
 ];
@@ -50,6 +52,7 @@ export default function AdministrationPage() {
     getListesPieces().then((listes) => noter({
       pieces: listes.reduce((total, liste) => total + liste.pieces.filter((piece) => piece.active).length, 0),
     })).catch(() => {});
+    getEtablissementsAValider().then(({ etablissements }) => noter({ etablissements: etablissements.length })).catch(() => {});
     return () => { actif = false; };
   }, []);
 
