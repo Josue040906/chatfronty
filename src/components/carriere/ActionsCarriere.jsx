@@ -258,9 +258,12 @@ export default function ActionsCarriere({
     ? { detail: reclassementDetail }
     : propositionReclassement
       ? {
+          // L'agent garde sa catégorie : déjà celle de son diplôme, ou plus haute.
+          // Le motif de l'API dit lequel des deux.
           detail: categorieActuelle
-            ? `Catégorie ${categorieActuelle}, conforme ${diplomeRetenu ? `à : ${diplomeRetenu}` : 'à son diplôme'}`
+            ? `Catégorie ${categorieActuelle} gardée${diplomeRetenu ? ` · diplôme : ${diplomeRetenu}` : ''}`
             : 'Déjà classé selon ses diplômes',
+          aide: propositionReclassement.motifs?.[0],
           aJour: true,
         }
       : reclassement?.erreur

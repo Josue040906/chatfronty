@@ -1570,6 +1570,9 @@ export default function CareerAnalysisPage({ user }) {
                           : 'Confirmation bloquée'}</strong>
                     </div>
                     )}
+                    {proposal.resultCode === 'ALREADY_CLASSIFIED' && proposal.motifs?.[0] && (
+                      <p className="career-proposal-summary">{proposal.motifs[0]}</p>
+                    )}
                     {proposal.eligible !== true && proposal.resultCode !== 'ALREADY_CLASSIFIED' && !avancementProgrammable(dialog, proposal) && (
                       <ul className="career-blocking-reasons">
                         {(proposal.motifs || []).length > 0
