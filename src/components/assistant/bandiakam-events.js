@@ -14,6 +14,11 @@ export function basculerBandiakam() {
   window.dispatchEvent(new CustomEvent(BASCULER));
 }
 
+/** Ouvre Band'IAkam sur une nouvelle conversation : son accueil montre le point du jour. */
+export function ouvrirPointDuJour() {
+  window.dispatchEvent(new CustomEvent(BASCULER, { detail: { nouvelle: true } }));
+}
+
 /** Ouvre Band'IAkam avec une question déjà écrite : l'utilisateur la relit puis l'envoie. */
 export function demanderBandiakam(question) {
   window.dispatchEvent(new CustomEvent(BASCULER, { detail: { question } }));

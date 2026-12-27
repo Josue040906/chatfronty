@@ -69,15 +69,14 @@ export default function AdministrationPage() {
       </header>
 
       <div className="parametrage-groupes">
-        {GROUPES.map((groupe, rang) => (
+        {GROUPES.map((groupe) => (
           <section key={groupe.titre} className="rf-card parametrage-groupe" aria-label={groupe.titre}>
             <header>
               <h2>{groupe.titre}</h2>
               <p>{groupe.detail}</p>
             </header>
-            {groupe.entrees.map(({ cle, titre, detail, Icone }, index) => (
+            {groupe.entrees.map(({ cle, titre, detail, Icone }) => (
               <Link key={cle} to={`/administration/${cle}`} className="parametrage-entree">
-                <span className="parametrage-numero">{String((rang ? GROUPES[0].entrees.length : 0) + index + 1).padStart(2, '0')}</span>
                 <span className="tableau-icone"><Icone size={18} aria-hidden="true" /></span>
                 <span className="parametrage-textes"><strong>{titre}</strong><small>{detail}</small></span>
                 <span className="parametrage-nombre">{nombres[cle] ?? ''}</span>

@@ -13,7 +13,7 @@ import {
   getMouvementsParAnnee,
 } from './dashboard-metrics';
 import HiringBars from './HiringBars';
-import PointDuJour from '../../components/accueil/PointDuJour';
+import Bienvenue from '../../components/accueil/Bienvenue';
 import { prenomConnecte } from '../../utils/session';
 import WorkforceDonut from './WorkforceDonut';
 
@@ -152,7 +152,7 @@ export default function DashboardPage() {
     return (
       <div className="dashboard-page">
         {/* Le point du jour a sa propre source : il reste utile même sans les chiffres. */}
-        <PointDuJour prenom={prenom} agents={data.employees} />
+        <Bienvenue prenom={prenom} />
 
         <Card as="div">
           <EmptyState
@@ -174,7 +174,7 @@ export default function DashboardPage() {
   return (
     <div className="dashboard-page rf-page">
       {/* La page d'accueil : la bienvenue et ce qui attend l'utilisateur, puis les chiffres. */}
-      <PointDuJour prenom={prenom} agents={data.employees} />
+      <Bienvenue prenom={prenom} />
 
       <h2 className="rf-eyebrow accueil-section-titre">Le ministère en chiffres</h2>
 
@@ -187,8 +187,8 @@ export default function DashboardPage() {
         </article>
         <article className="dash-kpi">
           <span>Structure</span>
-          <strong>{NUMBER_FORMATTER.format(data.services.length)} · {NUMBER_FORMATTER.format(totalDivisions)}</strong>
-          <small>services · divisions</small>
+          <strong>{NUMBER_FORMATTER.format(data.services.length)}</strong>
+          <small>services et {NUMBER_FORMATTER.format(totalDivisions)} divisions</small>
         </article>
         <article className="dash-kpi">
           <span>Postes</span>

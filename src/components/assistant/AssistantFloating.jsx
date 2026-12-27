@@ -39,7 +39,7 @@ import {
   storeConversation,
 } from './assistant-conversation-storage';
 import { toUiMessages } from './assistant-history';
-import AssistantTodo from './AssistantTodo';
+import AssistantPointDuJour from './AssistantPointDuJour';
 import { getAFaire } from '../../api/aFaire';
 import { getTodoItems } from './assistant-actions';
 import { isoToday } from '../../utils/documentCycle';
@@ -430,8 +430,19 @@ export default function AssistantFloating({ user }) {
   pointsRef.current = pointsNonVus;
   const openRef = useRef(open);
   openRef.current = open;
+  // « Voir le point du jour » (accueil) : une nouvelle conversation, dont l'accueil montre le point du jour.
+  const nouvelleConversationRef = useRef(null);
   useEffect(() => ecouterBasculementBandiakam((event) => {
     const question = event?.detail?.question;
+    if (event?.detail?.nouvelle) {
+      nouvelleConversationRef.current?.();
+      setPointsNonVus(0);
+      try {
+        window.localStorage.setItem(`bandiakam-point-du-jour:${userId}`, isoToday());
+      } catch { /* préférence locale facultative */ }
+      setOpen(true);
+      return;
+    }
     if (question) setMessage(question);
     if (!openRef.current && pointsRef.current > 0) {
       setPointDuJour(true);
@@ -661,6 +672,7 @@ export default function AssistantFloating({ user }) {
     setConversationLoading(false);
     setHistoryOpen(false);
   }
+  nouvelleConversationRef.current = startNewChat;
 
   // silencieux : relecture discrète (le titre d'une conversation qui vient de
   // recevoir sa première question), sans indicateur de chargement.
@@ -1429,7 +1441,7 @@ export default function AssistantFloating({ user }) {
                         onClick={() => setPointDuJour(false)}>
                         <X size={14} />
                       </button>
-                      <AssistantTodo onOpen={openRoute} disabled={disabledInput} />
+                      <AssistantPointDuJour onOpen={openRoute} disabled={disabledInput} />
                     </div>
                   )}
                   {hasEarlierMessages && (
@@ -1500,6 +1512,7 @@ export default function AssistantFloating({ user }) {
                         : <>Je suis <strong className="assistant-welcome-nom">Band’IAkam</strong>, votre assistant.</>}
                     </p>
                   </div>
+                  {!archivedConversation && <AssistantPointDuJour onOpen={openRoute} disabled={disabledInput} />}
                   {!archivedConversation && (
                     <div className="assistant-suggestions" aria-label="Suggestions">
                       {SUGGESTIONS.map((texte) => (

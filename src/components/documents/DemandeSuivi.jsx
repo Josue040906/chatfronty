@@ -78,14 +78,14 @@ export function DemandeEffet({ document, typeCode }) {
   if (effet.note) {
     return (
       <div className="demande-effet is-note">
-        <p className="rf-eyebrow">Effet · {effet.titre}</p>
+        <p className="rf-eyebrow">Effet : {effet.titre}</p>
         <p>{effet.note}</p>
       </div>
     );
   }
   return (
     <div className="demande-effet">
-      <p className="rf-eyebrow">Effet · {effet.titre}</p>
+      <p className="rf-eyebrow">Effet : {effet.titre}</p>
       <div className="demande-effet-grille">
         <div className="demande-effet-bloc is-avant">
           <span>Avant</span>

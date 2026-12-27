@@ -455,72 +455,6 @@
 .accueil-date { margin: 0; color: var(--color-text-muted); font-size: 14px; }
 .accueil-date::first-letter { text-transform: uppercase; }
 
-.point-du-jour {
-  padding: 14px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-/* Trois groupes côte à côte : à traiter, à surveiller, à venir. La couleur est
-   portée par le titre du groupe (un point), pas par chaque nombre. */
-
-.point-du-jour-ligne {
-  display: grid;
-  grid-template-columns: 2.6ch minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  height: 30px;
-  padding: 0 6px;
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: background-color 140ms var(--ease-out);
-}
-.point-du-jour-ligne:hover { background: var(--color-surface-sunken); }
-.point-du-jour-ligne:focus-visible { outline: 2px solid var(--ton); outline-offset: 1px; }
-
-.point-du-jour-nombre {
-  color: var(--ton);
-  font: 700 15px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.point-du-jour-libelle {
-  overflow: hidden;
-  font-size: 14px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.point-du-jour-fleche { color: var(--color-border-strong); transition: transform 140ms var(--ease-out), color 140ms; }
-.point-du-jour-ligne:hover .point-du-jour-fleche { transform: translateX(2px); color: var(--ton); }
-
-/* Le rappel des congés : il concerne presque tout le monde, une ligne discrète. */
-.point-du-jour-rappel {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 10px 6px 0;
-  padding-top: 10px;
-  width: calc(100% - 12px);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-size: 13px;
-  text-decoration: none;
-}
-.point-du-jour-rappel strong { color: var(--color-text); }
-.point-du-jour-rappel:hover { color: var(--color-brand); }
-
-.point-du-jour-attente {
-  height: 96px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--color-surface-sunken), var(--color-surface), var(--color-surface-sunken));
-  background-size: 200% 100%;
-  animation: point-du-jour-attente 1.2s linear infinite;
-}
-@keyframes point-du-jour-attente { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.point-du-jour-vide { margin: 0 6px 6px; color: var(--color-text-muted); font-size: 14px; }
-
 .accueil-section-titre {
   margin: 30px 0 14px;
   color: var(--color-text);
@@ -531,16 +465,13 @@
   .accueil-bienvenue h1 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .point-du-jour-ligne, .point-du-jour-fleche { transition: none; }
-  .point-du-jour-attente { animation: none; }
 }
 
 /* L'accueil : les blocs arrivent l'un après l'autre, très brièvement. */
-.point-du-jour { animation: rf-rise 0.35s var(--ease-out) 0.05s backwards; }
 .dash-kpi { animation: rf-rise 0.35s var(--ease-out) backwards; }
 .dash-kpi:nth-child(2) { animation-delay: 0.1s; }
 .dash-kpi:nth-child(3) { animation-delay: 0.14s; }
 .dash-kpi:nth-child(4) { animation-delay: 0.18s; }
 @media (prefers-reduced-motion: reduce) {
-  .point-du-jour, .dash-kpi { animation: none; }
+  .dash-kpi { animation: none; }
 }

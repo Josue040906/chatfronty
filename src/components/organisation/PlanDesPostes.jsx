@@ -103,8 +103,8 @@ export default function PlanDesPostes({ serviceId, directionId, divisionId, agen
 
   const filtres = [
     ['tout', 'Tout'],
-    ['libres', `Places libres · ${totaux.libres}`],
-    ['departs', `Départs · ${totaux.departs}`],
+    ['libres', `Places libres (${totaux.libres})`],
+    ['departs', `Départs (${totaux.departs})`],
   ];
 
   return (

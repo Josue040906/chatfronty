@@ -6,7 +6,7 @@ export default function BoutonPieces({ manquantes = 0, onClick }) {
     <button type="button" className={`bouton-pieces${manquantes ? ' is-incomplet' : ''}`} onClick={onClick}>
       <Paperclip size={13} aria-hidden="true" />
       {manquantes
-        ? `Pièces · ${manquantes} manquante${manquantes > 1 ? 's' : ''}`
+        ? `Pièces (${manquantes} manquante${manquantes > 1 ? 's' : ''})`
         : 'Pièces'}
     </button>
   );

@@ -33,13 +33,14 @@ function rangUrgence(poste) {
  * Le code couleur, le même partout sur la page :
  * libre (vert) · bientot (ambre) · urgent (rouge) · prep (bleu) · pret (vert, coche) · adecider (pointillés).
  */
+// Deux groupes : quand le poste est libre (points pleins), puis où en est le choix (anneaux).
 const LEGENDE = [
   { ton: 'libre', label: 'Libre' },
   { ton: 'bientot', label: 'Se libère' },
   { ton: 'urgent', label: 'Urgent' },
-  { ton: 'prep', label: 'En préparation' },
-  { ton: 'pret', label: 'Prêt' },
-  { ton: 'adecider', label: 'À décider' },
+  { ton: 'adecider', label: 'À décider', choix: true },
+  { ton: 'prep', label: 'En préparation', choix: true },
+  { ton: 'pret', label: 'Prêt', choix: true },
 ];
 
 /** Quand le poste est (ou sera) libre. */
@@ -129,7 +130,7 @@ function LignePoste({ poste, enRetard, horizon, onOuvrir }) {
   const libre = poste.type === 'libre';
   const action = poste.releve
     ? { classe: '', Icone: ClipboardCheck, texte: 'Voir', aria: 'Voir le choix' }
-    : { classe: etat.ton === 'urgent' ? 'rf-btn-primary' : '', Icone: UserPlus, texte: 'Choisir', aria: libre ? 'Choisir un agent' : 'Choisir un successeur' };
+    : { classe: '', Icone: UserPlus, texte: 'Choisir', aria: libre ? 'Choisir un agent' : 'Choisir un successeur' };
   return (
     <li className="depart-poste">
       <span className="depart-poste-nom">
@@ -246,8 +247,8 @@ export default function RelevePage() {
   }
 
   const vues = [
-    { value: 'libres', label: `Libres aujourd’hui · ${libres.length}` },
-    { value: 'bientot', label: `Libres bientôt · ${bientot.length}` },
+    { value: 'libres', label: `Libres aujourd’hui (${libres.length})` },
+    { value: 'bientot', label: `Libres bientôt (${bientot.length})` },
   ];
   const vueActive = vue || (posteAdresse?.type === 'depart' || (libres.length === 0 && bientot.length > 0) ? 'bientot' : 'libres');
   const liste = vueActive === 'libres' ? libres : bientot;
@@ -318,7 +319,7 @@ export default function RelevePage() {
             </div>
             <ul className="depart-legende" aria-label="Code couleur">
               {LEGENDE.map((item) => (
-                <li key={item.ton}><span className={`depart-legende-point is-${item.ton}`} aria-hidden="true" />{item.label}</li>
+                <li key={item.ton} className={item.choix ? 'is-choix' : undefined}><span className={`depart-legende-point is-${item.ton}`} aria-hidden="true" />{item.label}</li>
               ))}
             </ul>
           </div>
