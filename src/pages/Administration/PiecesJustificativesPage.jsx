@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { enregistrerListePieces, getListesPieces } from '../../api/piecesJustificatives';
 import { useToast } from '../../components/ui/toastContext';
 import { canManageReferentiels } from '../../utils/roles';
@@ -43,16 +43,6 @@ export default function PiecesJustificativesPage({ user }) {
 
   function modifier(operation, transformer) {
     setBrouillons((courants) => ({ ...courants, [operation]: transformer(courants[operation] || []) }));
-  }
-
-  function deplacer(operation, index, sens) {
-    modifier(operation, (lignes) => {
-      const suivantes = [...lignes];
-      const cible = index + sens;
-      if (cible < 0 || cible >= suivantes.length) return lignes;
-      [suivantes[index], suivantes[cible]] = [suivantes[cible], suivantes[index]];
-      return suivantes;
-    });
   }
 
   async function enregistrer(liste) {
@@ -124,10 +114,6 @@ export default function PiecesJustificativesPage({ user }) {
                           Obligatoire
                         </label>
                         <span className="pieces-parametrage-gestes">
-                          <button type="button" className="rf-icon-btn" aria-label="Monter" disabled={occupe || index === 0}
-                            onClick={() => deplacer(liste.operation, index, -1)}><ArrowUp size={15} /></button>
-                          <button type="button" className="rf-icon-btn" aria-label="Descendre" disabled={occupe || index === lignes.length - 1}
-                            onClick={() => deplacer(liste.operation, index, 1)}><ArrowDown size={15} /></button>
                           <button type="button" className="rf-icon-btn" aria-label={`Retirer ${ligne.libelle || 'cette pièce'}`} disabled={occupe}
                             onClick={() => modifier(liste.operation, (l) => l.filter((_, i) => i !== index))}><Trash2 size={15} /></button>
                         </span>
