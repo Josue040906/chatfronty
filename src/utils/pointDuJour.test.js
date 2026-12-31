@@ -7,14 +7,16 @@ describe('rangerPointDuJour', () => {
   it('range les sujets en trois groupes et met les congés à part', () => {
     const { groupes, rappels } = rangerPointDuJour([
       item('demandes_sans_reponse', 3),
+      item('avancements_a_faire', 4),
+      item('reclassements_a_faire', 2),
       item('releve_a_organiser', 5),
-      item('anciennetes_du_mois', 6),
+      item('anciennetes_30_jours', 6),
       item('conges_a_poser', 133),
     ]);
     expect(groupes.map((groupe) => [groupe.titre, groupe.items.map((i) => i.code)])).toEqual([
-      ['À traiter', ['demandes_sans_reponse']],
+      ['À traiter', ['demandes_sans_reponse', 'avancements_a_faire', 'reclassements_a_faire']],
       ['À surveiller', ['releve_a_organiser']],
-      ['À venir', ['anciennetes_du_mois']],
+      ['À venir', ['anciennetes_30_jours']],
     ]);
     expect(rappels.map((i) => i.code)).toEqual(['conges_a_poser']);
   });
@@ -29,7 +31,8 @@ describe('rangerPointDuJour', () => {
 
 describe('libelleCourt', () => {
   it('accorde le libellé au nombre', () => {
-    expect(libelleCourt(item('dossiers_incomplets', 1))).toBe('dossier incomplet');
-    expect(libelleCourt(item('dossiers_incomplets', 8))).toBe('dossiers incomplets');
+    expect(libelleCourt(item('reclassements_a_faire', 1))).toBe('reclassement à faire');
+    expect(libelleCourt(item('avancements_a_faire', 8))).toBe('avancements à faire');
+    expect(libelleCourt(item('anciennetes_30_jours', 2))).toBe('anciennetés sous 30 jours');
   });
 });

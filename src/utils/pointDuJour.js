@@ -14,11 +14,12 @@ const LIBELLES = {
   comptes_en_attente: (n) => pluriel(n, 'compte à valider', 'comptes à valider'),
   demandes_sans_reponse: (n) => pluriel(n, 'réponse signée à saisir', 'réponses signées à saisir'),
   demandes_applicables: (n) => pluriel(n, 'demande à appliquer', 'demandes à appliquer'),
-  dossiers_incomplets: (n) => pluriel(n, 'dossier incomplet', 'dossiers incomplets'),
   pieces_manquantes: (n) => pluriel(n, 'opération sans toutes ses pièces', 'opérations sans toutes leurs pièces'),
   demandes_impossibles: (n) => pluriel(n, 'demande impossible', 'demandes impossibles'),
+  avancements_a_faire: (n) => pluriel(n, 'avancement à faire', 'avancements à faire'),
+  reclassements_a_faire: (n) => pluriel(n, 'reclassement à faire', 'reclassements à faire'),
   releve_a_organiser: (n) => pluriel(n, 'poste sans successeur', 'postes sans successeur'),
-  anciennetes_du_mois: (n) => pluriel(n, 'ancienneté ce mois-ci', 'anciennetés ce mois-ci'),
+  anciennetes_30_jours: (n) => pluriel(n, 'ancienneté sous 30 jours', 'anciennetés sous 30 jours'),
   retraites_de_l_annee: (n) => pluriel(n, 'retraite possible sous 12 mois', 'retraites possibles sous 12 mois'),
   postes_se_liberent: (n) => pluriel(n, 'poste libéré dans l’année', 'postes libérés dans l’année'),
 };
@@ -28,19 +29,20 @@ const DETAILS = {
   comptes_en_attente: 'Inscriptions à relier à un agent du ministère.',
   demandes_sans_reponse: 'Demandes revenues signées sur papier : enregistrez la décision reçue.',
   demandes_applicables: 'Demandes acceptées dont la date d’effet est atteinte.',
-  dossiers_incomplets: 'Une information obligatoire manque dans le dossier de l’agent.',
   pieces_manquantes: 'Une pièce justificative obligatoire manque : à joindre ou à indiquer au dossier papier.',
   demandes_impossibles: 'Ne peut plus produire son effet : à annuler ou corriger.',
+  avancements_a_faire: 'Ancienneté d’échelon atteinte, sans demande ni décision en cours.',
+  reclassements_a_faire: 'Catégorie au-dessous de celle du diplôme, sans demande ni décision en cours.',
   releve_a_organiser: 'Titulaires qui partent bientôt, sans successeur choisi.',
-  anciennetes_du_mois: 'Agents qui atteignent la durée exigée dans leur échelon.',
+  anciennetes_30_jours: 'Agents qui atteignent la durée exigée dans leur échelon d’ici 30 jours.',
   retraites_de_l_annee: 'Agents qui atteignent la durée de service exigée.',
   postes_se_liberent: 'Places libérées par un départ à la retraite.',
 };
 
 export const GROUPES = [
-  { id: 'traiter', titre: 'À traiter', codes: ['comptes_en_attente', 'demandes_sans_reponse', 'demandes_applicables', 'dossiers_incomplets', 'pieces_manquantes'] },
+  { id: 'traiter', titre: 'À traiter', codes: ['comptes_en_attente', 'demandes_sans_reponse', 'demandes_applicables', 'pieces_manquantes', 'avancements_a_faire', 'reclassements_a_faire'] },
   { id: 'surveiller', titre: 'À surveiller', codes: ['demandes_impossibles', 'releve_a_organiser'] },
-  { id: 'venir', titre: 'À venir', codes: ['anciennetes_du_mois', 'retraites_de_l_annee', 'postes_se_liberent'] },
+  { id: 'venir', titre: 'À venir', codes: ['anciennetes_30_jours', 'retraites_de_l_annee', 'postes_se_liberent'] },
 ];
 
 // Un rappel qui concerne presque tout le monde : une ligne discrète, à part.
