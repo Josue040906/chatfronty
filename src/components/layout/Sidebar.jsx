@@ -1,11 +1,11 @@
 import {
   Activity,
   Archive,
-  BarChart3,
   Building2,
   FileText,
   GitBranch,
   LayoutDashboard,
+  Mail,
   Settings,
   ShieldCheck,
   Users,
@@ -15,6 +15,7 @@ import {
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { listerComptesEnAttente } from '../../api/utilisateurs';
+import { getMessagesAgents } from '../../api/messagesAgents';
 import LogoSygpers from '../brand/LogoSygpers';
 import MenuUtilisateur from './MenuUtilisateur';
 
@@ -33,7 +34,7 @@ const SECTIONS = [
     titre: 'Personnel',
     pages: [
       { path: '/agents', label: 'Agents', icon: Users },
-      { path: '/carrieres', label: 'Carrières', icon: BarChart3 },
+      { path: '/messages', label: 'E-mails', icon: Mail, personnel: true, badge: 'emails' },
       { path: '/postes', label: 'Gestion des postes', icon: GitBranch, personnel: true },
     ],
   },
@@ -78,7 +79,7 @@ export default function Sidebar({ user, open, onClose, onLogout }) {
   const isChef = user?.role === 'SPERS_CHEF';
   const estPersonnel = isChef || user?.role === 'SPERS_AGENT';
   const autorise = (page) => (!page.personnel || estPersonnel) && (!page.chef || isChef);
-  const [compteurs, setCompteurs] = useState({ inscriptions: 0 });
+  const [compteurs, setCompteurs] = useState({ inscriptions: 0, emails: 0 });
 
   const sections = SECTIONS
     .map((section) => ({ ...section, pages: section.pages.filter(autorise) }))
@@ -91,10 +92,20 @@ export default function Sidebar({ user, open, onClose, onLogout }) {
         .then((r) => !annule && setCompteurs((c) => ({ ...c, inscriptions: Array.isArray(r) ? r.length : 0 })))
         .catch(() => {});
     }
+    // Le nombre d'e-mails à relire ; il suit chaque envoi ou écart.
+    const compterEmails = () => {
+      if (!estPersonnel) return;
+      getMessagesAgents({ statut: 'PROPOSE' })
+        .then((r) => !annule && setCompteurs((c) => ({ ...c, emails: Array.isArray(r) ? r.length : 0 })))
+        .catch(() => {});
+    };
+    compterEmails();
+    window.addEventListener('messages-agents:change', compterEmails);
     return () => {
       annule = true;
+      window.removeEventListener('messages-agents:change', compterEmails);
     };
-  }, [isChef]);
+  }, [isChef, estPersonnel]);
 
   function apresNavigation() {
     onClose();

@@ -180,8 +180,8 @@ describe('getNavigationActions', () => {
   });
 
   it('labels an unknown internal page generically', () => {
-    expect(getNavigationActions([{ type: 'NAVIGATE', route: '/carrieres' }]))
-      .toEqual([{ route: '/carrieres', label: 'Ouvrir la page' }]);
+    expect(getNavigationActions([{ type: 'NAVIGATE', route: '/messages' }]))
+      .toEqual([{ route: '/messages', label: 'Ouvrir la page' }]);
   });
 
   it('returns nothing when Band’IAkam sent no actions', () => {

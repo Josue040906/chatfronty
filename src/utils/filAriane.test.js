@@ -11,7 +11,8 @@ describe('filAriane', () => {
 
   it('ramène une fiche à sa liste', () => {
     expect(filAriane('/agents/12')[1]).toEqual({ label: 'Agents', to: '/agents' });
-    expect(noms('/carrieres/12/analyse')).toEqual(['Personnel', 'Carrières', 'Analyse de carrière']);
+    expect(noms('/carrieres/12/analyse')).toEqual(['Personnel', 'Agents', 'Analyse de carrière']);
+    expect(noms('/messages')).toEqual(['Personnel', 'E-mails aux agents']);
   });
 
   it('montre au chef les activités des agents', () => {

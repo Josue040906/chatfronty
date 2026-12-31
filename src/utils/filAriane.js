@@ -4,7 +4,6 @@
  */
 const PERSONNEL = { label: 'Personnel' };
 const AGENTS = { label: 'Agents', to: '/agents' };
-const CARRIERES = { label: 'Carrières', to: '/carrieres' };
 const DOCUMENTS = { label: 'Documents', to: '/documents' };
 const PARAMETRAGE = { label: 'Paramétrage', to: '/administration' };
 
@@ -16,8 +15,8 @@ const PAGES = [
   [/^\/organisation$/, [{ label: 'Organisation' }]],
   [/^\/agents$/, [PERSONNEL, { label: 'Agents' }]],
   [/^\/agents\/[^/]+$/, [PERSONNEL, AGENTS, { label: 'Fiche agent' }]],
-  [/^\/carrieres$/, [PERSONNEL, { label: 'Carrières' }]],
-  [/^\/carrieres\/[^/]+\/analyse$/, [PERSONNEL, CARRIERES, { label: 'Analyse de carrière' }]],
+  [/^\/carrieres\/[^/]+\/analyse$/, [PERSONNEL, AGENTS, { label: 'Analyse de carrière' }]],
+  [/^\/messages$/, [PERSONNEL, { label: 'E-mails aux agents' }]],
   [/^\/postes$/, [PERSONNEL, { label: 'Gestion des postes' }]],
   [/^\/pieces-manquantes$/, [PERSONNEL, { label: 'Pièces manquantes' }]],
   [/^\/documents$/, [{ label: 'Documents' }]],

@@ -2479,6 +2479,29 @@ button.rf-row {
 .chefs-agent-vide { margin: 0; color: var(--color-text-muted); font-size: 13px; }
 @media (max-width: 760px) { .poste-mission { grid-template-columns: 1fr; } }
 
+/* ---------- E-mails aux agents : la liste ---------- */
+.courriel-page { max-width: 1080px; }
+.courriel-liste { margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.courriel {
+  position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto 112px; align-items: center; gap: 16px;
+  padding: 16px 22px; border-bottom: 1px solid var(--color-border); transition: background 0.18s;
+}
+.courriel:last-child { border-bottom: 0; }
+.courriel:hover { background: color-mix(in srgb, var(--color-surface-sunken) 55%, transparent); }
+.courriel.is-urgent::before {
+  content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--color-danger);
+}
+.courriel-texte { display: grid; gap: 6px; min-width: 0; }
+.courriel-texte strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.courriel-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--color-text-muted); font-size: 13px; }
+.courriel-sans-adresse { color: var(--color-danger); font-weight: 600; }
+@media (max-width: 900px) {
+  .courriel { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 16px; }
+  .courriel > .statut-pastille { grid-column: 2; justify-self: start; }
+  .courriel .depart-action { grid-column: 3; grid-row: 1 / span 2; }
+  .courriel-texte strong { white-space: normal; }
+}
+
 /* La tuile d'un événement : une couleur par famille. */
 .courriel-icone {
   --ton: var(--color-text-muted);

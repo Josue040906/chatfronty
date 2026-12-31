@@ -14,8 +14,8 @@ import AgentsPage from '../../pages/Agents/AgentsPage';
 import AgentProfilePage from '../../pages/Agents/AgentProfilePage';
 import CareerAnalysisPage from '../../pages/Carrieres/CareerAnalysisPage';
 import OrganisationPage from '../../pages/Organisation/OrganisationPage';
-import CarrieresPage from '../../pages/Carrieres/CarrieresPage';
 import DocumentsPage from '../../pages/Documents/DocumentsPage';
+import MessagesPage from '../../pages/Messages/MessagesPage';
 import NewDocumentPage from '../../pages/Documents/NewDocumentPage';
 import MesActivitesPage from '../../pages/Activites/MesActivitesPage';
 import ActivitesAgentsPage from '../../pages/Activites/ActivitesAgentsPage';
@@ -48,6 +48,15 @@ function ProtectedLayout({ user, onLogout }) {
       <Outlet />
     </AppLayout>
   );
+}
+
+// Les e-mails aux agents : pour le chef et les agents du Service du Personnel.
+function PersonnelOnly({ user, children }) {
+  if (user?.role !== 'SPERS_CHEF' && user?.role !== 'SPERS_AGENT') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
 }
 
 function AdminOnly({ user, children }) {
@@ -154,9 +163,10 @@ export default function AppRouter({
           path="/carrieres/:id/analyse"
           element={<CareerAnalysisPage user={user} />}
         />
+        {/* La liste des carrières a été retirée : l'analyse s'ouvre depuis les agents. */}
         <Route
           path="/carrieres"
-          element={<CarrieresPage />}
+          element={<Navigate to="/agents" replace />}
         />
 
       <Route
@@ -231,10 +241,9 @@ export default function AppRouter({
           element={<PiecesManquantesPage />}
         />
 
-        {/* Les e-mails aux agents se préparent depuis les notifications et la fiche de l'agent. */}
         <Route
           path="/messages"
-          element={<Navigate to="/dashboard" replace />}
+          element={<PersonnelOnly user={user}><MessagesPage /></PersonnelOnly>}
         />
 
         <Route
