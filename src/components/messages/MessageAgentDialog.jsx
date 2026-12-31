@@ -126,7 +126,7 @@ export default function MessageAgentDialog({ message, onClose, onDone, position,
         {mode?.mode === 'JOURNAL' && !dejaTraite && (
           <p className="message-mode">
             <Info size={15} aria-hidden="true" />
-            Mode essai : l’envoi sera noté, mais aucun e-mail ne partira tant que Brevo n’est pas configuré.
+            Mode essai : l’envoi sera noté, mais aucun e-mail ne partira tant que l’envoi n’est pas configuré.
           </p>
         )}
         {message.statut === 'ECHEC' && message.erreur && (

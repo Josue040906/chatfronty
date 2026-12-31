@@ -104,7 +104,7 @@ export default function MessagesPage() {
         </div>
         <div className="depart-outils">
           {mode?.mode === 'JOURNAL' && (
-            <span className="statut-pastille is-bientot" title="Les envois sont notés, mais aucun e-mail ne part tant que Brevo n’est pas configuré.">
+            <span className="statut-pastille is-bientot" title="Les envois sont notés, mais aucun e-mail ne part tant que l’envoi n’est pas configuré.">
               <Info size={14} aria-hidden="true" />
               <span className="statut-pastille-texte">Mode essai : rien ne part</span>
             </span>
